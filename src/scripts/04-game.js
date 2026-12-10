@@ -25160,7 +25160,9 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       let o = window.__xkNewK && window.__xkNewK[P.def.id] != null ? window.__xkNewK[P.def.id] : P.def.id === "babatomor" ? 0.3 : P.def.id === "kulshedra" ? 0.55 : P.HOV ? P.HOV + 0.12 : 0;
       const ht=P.glb?.size.h||2.9, mid=ht*.66+(P.HOV||0);
       const fc=P.glb?.face,sc=P.glb?.obj.scale.x||1;
-      const aim=fc?new V(fc.x*sc,fc.y*sc+.015*fc.span*sc,fc.z*sc):new V(0,mid,0),distance=fc?fc.span*sc*2.08:ht*1.21;
+      // stessa inquadratura per tutti: la distanza segue la larghezza del viso, non i dettagli del kart (vele, baldacchini)
+      const pm=portraitMarks[P.def.id],fw=pm?Math.max(.5,Math.min(.82,pm[2]*4))*(fc?fc.span/pm[3]:1):0;
+      const aim=fc?new V(fc.x*sc,fc.y*sc-.04*fw*sc,fc.z*sc):new V(0,mid,0),distance=fc?fw*sc*2.0:ht*1.21;
       I.position.copy(aim).add(new V(.12,.06,1).normalize().multiplyScalar(distance)), I.lookAt(aim), g.setRenderTarget(Q), g.setClearColor("#bfe4ff", 1), g.clear(), g.render(E, I), g.readRenderTargetPixels(Q, 0, 0, 192, 192, f);
       let M = document.createElement("canvas");
       M.width = M.height = 192;
@@ -25246,7 +25248,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     alipasha:[0,.69,.122,.64],babatomor:[0,.81,.132,.52],boletini:[0,.81,.126,.52],
     drangue:[-.01,.79,.142,.57],genti:[0,.79,.155,.57],kostandini:[-.01,.76,.14,.56],
     kulshedra:[0,.79,.32,.82],mamica:[0,.80,.144,.55],nora:[0,.79,.145,.55],
-    qemali:[0,.81,.13,.54],shote:[-.013,.8,.123,.53],shtriga:[.016,.78,.123,.57],
+    qemali:[0,.81,.13,.54],shote:[-.013,.8,.123,.53],shtriga:[.016,.855,.123,.57],
     skenderbeu:[0,.68,.12,.75],tereza:[0,.77,.17,.62],teuta:[0,.64,.14,.76],
     zana:[0,.77,.17,.61],jovanbregu:[-.031,.795,.15,.57],ollga:[-.018,.79,.14,.54],
     bukura:[0,.77,.154,.58],hija:[0,.89,.105,.48]
@@ -25258,7 +25260,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       jovanPaintTex=new w8().load(jovanPaintSrc);jovanPaintTex.flipY=false;jovanPaintTex.colorSpace=gg;jovanPaintTex.anisotropy=4;
     }return jovanPaintTex;
   }
-  const extraFaceData={"boletini":{"src":"data:image/webp;base64,__ASSET__04-game/images/src.webp__","w":"__ASSET__04-game/other/w.bin__","c":[0.0,1.2456990000000001,-0.06129030202731324],"ax":[259.7062720680053,0.0,104.92814492935459],"ay":[-7.862235184228422,-279.31481898034593,19.459714942950818]},"shote":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-2.webp__","w":"__ASSET__04-game/other/w-2.bin__","c":[-0.0171483,1.05528,-0.14009753286453627],"ax":[299.12049172373554,0.0,-114.82159891485082],"ay":[8.603548795278002,-319.50071054325844,22.413010884138252]},"babatomor":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-3.webp__","w":"__ASSET__04-game/other/w-3.bin__","c":[0.0,1.67346,0.15918832407592773],"ax":[198.29907257624768,0.0,64.43127442474143],"ay":[-4.827816531855605,-207.9178412922914,14.858491460594527]},"ollga":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-4.webp__","w":"__ASSET__04-game/other/w-4.bin__","c":[-0.0279828,1.228134,0.128391534592514],"ax":[266.83057687817757,0.0,-0.0],"ay":[0.0,-266.08046759334843,19.993537016898816]},"bukura":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-5.webp__","w":"__ASSET__04-game/other/w-5.bin__","c":[0.0,1.102794,-0.10911539331208966],"ax":[251.7491964801839,0.0,-96.6374623778071],"ay":[7.241016767549737,-268.901828459152,18.863493598408276]},"drangue":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-6.webp__","w":"__ASSET__04-game/other/w-6.bin__","c":[-0.018504,1.461816,0.17440097077172853],"ax":[198.2710381590071,0.0,-76.10912073837736],"ay":[5.7028341377124185,-211.7799994473784,14.856390849917126]},"alipasha":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-7.webp__","w":"__ASSET__04-game/other/w-7.bin__","c":[0.0,1.255386,-0.16964893193518066],"ax":[179.59390418490747,0.0,-68.93964072818243],"ay":[5.165627099250735,-191.83032117141514,13.456918668544052]},"kostandini":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-8.webp__","w":"__ASSET__04-game/other/w-8.bin__","c":[-0.011632989645004272,0.8841072130203247,-0.2500986242055893],"ax":[343.84970003972956,0.0,-0.0],"ay":[0.0,-342.883075990855,25.764557369797195]},"mamica":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-9.webp__","w":"__ASSET__04-game/other/w-9.bin__","c":[0.0,0.919493579864502,0.025279372134208694],"ax":[354.3452493340899,0.0,-0.0],"ay":[0.0,-353.34912038713657,26.550985806090253]},"nora":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-10.webp__","w":"__ASSET__04-game/other/w-10.bin__","c":[0.0,0.9518931049108506,-0.07781934191733597],"ax":[338.0058673453545,0.0,-0.0],"ay":[0.0,-337.0556713731056,25.32668069665679]},"qemali":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-11.webp__","w":"__ASSET__04-game/other/w-11.bin__","c":[0.0,1.0447404044866562,-0.2075314675092697],"ax":[321.610994039325,0.0,-0.0],"ay":[0.0,-320.70688703796674,24.098217639062305]},"tereza":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-12.webp__","w":"__ASSET__04-game/other/w-12.bin__","c":[0.0,1.2452156496047975,0.08066147127151488],"ax":[223.409935841546,0.0,-0.0],"ay":[0.0,-222.78188987635536,16.740041094429188]},"teuta":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-13.webp__","w":"__ASSET__04-game/other/w-13.bin__","c":[0.0,0.9757740783691407,-0.20572709205150605],"ax":[193.31480834440458,0.0,-0.0],"ay":[0.0,-192.77136525654473,14.485022000732524]},"zana":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-14.webp__","w":"__ASSET__04-game/other/w-14.bin__","c":[0.0,1.103384595513344,-0.18439833374023437],"ax":[256.26069052478107,0.0,-0.0],"ay":[0.0,-255.5402951130246,19.201538526532662]},"kulshedra":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-15.webp__","w":"__ASSET__04-game/other/w-15.bin__","c":[0.0,0.8770019090175629,0.21963783226013184],"ax":[246.07116111130244,0.0,-0.0],"ay":[0.0,-245.37941032007828,18.43804007033371]}},extraFaceTex={};
+  const extraFaceData={"boletini":{"src":"data:image/webp;base64,__ASSET__04-game/images/src.webp__","w":"__ASSET__04-game/other/w.bin__","c":[0.0,1.2456990000000001,-0.06129030202731324],"ax":[259.7062720680053,0.0,104.92814492935459],"ay":[-7.862235184228422,-279.31481898034593,19.459714942950818]},"shote":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-2.webp__","w":"__ASSET__04-game/other/w-2.bin__","c":[-0.0171483,1.05528,-0.14009753286453627],"ax":[299.12049172373554,0.0,-114.82159891485082],"ay":[8.603548795278002,-319.50071054325844,22.413010884138252]},"babatomor":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-3.webp__","w":"__ASSET__04-game/other/w-3.bin__","c":[0.0,1.67346,0.15918832407592773],"ax":[198.29907257624768,0.0,64.43127442474143],"ay":[-4.827816531855605,-207.9178412922914,14.858491460594527]},"ollga":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-4.webp__","w":"__ASSET__04-game/other/w-4.bin__","c":[-0.0279828,1.228134,0.128391534592514],"ax":[266.83057687817757,0.0,-0.0],"ay":[0.0,-266.08046759334843,19.993537016898816]},"bukura":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-5.webp__","w":"__ASSET__04-game/other/w-5.bin__","c":[0.0,1.102794,-0.10911539331208966],"ax":[251.7491964801839,0.0,-96.6374623778071],"ay":[7.241016767549737,-268.901828459152,18.863493598408276]},"drangue":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-6.webp__","w":"__ASSET__04-game/other/w-6.bin__","c":[-0.018504,1.461816,0.17440097077172853],"ax":[198.2710381590071,0.0,-76.10912073837736],"ay":[5.7028341377124185,-211.7799994473784,14.856390849917126]},"alipasha":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-7.webp__","w":"__ASSET__04-game/other/w-7.bin__","c":[0.0,1.255386,-0.16964893193518066],"ax":[179.59390418490747,0.0,-68.93964072818243],"ay":[5.165627099250735,-191.83032117141514,13.456918668544052]},"kostandini":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-8.webp__","w":"__ASSET__04-game/other/w-8.bin__","c":[-0.011632989645004272,0.8841072130203247,-0.2500986242055893],"ax":[343.84970003972956,0.0,-0.0],"ay":[0.0,-342.883075990855,25.764557369797195]},"mamica":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-9.webp__","w":"__ASSET__04-game/other/w-9.bin__","c":[0.0,0.919493579864502,0.025279372134208694],"ax":[354.3452493340899,0.0,-0.0],"ay":[0.0,-353.34912038713657,26.550985806090253]},"nora":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-10.webp__","w":"__ASSET__04-game/other/w-10.bin__","c":[0.0,0.9518931049108506,-0.07781934191733597],"ax":[338.0058673453545,0.0,-0.0],"ay":[0.0,-337.0556713731056,25.32668069665679]},"qemali":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-11.webp__","w":"__ASSET__04-game/other/w-11.bin__","c":[0.0,1.0447404044866562,-0.2075314675092697],"ax":[321.610994039325,0.0,-0.0],"ay":[0.0,-320.70688703796674,24.098217639062305]},"tereza":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-12.webp__","w":"__ASSET__04-game/other/w-12.bin__","c":[0.0,1.2452156496047975,0.08066147127151488],"ax":[223.409935841546,0.0,-0.0],"ay":[0.0,-222.78188987635536,16.740041094429188]},"zana":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-14.webp__","w":"__ASSET__04-game/other/w-14.bin__","c":[0.0,1.103384595513344,-0.18439833374023437],"ax":[256.26069052478107,0.0,-0.0],"ay":[0.0,-255.5402951130246,19.201538526532662]},"kulshedra":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-15.webp__","w":"__ASSET__04-game/other/w-15.bin__","c":[0.0,0.8770019090175629,0.21963783226013184],"ax":[246.07116111130244,0.0,-0.0],"ay":[0.0,-245.37941032007828,18.43804007033371]}},extraFaceTex={};
   function getExtraFace(id){
     if(!extraFaceTex[id]){const tex=new w8().load(extraFaceData[id].src);tex.flipY=false;tex.colorSpace=gg;tex.anisotropy=4;extraFaceTex[id]=tex;}return extraFaceTex[id];
   }
@@ -25266,6 +25268,12 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   function costumeMap(id){if(!costumeMaps[id]){
       const t=new w8().load(xkCostume[id].src);t.colorSpace=gg;t.flipY=false;t.anisotropy=4;costumeMaps[id]=t;
     }return costumeMaps[id];}
+  // I disegni dei visi si caricano in modo asincrono: i ritratti del menu vanno fotografati solo dopo (altrimenti escono senza viso).
+  function xkFacesReady(){
+    const ts=[...Object.keys(extraFaceData).map(getExtraFace),getJovanPaint(),...Object.keys(xkCostume).map(costumeMap)];
+    const one=t=>new Promise(r=>{const c=()=>t.image&&t.image.width?r():setTimeout(c,25);c();});
+    return Promise.race([Promise.all(ts.map(one)),new Promise(r=>setTimeout(r,5000))]);
+  }
   function faceProfile(id,root,meta){
     const h=meta.h||1.5, [cx,cy,r,span]=portraitMarks[id]||[0,.77,.14,.62];
     const x=cx*h,y=cy*h,near=[];
@@ -25542,12 +25550,15 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       if(face.paint){
         const pattern=extraFaceData[face.paintID];D.uniforms.xkPaint={value:pattern?getExtraFace(face.paintID):getJovanPaint()};
         if(pattern){D.uniforms.xkpC={value:new V(...pattern.c)};D.uniforms.xkpAx={value:new V(...pattern.ax)};D.uniforms.xkpAy={value:new V(...pattern.ay)};}
+        // direzione della proiezione del viso: il disegno si sfuma dove la testa gira di lato (niente macchie su guance, orecchie e nuca)
+        const pd=pattern?new V(...pattern.ax).cross(new V(...pattern.ay)).normalize():new V(-.052,.11,.9926);if(pd.z<0)pd.negate();D.uniforms.xkpDir={value:pd};
         D.vertexShader=D.vertexShader.replace("#include <common>",`#include <common>
-          attribute float xkPaintWeight;varying vec3 vPaint;uniform vec3 xkpC,xkpAx,xkpAy;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+          attribute float xkPaintWeight;varying vec3 vPaint;uniform vec3 xkpC,xkpAx,xkpAy,xkpDir;`).replace("#include <begin_vertex>",`#include <begin_vertex>
           ${pattern?`vec3 rel=position-xkpC;vPaint=vec3((vec2(100.25,103.25)+vec2(dot(rel,xkpAx),dot(rel,xkpAy)))/200.,xkPaintWeight);`:`vec3 rel=position-vec3(-.052,1.235,-.07);
           vec2 uvp=vec2(225.+748.*dot(rel,vec3(.99862953,0.,.05233596)),
                          223.-748.*dot(rel,vec3(.005745,.9939561,-.1096278)));
-          vPaint=vec3((uvp+.5)/460.,xkPaintWeight);`}`);
+          vPaint=vec3((uvp+.5)/460.,xkPaintWeight);`}
+          vPaint.z*=smoothstep(.0,.38,dot(normalize(objectNormal),xkpDir));`);
         D.fragmentShader=D.fragmentShader.replace("#include <common>",`#include <common>
            uniform sampler2D xkPaint;varying vec3 vPaint;`).replace("#include <map_fragment>",`#include <map_fragment>
            vec4 jovanFace=texture2D(xkPaint,vPaint.xy);
@@ -28426,6 +28437,7 @@ void main(){
       let mA = new hA(new GB(6.5, 6.5), v);
       mA.rotation.x = -Math.PI / 2, mA.visible = false, B.add(mA), x[XA].pool = mA;
     }), await PI(0.85), A.resize(), D.setFov(innerWidth / innerHeight);
+    await xkFacesReady();
     let G = J3(A.R, E);
     for (let iA = 0; iA < ZB.length; iA++) !E[iA].glb && YY[ZB[iA].id] && (G[iA] = YY[ZB[iA].id]);
     for (let iA of E) B.add(iA.root);

@@ -37,7 +37,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,98 MiB: margine di appena ~10–20 KiB. Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,92 MiB: margine ~86 KiB. Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
 - **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e `dist/pad/index.html` in `.../xhirokart/pad/index.html`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
@@ -68,6 +68,24 @@ Il codice viene da un bundle esbuild con nomi corti (minificati) più aggiunte l
 3. **Luce dei kart al buio** — fatto, **da confermare con l'utente** (non ha mandato lo screenshot: "al contrario" è stato interpretato come "di notte i kart devono avere i fari davanti ed essere leggibili"). Nelle piste buie (luminanza della nebbia sotto ~0,15) ogni kart accende due fari e una pozza di luce sulla strada davanti (`xkLamps`), più una luce di riempimento dalla telecamera (`xkFill`, 0,6 × notte). Di giorno non cambia nulla. Se l'utente intendeva altro: chiedere lo screenshot e rivedere `xkLamps`/`xkFill`.
 
 Strumenti di prova aggiunti: `tests/studio.py` (tutti i kart su fondo neutro da 3 lati; `--close` ruote da vicino; `--ring --track tirana` luce di una pista tutto intorno). Ponte di debug `window.__xkDebug = {Gt, U3, hY, karts}`.
+
+## Visi dei piloti (11/12/2026)
+
+Come sono fatti: la testa 3D di ogni kart (scansione Meshy) ha sopra un **disegno del viso proiettato** dal davanti (`extraFaceData[id]`: immagine `images/src-*.webp` + maschera per vertice `other/w-*.bin`; Jovan usa `asset.webp` con una proiezione sua). I ritratti del menu **non** sono i file `images/<id>.webp` (quelli sono solo una riserva se un kart non si carica): li fotografa `J3` dai modelli 3D all'avvio.
+
+Fatto:
+- Ritratti del menu: prima venivano fotografati prima che i disegni dei visi fossero caricati, e uscivano senza viso (Kostandini bianco, occhiali di Ollga storti, Jovan pieno di macchie). Ora `xkFacesReady()` aspetta i disegni prima di `J3`.
+- Stessa inquadratura per tutti i ritratti: la distanza segue la larghezza del viso (`portraitMarks[id][2]`), non vele o baldacchini.
+- Il disegno del viso si sfuma dove la testa gira di lato (`xkpDir`, prodotto vettoriale degli assi di proiezione): niente macchie stirate su guance, orecchie e nuca.
+- Teuta: tolto il disegno (era fuori posto, il viso del modello è più pulito); tolti anche i suoi file (`src-13.webp`, `w-13.bin`).
+- Shtriga: punto degli occhi corretto (`portraitMarks.shtriga` .78 → .855), il ritratto non taglia più la testa.
+
+Resta (serve un modello o un disegno nuovo):
+- **Jovan Bregu**: il disegno del viso è girato di 3/4 mentre la testa 3D guarda avanti, e la texture del modello ha macchie scure sulla guancia. Si sistema solo con un nuovo disegno frontale allineato o un nuovo modello.
+- Da decidere con l'utente: Kostandini ha la pelle grigio-azzurra (fantasma, voluto?), Hija non ha viso (ombra, voluto?).
+- Isa Boletini ed E Bukura e Dheut (kart meshypair) non usano il disegno del viso: va bene così oggi, ma il loro stile è un po' più semplice.
+
+Prova: `python3 tests/faces.py --portraits` (testa da vicino: fronte, 3/4, profilo, + ritratto 2D di riserva); `--track tirana` per la luce di notte; `--html altro.html` per confrontare due versioni.
 
 Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split screen: la luce di riempimento segue solo la telecamera principale), valutare se i fari vanno anche sui kart IA lontani.
 

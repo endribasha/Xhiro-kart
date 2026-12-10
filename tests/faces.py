@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+"""Visi: fotografa da vicino la testa di ogni pilota (fronte, 3/4, profilo) con la luce del gioco.
+Uso: python3 tests/faces.py [--ids genti,nora] [--track tirana] [--out tests/out/visi.png] [--size 220] [--html altro.html] [--chrome PATH]
+Con --portraits aggiunge accanto il ritratto 2D del menu, per confrontare lo stile.
+"""
+import asyncio, argparse, os, base64, io
+from playwright.async_api import async_playwright
+from PIL import Image
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+JS = r"""
+async ([ids, views, W, H]) => {
+  const D = window.__xkDebug, C = window.__xkCore, A = C.A, R = A.R, sc = A.scene;
+  window.__xkPause = true; await new Promise(r => setTimeout(r, 300));
+  const all = D.karts, out = [], V = A.cam.position.constructor;
+  const cam = A.cam.clone(); cam.fov = 22; cam.aspect = W / H; cam.near = 0.02; cam.far = 400; cam.updateProjectionMatrix();
+  const keep = all.map(k => k.root.visible);
+  R.setSize(W, H, false);
+  for (const id of ids) {
+    const i = C.ZB.findIndex(d => d.id === id); if (i < 0) continue;
+    all.forEach(k => k.root.visible = false);
+    const k = all[i]; k.root.visible = true;
+    k.root.position.set(0, 300, 0); k.root.rotation.set(0, 0, 0);
+    k.anim && k.anim(1, { speed: 0, steer: 0, wheelRot: 0 });
+    k.root.updateMatrixWorld(true);
+    const f = k.glb.face, o = k.glb.obj;
+    const c = o.localToWorld(new V(f.x, f.y, f.z + f.rz * .3));
+    const span = f.span * o.scale.x;
+    const shots = [];
+    for (const [a, el] of views) {
+      const r = span * 2.9;
+      cam.position.set(c.x + Math.sin(a) * r, c.y + el * r, c.z + Math.cos(a) * r); cam.lookAt(c.x, c.y - span * .08, c.z);
+      R.render(sc, cam); shots.push(R.domElement.toDataURL('image/png'));
+    }
+    out.push([id, shots]);
+  }
+  all.forEach((k, j) => k.root.visible = keep[j]);
+  return out;
+}"""
+async def main(a):
+    async with async_playwright() as p:
+        args = ['--no-sandbox', '--allow-file-access-from-files'] + ([] if a.gpu else ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
+        b = await p.chromium.launch(args=args, **({'executable_path': a.chrome} if a.chrome else {}))
+        pg = await b.new_page(viewport={'width': 900, 'height': 600}); errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
+        if a.init: await pg.add_init_script(a.init)
+        await pg.goto('file://' + (a.html or os.path.join(ROOT, 'dist', 'index.html')) + '?unlock')
+        await pg.wait_for_function('window.__xkDebug && window.__xkCore', timeout=400000)
+        if a.track:
+            await pg.evaluate(f"window.__xkCore.start('gara', 0, 'normale', '{a.track}')")
+            await pg.wait_for_function('window.__game.race && window.__game.race.go', timeout=300000)
+        ids = a.ids.split(',') if a.ids else await pg.evaluate("window.__xkCore.ZB.map(d=>d.id)")
+        views = [[0, 0.05], [0.7, 0.08], [1.45, 0.05]]
+        S0 = a.size
+        res = await pg.evaluate(JS, [ids, views, S0, S0])
+        cols = len(views) + (1 if a.portraits else 0)
+        S = Image.new('RGB', (S0 * cols, S0 * len(res)), (30, 30, 40))
+        for r, (id, shots) in enumerate(res):
+            for c, d in enumerate(shots):
+                im = Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB'); S.paste(im, (c * S0, r * S0))
+            if a.portraits:
+                f = os.path.join(ROOT, 'assets', '04-game', 'images', id + '.webp')
+                if os.path.exists(f): S.paste(Image.open(f).convert('RGB').resize((S0, S0)), (len(views) * S0, r * S0))
+        os.makedirs(os.path.dirname(a.out), exist_ok=True); S.save(a.out); print('salvato', a.out, len(res), 'visi')
+        print('\n'.join(errs) or 'nessun errore'); await b.close()
+ap = argparse.ArgumentParser(); ap.add_argument('--ids'); ap.add_argument('--track')
+ap.add_argument('--out', default=os.path.join(ROOT, 'tests', 'out', 'visi.png')); ap.add_argument('--size', type=int, default=220)
+ap.add_argument('--portraits', action='store_true'); ap.add_argument('--gpu', action='store_true'); ap.add_argument('--chrome'); ap.add_argument('--init', help='JS da eseguire prima del gioco (prove)'); ap.add_argument('--html', help='un altro HTML da provare (default dist/index.html)')
+asyncio.run(main(ap.parse_args()))
