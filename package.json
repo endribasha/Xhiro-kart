@@ -1,0 +1,19 @@
+{
+  "name": "xhiro-kart",
+  "private": true,
+  "type": "module",
+  "description": "Xhiro Kart: strumenti per kart e anteprima",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "kartview": "esbuild tools/kart/kartview.js --bundle --outfile=tools/kart/kartview.bundle.js --format=iife"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
+    "sharp": "^0.35.6",
+    "three": "^0.187.0"
+  }
+}
