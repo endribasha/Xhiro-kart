@@ -37,7 +37,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,98 MiB: margine di appena ~23 KiB. Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,98 MiB: margine di appena ~10–20 KiB. Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
 - **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e `dist/pad/index.html` in `.../xhirokart/pad/index.html`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
@@ -58,13 +58,18 @@ Il codice viene da un bundle esbuild con nomi corti (minificati) più aggiunte l
 - Luce e notte: ogni pista ha la sua funzione di ambiente; la notte è il valore `night` (0–1) che mescola i preset `RD` (giorno) e `fI` (notte) con `A.setEnv(...)`. Tirana è sempre di notte; Prizren si accende all'ultimo giro; ci sono anche Berat a mezzanotte e Pogradec nella burrasca.
 - Ponti per test e multiplayer: `window.__game` (stato, `race`, `camC`), `window.__xkCore` (`ZB`, `start(modo, indicePilota, difficoltà, pista)`, `menu()`), `?unlock` sblocca i piloti a pagamento, `?bot` autopilota, `?tv` modalità TV, `?mptest=4` prova schermo diviso senza rete.
 
-## Lavori richiesti dall'utente (10/12/2026)
+## Lavori fatti il 10/12/2026 (ramo `ruote-luci`)
 
-1. **Ruote uguali per tutti i 20 kart**: stessa gomma, stesso stile, proporzioni coerenti, grafica pulita. Strada probabile: usare `xkRigidTyre`/`xkBuildAxles` per **tutti**, anche per i kart meshypair (nascondere i loro nodi ruota e mettere le gomme rigide al loro posto), e uniformare raggio e larghezza (oggi le dimensioni seguono il modello: `sizes[k]`, `w.r`). Controllare anche Hija e i kart con ruote strane (Shtriga: delle anteriori girava solo il mozzo).
-2. **Le ruote devono vedersi girare bene**: rotazione proporzionale alla velocità e al raggio, sterzo sulle anteriori, nessuno sfarfallio (effetto stroboscopico a velocità alta: aggiungere un disegno sul fianco o una sfocatura di movimento quando girano veloci). Verificare in gara con la telecamera vicina (`tests/play.py --close`).
-3. **Luce dei kart nelle piste al buio "al contrario"**: l'utente dice che ora è invertita. Prima capire cosa vede (chiedere uno screenshot se serve): probabilmente la luce principale di notte illumina i kart da dietro rispetto alla telecamera (facce scure, schiena chiara), oppure i fari o il bordo luminoso (rim light nello shader dei kart, cercare `outgoingLight +=`) sono dal lato sbagliato. Correggere in modo che di notte i kart siano leggibili e illuminati davanti (fari che puntano avanti, luce di riempimento dal lato della telecamera).
+1. **Ruote uguali per tutti i 20 kart** — fatto. Una sola gomma disegnata nel codice (`xkTyre`: gomma nera a tasselli, cerchio dorato a 5 razze con una razza rossa per vedere il verso, mozzo rosso), stessa misura nel mondo per tutti: `XK_TYRE = {r: .45, w: .40}`. `xkBuildAxles(root, ws, scala, strip, f)` toglie le gomme dei modelli (`stationarySurface`, misurando nello spazio del kart anche per le mesh quantizzate) e mette 4 gomme istanziate. I kart meshypair (Isa Boletini, E Bukura e Dheut) nascondono i loro nodi ruota e usano le stesse gomme.
+   - Gomme dei modelli più grandi del dato: `XK_STRIP` allarga la zona da svuotare (raggio, larghezza) per Hija, Ali Pashë, Drangue, Genti, Baba Tomor.
+   - Ruote del modello fuori posto: `XK_WFIX` (oggi Baba Tomor, ruote dietro a z −0,46).
+   - Restano piccoli tagli nel telaio di Baba Tomor e Drangue vicino alle ruote: rifinibili.
+2. **Ruote che girano bene** — fatto. Rotazione = strada / raggio, con passo massimo di 0,40 rad per fotogramma (`XK_TYRE.maxStep`, sotto metà distanza tra le razze: niente effetto diligenza all'indietro) e una "scia" (disco semitrasparente sopra le razze) che compare tra 14 e 34 m/s (`blurFrom`, `blurTo`). Sterzo sulle anteriori (0,42 × sterzo).
+3. **Luce dei kart al buio** — fatto, **da confermare con l'utente** (non ha mandato lo screenshot: "al contrario" è stato interpretato come "di notte i kart devono avere i fari davanti ed essere leggibili"). Nelle piste buie (luminanza della nebbia sotto ~0,15) ogni kart accende due fari e una pozza di luce sulla strada davanti (`xkLamps`), più una luce di riempimento dalla telecamera (`xkFill`, 0,6 × notte). Di giorno non cambia nulla. Se l'utente intendeva altro: chiedere lo screenshot e rivedere `xkLamps`/`xkFill`.
 
-Dopo ogni lavoro: build, screenshot su almeno una pista di giorno (`durres`) e una di notte (`tirana`), controllo del peso.
+Strumenti di prova aggiunti: `tests/studio.py` (tutti i kart su fondo neutro da 3 lati; `--close` ruote da vicino; `--ring --track tirana` luce di una pista tutto intorno). Ponte di debug `window.__xkDebug = {Gt, U3, hY, karts}`.
+
+Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split screen: la luce di riempimento segue solo la telecamera principale), valutare se i fari vanno anche sui kart IA lontani.
 
 ## Altri problemi noti
 
