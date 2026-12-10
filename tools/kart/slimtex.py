@@ -22,13 +22,17 @@ def rebuild(d, size, q):
         nbuf+=B[cur:o]; newo=len(nbuf); pad=(-len(nb))%4; nbuf+=nb+b'\0'*pad
         shifts.append((o,l,newo-o,len(nb)+pad-l,i,len(nb))); cur=o+l
     nbuf+=B[cur:]
+    shift=lambda o: sum(x[3] for x in shifts if x[0]+x[1]<=o)
     for k,bv in enumerate(J['bufferViews']):
         o=bv.get('byteOffset',0); hit=[x for x in shifts if x[4]==k]
         if hit: bv['byteOffset']=o+hit[0][2]; bv['byteLength']=hit[0][5]; continue
-        d=sum(x[3] for x in shifts if x[0]+x[1]<=o)
-        bv['byteOffset']=o+d
+        if bv.get('buffer',0)==0: bv['byteOffset']=o+shift(o)
+        # dati compressi con meshopt: hanno un loro byteOffset nel buffer 0 (quello principale è un segnaposto)
+        ext=(bv.get('extensions') or {}).get('EXT_meshopt_compression')
+        if ext and ext.get('buffer',0)==0: eo=ext.get('byteOffset',0); ext['byteOffset']=eo+shift(eo)
     while len(nbuf)%4: nbuf.append(0)
     J['buffers'][0]['byteLength']=len(nbuf)
+    assert all(bv.get('buffer',0)!=0 or bv.get('byteOffset',0)+bv['byteLength']<=len(nbuf) for bv in J['bufferViews'])
     js=json.dumps(J,separators=(',',':')).encode();
     while len(js)%4: js+=b' '
     body=struct.pack('<II',len(js),0x4E4F534A)+js+struct.pack('<II',len(nbuf),0x004E4942)+bytes(nbuf)
