@@ -25313,75 +25313,91 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     });source.tourFitted=true;
   }
   // Rigid edition. Do not bend a combined scan to animate its wheels.
-  const rigidBodyCache=new WeakMap(),tyreProfiles=new Map();
-  function stationarySurface(geo,ws){
-    if(rigidBodyCache.has(geo))return rigidBodyCache.get(geo);
+  // ===== Ruote uguali per tutti i kart (10/12/2026) =====
+  // Una sola gomma, un solo cerchio, una sola misura nel mondo per tutti i 20 kart.
+  // Le gomme dei modelli (scansione Meshy o nodi separati) si tolgono e al loro posto vanno 4 gomme istanziate.
+  const XK_TYRE={r:.45,w:.40,maxStep:.40,blurFrom:14,blurTo:34};
+  // gomme dei modelli più grandi del normale: zona da svuotare allargata (raggio, larghezza)
+  const XK_STRIP={hija:[1.32,1.6],alipasha:[1.22,1.3],drangue:[1.42,1.45],genti:[1.15,1.2],babatomor:[1.12,1.3]};
+  // ruote del modello fuori posto rispetto ai dati: centro corretto (unità del modello), misurato dall'impronta a terra
+  const XK_WFIX={babatomor:{rear:{z:-.46}}};
+  const rigidBodyCache=new WeakMap(),xkV=new V();let xkTyreGeo=null,xkBlurGeo=null;
+  function stationarySurface(geo,ws,R,Wd,f=[1,1],rel=null){
+    const key=geo;if(rigidBodyCache.has(key))return rigidBodyCache.get(key);
     const p=geo.attributes.position,m=geo.attributes._motion,ix=geo.index;
-    if(!m)return null;
-    const limits=ws.map(w=>[Infinity,-Infinity]),codes=new Int8Array(p.count).fill(-1);
-    for(let i=0;i<p.count;i++)if(Math.round(m.getX(i)*255)===3){
+    const limits=ws.map(()=>[Infinity,-Infinity]),codes=new Int8Array(p.count).fill(-1);
+    if(m)for(let i=0;i<p.count;i++)if(Math.round(m.getX(i)*255)===3){
       const k=Math.round(m.getW(i)*255/64);if(k<0||k>3)continue;
       codes[i]=k;const x=p.getX(i);limits[k][0]=Math.min(limits[k][0],x);limits[k][1]=Math.max(limits[k][1],x);
     }
-    if(!limits.some(t=>Number.isFinite(t[0])))return null;
-    const kept=[],n=ix?ix.count:p.count;
+    // cilindro da svuotare per ogni ruota: copre la gomma del modello e quella nuova
+    const cyl=ws.map((w,k)=>{const L=limits[k],ok=Number.isFinite(L[0]);
+      const cx=ok?(L[0]+L[1])/2:w.x,hw=Math.max(ok?(L[1]-L[0])/2:w.r*.45,Wd/2)*1.25*f[1];
+      return {cx,hw,cy:w.cy??w.r,cz:w.z,rr:Math.max(w.r,R)*1.08*f[0]};});
+    const kept=[],n=ix?ix.count:p.count;let cut=0;
     for(let i=0;i<n;i+=3){
-      const a=ix?ix.getX(i):i,b=ix?ix.getX(i+1):i+1,c=ix?ix.getX(i+2):i+2,
-        ca=codes[a],cb=codes[b],cc=codes[c];
-      let tire=ca>=0&&(ca===cb||ca===cc)||cb>=0&&cb===cc;
-      if(!tire&&(ca>=0||cb>=0||cc>=0)){
-        const k=ca>=0?ca:cb>=0?cb:cc,w=ws[k],x=(p.getX(a)+p.getX(b)+p.getX(c))/3,
-          y=(p.getY(a)+p.getY(b)+p.getY(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3;
-        tire=x>=limits[k][0]&&x<=limits[k][1]&&Math.hypot(y-(w.cy??w.r),z-w.z)<w.r*.995;
-      }
-      if(!tire)kept.push(a,b,c);
+      const a=ix?ix.getX(i):i,b=ix?ix.getX(i+1):i+1,c=ix?ix.getX(i+2):i+2;
+      let tyre=codes[a]>=0||codes[b]>=0||codes[c]>=0;
+      if(!tyre){xkV.set((p.getX(a)+p.getX(b)+p.getX(c))/3,(p.getY(a)+p.getY(b)+p.getY(c))/3,(p.getZ(a)+p.getZ(b)+p.getZ(c))/3);
+        if(rel)xkV.applyMatrix4(rel);const x=xkV.x,y=xkV.y,z=xkV.z;
+        for(const q of cyl)if(Math.abs(x-q.cx)<=q.hw&&Math.hypot(y-q.cy,z-q.cz)<q.rr){tyre=true;break;}}
+      if(tyre)cut++;else kept.push(a,b,c);
     }
-    const out=new DB();for(const [name,attr] of Object.entries(geo.attributes)){
-      if(name!=="_motion")out.setAttribute(name,attr);
-    }
+    if(!cut){rigidBodyCache.set(key,null);return null;}
+    const out=new DB();for(const [name,attr] of Object.entries(geo.attributes))if(name!=="_motion")out.setAttribute(name,attr);
     out.setIndex(kept);out.computeBoundingBox();out.computeBoundingSphere();
-    const entry={geo:out,limits};rigidBodyCache.set(geo,entry);return entry;
+    rigidBodyCache.set(key,out);return out;
   }
-  function xkRigidTyre(palette){
-    const key=palette[0];if(tyreProfiles.has(key))return tyreProfiles.get(key);
-    // Axle X; Y/Z form a circular section. Every wheel uses the same low-poly topology.
-    const ring=[[-.50,.54],[-.50,.77],[-.45,.92],[-.34,1],[.34,1],[.45,.92],[.50,.77],[.50,.54]],
-      shades=["#30343a","#272c32","#22272c","#33383b","#22272c","#272c32","#30343a"],
-      pos=[],cols=[],colour=new l(),segments=24;
-    const v=(j,i)=>{const a=i*2*Math.PI/segments;return [ring[j][0],ring[j][1]*Math.cos(a),ring[j][1]*Math.sin(a)];};
-    for(let j=0;j<ring.length-1;j++)for(let i=0;i<segments;i++){
-      colour.set(j===3&&i%3===0?"#23282d":shades[j]);
+  function xkTyre(){
+    if(xkTyreGeo)return xkTyreGeo;
+    // Asse X, raggio 1, larghezza 1. Gomma nera con battistrada a tasselli, cerchio dorato a 5 razze
+    // (una rossa, per vedere il verso di rotazione), mozzo rosso e nero.
+    const ring=[[-.50,.60],[-.50,.80],[-.46,.93],[-.36,1],[.36,1],[.46,.93],[.50,.80],[.50,.60]],
+      shades=["#2a2d33","#24272c","#1e2125","#1b1d21","#1e2125","#24272c","#2a2d33"],
+      pos=[],cols=[],colour=new l(),seg=36;
+    const v=(j,i)=>{const a=i*2*Math.PI/seg,lug=(j===3&&(i>>1)%2===0)?1.025:1;return [ring[j][0],ring[j][1]*Math.cos(a)*lug,ring[j][1]*Math.sin(a)*lug];};
+    for(let j=0;j<ring.length-1;j++)for(let i=0;i<seg;i++){
+      colour.set(j===3?((i>>1)%2===0?"#26292e":"#141518"):shades[j]);
       for(const [k,h] of [[j,i],[j,i+1],[j+1,i],[j,i+1],[j+1,i+1],[j+1,i]]){pos.push(...v(k,h));cols.push(colour.r,colour.g,colour.b);}
     }
     const shell=new DB();shell.setAttribute("position",new pA(pos,3));shell.setAttribute("color",new pA(cols,3));shell.computeVertexNormals();
-    const parts=[shell,t(new MA(.60,.60,.995,16),"#424951",{rz:Math.PI/2},{jitter:0})];
+    const gold="#d8a73c",dark="#3a3f47",parts=[shell,t(new MA(.60,.60,.94,24),dark,{rz:Math.PI/2},{jitter:0})];
     for(const side of [-1,1]){
+      parts.push(t(new og(.60,.045,6,32),gold,{x:side*.47,ry:Math.PI/2},{jitter:0}));
+      parts.push(t(new og(.80,.018,4,40),"#c99a34",{x:side*.505,ry:Math.PI/2},{jitter:0}));
       for(let j=0;j<5;j++){const a=j*Math.PI*2/5;
-        parts.push(t(new AA(.022,.38,.085),j===0?key:"#c7b692",{x:side*.504,y:.31*Math.cos(a),z:.31*Math.sin(a),rx:a},{jitter:0}));
+        parts.push(t(new AA(.07,.46,.12),j===0?"#e41e20":gold,{x:side*.47,y:.33*Math.cos(a),z:.33*Math.sin(a),rx:a},{jitter:0}));
       }
-      parts.push(t(new MA(.16,.16,.03,8),"#ead9b0",{x:side*.526,rz:Math.PI/2},{jitter:0}));
+      parts.push(t(new MA(.17,.17,.08,14),"#e41e20",{x:side*.49,rz:Math.PI/2},{jitter:0}));
+      parts.push(t(new MA(.07,.07,.1,10),"#17181b",{x:side*.5,rz:Math.PI/2},{jitter:0}));
     }
-    const shape=GA(parts);tyreProfiles.set(key,shape);return shape;
+    return xkTyreGeo=GA(parts);
   }
-  function xkBuildAxles(root,meta,palette){
-    const ws=meta.motion?.wheels;if(!ws||ws.length!==4)return null;
-    const limits=ws.map(()=>[Infinity,-Infinity]);
-    root.traverse(m=>{if(!m.isMesh||!m.userData.glb)return;
-      const g=stationarySurface(m.geometry,ws);if(!g)return;m.geometry=g.geo;
-      g.limits.forEach((v,k)=>{limits[k][0]=Math.min(limits[k][0],v[0]);limits[k][1]=Math.max(limits[k][1],v[1]);});
-    });
-    const mat=new ag({vertexColors:true,metalness:.06,roughness:.85}),mesh=new MB(xkRigidTyre(palette),mat,4);
-    mesh.name="Pneumatici rigidi";mesh.castShadow=true;mesh.receiveShadow=false;mesh.frustumCulled=false;
-    mesh.instanceMatrix.setUsage(fC);root.add(mesh);
-    const mx=new gB(),rot=new sB(),eu=new eg(),at=new V(),scale=new V(),sizes=ws.map((w,k)=>{
-      const span=limits[k][1]-limits[k][0],width=Number.isFinite(span)?span:w.r*.85;
-      return Math.max(w.r*.44,Math.min(w.r*1.48,width))+.018*w.r;
-    });
-    function update(angles){for(let k=0;k<4;k++){
-      const w=ws[k],u=angles?.[k];at.set(w.x,w.cy??w.r,w.z);eu.set(u?.x||0,w.front?(u?.y||0):0,0,"YXZ");
-      rot.setFromEuler(eu);scale.set(sizes[k],w.r,w.r);mesh.setMatrixAt(k,mx.compose(at,rot,scale));
-    }mesh.instanceMatrix.needsUpdate=true;}
-    update(null);return {mesh,update};
+  function xkBlurDisc(){
+    if(xkBlurGeo)return xkBlurGeo;
+    return xkBlurGeo=GA([-1,1].map(side=>t(new MA(.63,.63,.02,28),"#ffffff",{x:side*.52,rz:Math.PI/2},{jitter:0})));
+  }
+  function xkBuildAxles(root,ws,scale,strip,f){
+    if(!ws||ws.length!==4)return null;
+    const R=XK_TYRE.r/scale,Wd=XK_TYRE.w/scale;
+    if(strip){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert();
+      // le mesh quantizzate hanno una loro scala e un loro spostamento: si misura tutto nello spazio del kart
+      root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.userData.glb)return;
+        const rel=inv.clone().multiply(m.matrixWorld),g=stationarySurface(m.geometry,ws,R,Wd,f,rel);if(g)m.geometry=g;});}
+    const mat=new ag({vertexColors:true,metalness:.3,roughness:.55}),mesh=new MB(xkTyre(),mat,4);
+    const bmat=new ag({color:"#a47f3a",metalness:.25,roughness:.6,transparent:true,opacity:0,depthWrite:false}),blur=new MB(xkBlurDisc(),bmat,4);
+    for(const [o,name] of [[mesh,"Ruote Xhiro"],[blur,"Ruote Xhiro · scia"]]){o.name=name;o.frustumCulled=false;o.instanceMatrix.setUsage(fC);root.add(o);}
+    mesh.castShadow=true;mesh.receiveShadow=false;blur.visible=false;
+    const mx=new gB(),rot=new sB(),eu=new eg(),at=new V(),sc=new V(Wd,R,R);
+    function update(angles,speed){
+      const k0=Math.max(0,Math.min(1,(Math.abs(speed||0)-XK_TYRE.blurFrom)/(XK_TYRE.blurTo-XK_TYRE.blurFrom)));
+      bmat.opacity=.82*k0;blur.visible=k0>.01;
+      for(let k=0;k<4;k++){
+        const w=ws[k],u=angles?.[k];at.set(w.x,R,w.z);eu.set(u?.x||0,w.front?(u?.y||0):0,0,"YXZ");
+        rot.setFromEuler(eu);mx.compose(at,rot,sc);mesh.setMatrixAt(k,mx);blur.setMatrixAt(k,mx);
+      }mesh.instanceMatrix.needsUpdate=true;blur.instanceMatrix.needsUpdate=true;}
+    update(null,0);
+    return {mesh,blur,update,R:XK_TYRE.r,silhouette(on){mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#a47f3a");}};
   }
   function U3(g, A = 3.5) {
     if(hY[g].meta.meshypair){
@@ -25391,9 +25407,10 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         m.material=mats.get(m.material);});
       const base=A/meta.len,front=Math.sqrt(meta.w*meta.h)*base;
       const sc=Math.max(base*Math.max(.84,Math.min(1.31,Math.pow(2.56/front,.85))),2.63/meta.h);
-      obj.scale.setScalar(sc);const wheels=meta.wheels.map(w=>{const o=obj.getObjectByName(w.node);o.rotation.order="YXZ";return {o,r:w.r*sc,front:w.front};});
+      obj.scale.setScalar(sc);for(const w of meta.wheels){const o=obj.getObjectByName(w.node);if(o)o.visible=false;}
+      const axles=xkBuildAxles(obj,meta.wheels,sc,false);
       const face=faceProfile(g,obj,meta);face.paint=false;
-      return {obj,face,wheels,radii:wheels.map(w=>w.r),motion:null,axles:null,size:{h:meta.h*sc,w:meta.w*sc,len:A},hit(on){for(const [m] of orig)m.emissive.setHex(on?0x782911:0);},silhouette(on){for(const [m,c] of orig)on?m.color.setHex(0x171421):m.color.copy(c);}};
+      return {obj,face,wheels:[],radii:[0,1,2,3].map(()=>XK_TYRE.r),motion:null,axles,size:{h:meta.h*sc,w:meta.w*sc,len:A},hit(on){for(const [m] of orig)m.emissive.setHex(on?0x782911:0);},silhouette(on){if(axles)axles.silhouette(on);for(const [m,c] of orig)on?m.color.setHex(0x171421):m.color.copy(c);}};
     }
     applyTourHead(g,hY[g]);
     const source=hY[g];if(g==="genti"&&!source.headFitted){
@@ -25467,8 +25484,10 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       const cm=new ag({vertexColors:true,metalness:.08,roughness:.72}),m=new hA(cg,cm);
       m.name="Hija · cappuccio e mantellina";E.set(cm,cm);Q.add(m);meta.h=Math.max(meta.h,1.509);
     }
-    const axles=xkBuildAxles(Q,meta,ZB.find(d=>d.id===g).col);
-    let I = (B.meta.wheels || []).map((w) => {
+    const wfix=XK_WFIX[g],wsK=meta.motion?.wheels&&(wfix?meta.motion.wheels.map(w=>({...w,...(w.front?wfix.front:wfix.rear)})):meta.motion.wheels);
+    const axles=xkBuildAxles(Q,wsK,D,true,XK_STRIP[g]);
+    if(axles)for(const w of (B.meta.wheels||[])){const o=Q.getObjectByName(w.node);if(o)o.visible=false;}
+    let I = (axles?[]:(B.meta.wheels || [])).map((w) => {
       let P = Q.getObjectByName(w.node);
       return P && (P.rotation.order = "YXZ"), { o: P, front: w.front, r: w.r * D };
     }).filter((w) => w.o), C = [...E.values()].map((w) => ({ m: w, color: w.color.clone(), emissive: w.emissive ? w.emissive.clone() : null })), f = B.meta.motion ? Et([...E.values()], B.meta.motion,face) : null;
@@ -25484,10 +25503,10 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       const count=o.geometry.attributes.position.count,data=new Uint8Array(count);
       if(o.userData.glb&&count===bits.length)for(let k=0;k<count;k++)data[k]=bits.charCodeAt(k);
       o.geometry.setAttribute("xkTailor",new UB(data,1,true));});}
-    return { obj: Q, face, axles, wheels: I, motion: f, radii:(meta.motion?.wheels||[]).map(w=>w.r*D), size: { len: meta.len*D, h: (meta.h || 3) * D, w: (meta.w || 1.8) * D }, hit(w) {
+    return { obj: Q, face, axles, wheels: I, motion: f, radii:(meta.motion?.wheels||[]).map(w=>axles?XK_TYRE.r:w.r*D), size: { len: meta.len*D, h: (meta.h || 3) * D, w: (meta.w || 1.8) * D }, hit(w) {
       for (let P of C) P.emissive ? P.m.emissive.copy(w ? new l(0.55, 0.08, 0.05) : P.emissive) : P.m.userData.hit = w;
     }, silhouette(w) {
-      if(axles)axles.mesh.material.color.setHex(w?0x19141e:0xffffff);
+      if(axles)axles.silhouette(w);
       for (let P of C) P.m.userData.sil = w, P.emissive && (P.m.color.copy(w ? new l(0.03, 0.025, 0.04) : P.color), P.m.envMapIntensity = w ? 0 : 1);
     } };
   }
@@ -26225,13 +26244,21 @@ void main(){
       C = f;
       let H = w && w.speed || 0, o = w && w.steer || 0;
       const travel=Number.isFinite(w?.wheelRot)?w.wheelRot*.36:null;
+      if(Q.axles){
+        const A4=Q.axAng||(Q.axAng=[0,1,2,3].map(()=>new aA()));
+        for(let k=0;k<4;k++){const a=A4[k],r=Q.axles.R;
+          // passo visibile limitato: sotto mezzo giro di razza per fotogramma la ruota non sembra mai girare all'indietro
+          const step=travel===null?Math.max(-XK_TYRE.maxStep,Math.min(XK_TYRE.maxStep,H*P/r)):null;
+          a.x=(step===null?travel/r:a.x+step)%(2*Math.PI);a.y=-o*.42;}
+        Q.axles.update(A4,H);
+      }
       if(Q.motion){
         const u=Q.motion.u;u.uMT.value=f;u.uMS.value=Math.min(1,Math.abs(H)/22);
         for(let k=0;k<Q.motion.n;k++){
           const ang=u.uWA.value[k],r=Math.max(.001,Q.radii[k]);
+          if(Q.axAng){ang.copy(Q.axAng[k]);continue;}
           ang.x=((travel===null?ang.x+H*P/r:travel/r)%(2*Math.PI));ang.y=-o*.42;
         }
-        Q.axles?.update(u.uWA.value);
       }
       for (const M of Q.wheels){M.o.rotation.x=travel===null?M.o.rotation.x+H*P/M.r:travel/M.r;if(M.front)M.o.rotation.y=-o*.42;}
       Q.obj.position.y = D + Math.sin(f * 23) * 0.012 * Math.min(1, Math.abs(H) / 18) + (w && w.air ? 0.04 : 0), Q.obj.rotation.z = -o * 0.03, E && (E.visible = !!(w && w.swordT > 0), E.visible && E.parent !== B.hov && B.hov.add(E));
@@ -28440,7 +28467,7 @@ void main(){
       if (z && A.Q.level !== iA) { A.Q.level = iA; A.applyQuality(); }
       wE = 0; ng = 0; wQ = 0; yB.set("quality", iA);
     }, fullscreen: () => DA() });
-    M = L, window.__xkCore = { get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
+    M = L, window.__xkDebug = { Gt, U3, hY, karts: E }, window.__xkCore = { get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
     let QA = yB.get("quality", null);
     let manual = ["alta","media","bassa"].includes(QA);
     manual && !fQ.get("q") && (A.Q.level = QA, A.applyQuality());
@@ -28582,6 +28609,43 @@ void main(){
       }), XA.sprite && (XA.sprite.userData.u.uGhost.value = 1), B.add(XA.root), sA = { ch: iA, m: XA }, sA;
     }
     let yA = new V(), WB = new V(), CB = ["#f6f1e7", "#3fa7ff", "#ff8a3d", "#c04dff"], fB = new l(2.4, 0.7, 0.2), IA = new l(0.5, 1.4, 2.4), _ = new l(1.6, 1.3, 0.6);
+    // ===== Luce dei kart nelle piste buie (10/12/2026) =====
+    // Di notte (nebbia scura) ogni kart accende due fari e proietta una pozza di luce sulla strada davanti;
+    // una luce di riempimento parte dalla telecamera, così il lato del kart che vediamo resta leggibile.
+    const xkFill = new A.sun.constructor("#cfd8ff", 0);xkFill.castShadow = false;B.add(xkFill, xkFill.target);
+    let xkNight = 0, xkNightT = -1;const xkF = new V(), xkR = new V();
+    const xkBeamTex = VB(128, 256, (c, w, h) => {
+      const g0 = c.createLinearGradient(0, h, 0, 0);g0.addColorStop(0, "rgba(255,240,205,1)");g0.addColorStop(.45, "rgba(255,226,170,.55)");g0.addColorStop(1, "rgba(255,210,140,0)");
+      c.fillStyle = g0;c.beginPath();c.moveTo(w * .36, h);c.lineTo(w * .64, h);c.lineTo(w, 0);c.lineTo(0, 0);c.closePath();c.fill();
+      const g1 = c.createLinearGradient(0, 0, w, 0);g1.addColorStop(0, "rgba(0,0,0,1)");g1.addColorStop(.3, "rgba(0,0,0,0)");g1.addColorStop(.7, "rgba(0,0,0,0)");g1.addColorStop(1, "rgba(0,0,0,1)");
+      c.globalCompositeOperation = "destination-out";c.fillStyle = g1;c.fillRect(0, 0, w, h);
+    });
+    const xkBeamMat = new EB({ map: xkBeamTex, color: new l(1, .85, .62), transparent: true, opacity: 0, depthWrite: false, blending: Dg, polygonOffset: true, polygonOffsetFactor: -4 });
+    const xkGlowMat = new EB({ color: new l(2.6, 2.3, 1.7), transparent: true, opacity: 0, depthWrite: false, blending: Dg });
+    const xkBeamGeo = new GB(4.4, 9), xkGlowGeo = new lA(0.17, 10, 8);
+    function xkLamps(iA, vA, kA, mA) {
+      if (xkNightT !== mA) {
+        xkNightT = mA;const c = B.fog.color, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+        xkNight = 1 - Math.min(1, Math.max(0, (lum - 0.03) / 0.12));
+        xkFill.intensity = 0.6 * xkNight;xkFill.visible = xkNight > 0.01;
+        if (xkFill.visible) {const cam = A.cam;cam.getWorldDirection(xkF);xkFill.position.copy(cam.position);xkFill.target.position.copy(cam.position).addScaledVector(xkF, 20);xkFill.target.updateMatrixWorld();}
+        xkBeamMat.opacity = 0.75 * xkNight;xkGlowMat.opacity = 0.95 * xkNight;
+      }
+      let L = kA.lamps;
+      if (!L) {
+        if (xkNight < 0.25) return;
+        const beam = new hA(xkBeamGeo, xkBeamMat);beam.rotation.order = "YXZ";beam.renderOrder = 2;
+        const g1 = new hA(xkGlowGeo, xkGlowMat), g2 = new hA(xkGlowGeo, xkGlowMat);
+        B.add(beam, g1, g2);L = kA.lamps = { beam, g1, g2 };
+      }
+      const on = xkNight > 0.25 && vA.visible && !(iA.ghost > 0);
+      L.beam.visible = L.g1.visible = L.g2.visible = on;
+      if (!on) return;
+      const yaw = iA.yaw, sx = Math.sin(yaw), cz = Math.cos(yaw), gy = kA.blob.position.y;
+      L.beam.position.set(vA.position.x + sx * 6.2, gy + 0.03, vA.position.z + cz * 6.2);L.beam.rotation.set(-Math.PI / 2, yaw + Math.PI, 0);
+      const hy = vA.position.y + 0.72, fx = vA.position.x + sx * 1.62, fz = vA.position.z + cz * 1.62;
+      L.g1.position.set(fx + cz * 0.55, hy, fz - sx * 0.55);L.g2.position.set(fx - cz * 0.55, hy, fz + sx * 0.55);
+    }
     function UA() {
     }
     function BB(iA, XA, mA, qA) {
@@ -28589,6 +28653,7 @@ void main(){
       vA.updateMatrixWorld();
       let kA = x[iA.ch], TB = Math.max(0, iA.pos.y - HB(iA));
       kA.blob.position.set(vA.position.x, HB(iA) + 0.06, vA.position.z), kA.blob.rotation.z = -iA.yaw, kA.blob.scale.setScalar(Math.max(0.35, 1 - TB * 0.12)), kA.blob.material.opacity = 0.5, kA.blob.visible = vA.visible, kA.pool && (kA.pool.visible = vA.visible, kA.pool.position.set(vA.position.x, kA.blob.position.y + 0.02, vA.position.z), kA.pool.scale.setScalar(0.9 + Math.sin(mA * 3.1) * 0.08 + (iA.fly > 0 ? 0.35 : 0)));
+      xkLamps(iA, vA, kA, mA);
       let ZA = iA.shield > 0;
       if (kA.doll.visible = kA.bubble.visible = ZA && vA.visible, ZA) {
         let aB = mA * 3.2;
