@@ -37,7 +37,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,93 MiB: margine ~78 KiB (ogni viso illustrato costa ~28 KiB; per i kart "motion" si compensa togliendo il loro vecchio disegno `extraFaceData`, che pesa di più). Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,89 MiB: margine ~108 KiB (ogni viso illustrato costa ~28 KiB; per i kart "motion" si compensa togliendo il loro vecchio disegno `extraFaceData`, che pesa di più). Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
 - **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e `dist/pad/index.html` in `.../xhirokart/pad/index.html`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
