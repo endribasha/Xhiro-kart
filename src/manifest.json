@@ -280,14 +280,6 @@
    "prefix": "",
    "bytes": 45072
   },
-  "04-game/images/src-5.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 26290
-  },
-  "04-game/other/w-5.bin": {
-   "prefix": "",
-   "bytes": 14035
-  },
   "04-game/images/src-6.webp": {
    "prefix": "data:image/webp;base64,",
    "bytes": 19610
