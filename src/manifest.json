@@ -511,6 +511,10 @@
   "04-game/images/bukura-viso.webp": {
    "prefix": "data:image/webp;base64,",
    "bytes": 21538
+  },
+  "04-game/images/teuta-viso.webp": {
+   "prefix": "data:image/webp;base64,",
+   "bytes": 16680
   }
  }
 }

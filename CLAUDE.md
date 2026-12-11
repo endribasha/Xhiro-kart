@@ -37,7 +37,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,89 MiB: margine ~108 KiB (ogni viso illustrato costa ~28 KiB; per i kart "motion" si compensa togliendo il loro vecchio disegno `extraFaceData`, che pesa di più). Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,92 MiB: margine ~84 KiB (ogni viso illustrato costa ~28 KiB; per i kart "motion" si compensa togliendo il loro vecchio disegno `extraFaceData`, che pesa di più). Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
 - **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e `dist/pad/index.html` in `.../xhirokart/pad/index.html`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
@@ -87,13 +87,17 @@ Resta (serve un modello o un disegno nuovo):
 
 ### Visi dalle illustrazioni dell'utente (gratis, senza modelli nuovi)
 
-L'utente manda per ogni pilota illustrazioni nello stesso stile (vista frontale + 3/4; originali in `docs/arte/<id>/`). La vista frontale diventa il viso in gara: `XK_ART_FACE[id]` in `04-game.js` (immagine `images/<id>-viso.webp`, 512 px, ritaglio del viso con ovale morbido nell'alfa) proiettata dal davanti sulla testa 3D, sfumata dove la testa gira di lato (`xkArtFace`). Oggi applicato solo ai kart meshypair (fatto: **E Bukura e Dheut**); per i kart "motion" va collegato anche nel ramo normale di `U3` (e lì il viso disegnato vecchio `extraFaceData` va spento).
+L'utente manda per ogni pilota illustrazioni nello stesso stile (vista frontale + 3/4) oppure un video a 360° del kart (si usa il fotogramma frontale: `ffmpeg -i video.mp4 -vf "select=lt(n\,1)" -vsync 0 fronte.png`). Originali in `docs/arte/<id>/`. La vista frontale diventa il viso in gara: `XK_ART_FACE[id]` in `04-game.js` (immagine `images/<id>-viso.webp`, 512 px, ritaglio con ovale morbido nell'alfa) proiettata dal davanti sulla testa 3D da `xkArtFace`, per entrambe le famiglie di kart (meshypair e motion).
+- La proiezione vale solo dentro un volume della testa calcolato dagli occhi (centro dietro la punta del naso) e dove la superficie guarda avanti: niente visi sulle vele o sugli schienali dietro la testa. (Non usare `faceProfile` per questo: per Teuta il suo centro è mezza unità dietro il viso.)
+- Allineamento: occhi (`eyes` in pixel, `model` in unità del modello). Se la bocca del modello non è dove la mette l'illustrazione, si aggiungono `mouth`/`mmouth` e `fit` (0 = solo occhi, 1 = bocca esatta: affine su 3 punti).
+
+Fatti: **E Bukura e Dheut** (illustrazione, 2 punti), **Teuta** (fotogramma del video, 3 punti, fit 1).
 
 Come aggiungere un pilota:
-1. Ritaglia il viso: `crop:[x0,y0,lato]` in pixel dell'illustrazione, ovale su fronte–mento e guancia–guancia, sfocato (vedi lo script nella cronologia della PR, ~20 KB a pilota).
-2. Occhi nell'illustrazione (`eyes`, pixel) e occhi nel modello (`model`, unità del modello): si misurano da una vista frontale ortografica della testa (inquadratura con griglia).
-3. Controlla con `tests/faces.py --ids <id>` di giorno e con `--track tirana`.
-Per E Bukura le proporzioni illustrazione/modello coincidevano (occhi–bocca / distanza occhi: 0,73 in entrambi), quindi bastano due punti.
+1. `python3 tools/visi/viso.py <fronte.png> <id> --crop X0 Y0 LATO --oval CX CY RX RY` (pixel dell'immagine; ovale fronte–mento e guancia–guancia, senza sfondo ai lati del collo). Anteprima in `tests/out/<id>-viso.png`.
+2. Misura occhi e bocca nell'immagine (ritaglio ingrandito con griglia) e nel modello: vista frontale ortografica della testa con griglia (script `ortho.py` usato nella PR: camera con fov 1° da lontano, coordinate del modello). Se il rapporto occhi–bocca/distanza occhi differisce (Teuta 0,53 nel modello contro 0,67 nel video), usa la bocca con `fit:1`.
+3. Se il pilota aveva un vecchio disegno `extraFaceData[id]`, toglilo (con i suoi `src-*.webp` e `w-*.bin`): recupera più peso di quanto costa il viso nuovo (~17–22 KB).
+4. Controlla con `tests/faces.py --ids <id>` (anche `--track tirana`), il ritratto del menu e `tests/play.py --pilot <id> --close`.
 
 Ritratti del menu illustrati (`docs/arte/bukura/ritratto-menu-192.webp`): pronti ma **non** collegati. Si mettono solo quando ci sono tutti e 20 (un ritratto illustrato tra 19 fotografati stona); allora sostituiscono i ritratti di riserva `YY` (stesso peso) e `J3` va saltato.
 

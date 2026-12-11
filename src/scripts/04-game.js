@@ -25412,23 +25412,42 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   // Allineamento con due punti: gli occhi nell'illustrazione (pixel) e gli occhi nel modello (unità del modello, vista frontale).
   const XK_ART_FACE={
     bukura:{src:"data:image/webp;base64,__ASSET__04-game/images/bukura-viso.webp__",crop:[352,60,320],
-      eyes:[[462,192.5],[544.5,187.5]],model:[[-.0762,1.2273],[.0723,1.2273]]}
+      eyes:[[462,192.5],[544.5,187.5]],model:[[-.0762,1.2273],[.0723,1.2273]]},
+    // da un fotogramma del video 3D dell'utente; bocca del modello più vicina agli occhi: si allinea anche la bocca (fit = quanto)
+    teuta:{src:"data:image/webp;base64,__ASSET__04-game/images/teuta-viso.webp__",crop:[505,135,240],
+      eyes:[[592.5,242.5],[657.5,242.5]],model:[[-.0756,.9697],[.0808,.9697]],mouth:[626.25,286.25],mmouth:[.0052,.8863],fit:1}
   },xkArtTex={};
   function xkArtFace(g,obj,meshes){
     const art=XK_ART_FACE[g];if(!art)return;
     if(!xkArtTex[g]){const t=new w8().load(art.src);t.flipY=false;t.colorSpace=gg;t.anisotropy=4;xkArtTex[g]=t;}
     const [L,R]=art.model,[aL,aR]=art.eyes.map(([x,y])=>[x,-y]),mx=R[0]-L[0],my=R[1]-L[1],ax=aR[0]-aL[0],ay=aR[1]-aL[1];
     const k=Math.hypot(ax,ay)/Math.hypot(mx,my),al=Math.atan2(ay,ax)-Math.atan2(my,mx),c=Math.cos(al)*k,sn=Math.sin(al)*k,[X0,Y0,S]=art.crop;
-    // px = aL.x + c(x-L.x) - s(y-L.y) ; py = -(aL.y + s(x-L.x) + c(y-L.y))
-    const U=new Mg(c/S,-sn/S,0,(aL[0]-c*L[0]+sn*L[1]-X0)/S),Vv=new Mg(-sn/S,-c/S,0,(-aL[1]+sn*L[0]+c*L[1]-Y0)/S);
+    // px = a x + b y + e ; py = cc x + d y + f   (similitudine sugli occhi)
+    let M=[c,-sn,aL[0]-c*L[0]+sn*L[1], -sn,-c,-aL[1]+sn*L[0]+c*L[1]];
+    if(art.mouth&&art.mmouth){
+      // affine su tre punti (occhi + bocca), mescolata alla similitudine: art.fit 0 = solo occhi, 1 = bocca esatta
+      const P=[L,R,art.mmouth],Q=[art.eyes[0],art.eyes[1],art.mouth],det=(P[1][0]-P[0][0])*(P[2][1]-P[0][1])-(P[2][0]-P[0][0])*(P[1][1]-P[0][1]);
+      const solve=j=>{const q0=Q[0][j],q1=Q[1][j]-q0,q2=Q[2][j]-q0,dx1=P[1][0]-P[0][0],dy1=P[1][1]-P[0][1],dx2=P[2][0]-P[0][0],dy2=P[2][1]-P[0][1];
+        const a=(q1*dy2-q2*dy1)/det,b=(dx1*q2-dx2*q1)/det;return [a,b,q0-a*P[0][0]-b*P[0][1]];};
+      const A=[...solve(0),...solve(1)],t=art.fit??1;M=M.map((v,i)=>v+(A[i]-v)*t);
+    }
+    const U=new Mg(M[0]/S,M[1]/S,0,(M[2]-X0)/S),Vv=new Mg(M[3]/S,M[4]/S,0,(M[5]-Y0)/S);
     obj.updateMatrixWorld(true);const inv=obj.matrixWorld.clone().invert();
+    // volume della testa misurato dagli occhi: centro dietro la punta del naso, raggi in distanze tra gli occhi
+    const ed=Math.hypot(mx,my),ex=(L[0]+R[0])/2,ey=(L[1]+R[1])/2,tv=new V();let zf=-Infinity;
+    for(const m of meshes){const rel=inv.clone().multiply(m.matrixWorld),p=m.geometry.attributes.position;
+      for(let i=0;i<p.count;i++){tv.fromBufferAttribute(p,i).applyMatrix4(rel);if(Math.abs(tv.x-ex)<ed*.25&&Math.abs(tv.y-ey+ed*.3)<ed*.35&&tv.z>zf)zf=tv.z;}}
+    const hc=new V(ex,ey-ed*.35,zf-ed*1.25),hr=new V(ed*1.7,ed*2.1,ed*1.45);
     for(const m of meshes){const rel=inv.clone().multiply(m.matrixWorld),mat=m.material,prev=mat.onBeforeCompile;
+      if(mat.userData.xkArt)continue;mat.userData.xkArt=true;
       mat.onBeforeCompile=(D,r)=>{prev&&prev.call(mat,D,r);
-        Object.assign(D.uniforms,{xaMap:{value:xkArtTex[g]},xaU:{value:U},xaV:{value:Vv},xaRel:{value:rel}});
+        Object.assign(D.uniforms,{xaMap:{value:xkArtTex[g]},xaU:{value:U},xaV:{value:Vv},xaRel:{value:rel},xaHC:{value:hc},xaHR:{value:hr}});
         D.vertexShader=D.vertexShader.replace("#include <common>",`#include <common>
-          uniform vec4 xaU,xaV;uniform mat4 xaRel;varying vec3 vArt;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+          uniform vec4 xaU,xaV;uniform mat4 xaRel;uniform vec3 xaHC,xaHR;varying vec3 vArt;`).replace("#include <begin_vertex>",`#include <begin_vertex>
           vec4 xaP=xaRel*vec4(position,1.);vec3 xaN=normalize(mat3(xaRel)*objectNormal);
-          vArt=vec3(dot(xaP,xaU),dot(xaP,xaV),smoothstep(.10,.45,xaN.z));`);
+          vec3 xaH=(xaP.xyz-xaHC)/xaHR;
+          // solo sulla testa (niente vele o schienali dietro) e solo dove guarda avanti
+          vArt=vec3(dot(xaP,xaU),dot(xaP,xaV),smoothstep(.10,.45,xaN.z)*(1.-smoothstep(.85,1.2,dot(xaH,xaH))));`);
         D.fragmentShader=D.fragmentShader.replace("#include <common>",`#include <common>
           uniform sampler2D xaMap;varying vec3 vArt;`).replace("#include <map_fragment>",`#include <map_fragment>
           vec4 xaInk=texture2D(xaMap,clamp(vArt.xy,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,xaInk.rgb,xaInk.a*vArt.z);`);};
@@ -25534,6 +25553,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         if(o.userData.glb && n===ws.length){for(let i=0;i<n;i++)data[i]=ws.charCodeAt(i);}
         if(!o.isInstancedMesh)o.geometry.setAttribute("xkPaintWeight",new UB(data,1,true));});
     }
+    if(XK_ART_FACE[g]){const ms=[];Q.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.userData.glb)ms.push(m);});xkArtFace(g,Q,ms);}
     const art=xkCostume[g];
     if(art){const bits=atob(art.w);Q.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.geometry.attributes.xkTailor)return;
       const count=o.geometry.attributes.position.count,data=new Uint8Array(count);
