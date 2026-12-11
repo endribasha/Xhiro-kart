@@ -37,7 +37,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,92 MiB: margine ~86 KiB. Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,95 MiB: margine ~55 KiB (ogni viso illustrato costa ~21 KiB × 1,33). Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
 - **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e `dist/pad/index.html` in `.../xhirokart/pad/index.html`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
@@ -84,6 +84,18 @@ Resta (serve un modello o un disegno nuovo):
 - **Jovan Bregu**: il disegno del viso è girato di 3/4 mentre la testa 3D guarda avanti, e la texture del modello ha macchie scure sulla guancia. Si sistema solo con un nuovo disegno frontale allineato o un nuovo modello.
 - Da decidere con l'utente: Kostandini ha la pelle grigio-azzurra (fantasma, voluto?), Hija non ha viso (ombra, voluto?).
 - Isa Boletini ed E Bukura e Dheut (kart meshypair) non usano il disegno del viso: va bene così oggi, ma il loro stile è un po' più semplice.
+
+### Visi dalle illustrazioni dell'utente (gratis, senza modelli nuovi)
+
+L'utente manda per ogni pilota illustrazioni nello stesso stile (vista frontale + 3/4; originali in `docs/arte/<id>/`). La vista frontale diventa il viso in gara: `XK_ART_FACE[id]` in `04-game.js` (immagine `images/<id>-viso.webp`, 512 px, ritaglio del viso con ovale morbido nell'alfa) proiettata dal davanti sulla testa 3D, sfumata dove la testa gira di lato (`xkArtFace`). Oggi applicato solo ai kart meshypair (fatto: **E Bukura e Dheut**); per i kart "motion" va collegato anche nel ramo normale di `U3` (e lì il viso disegnato vecchio `extraFaceData` va spento).
+
+Come aggiungere un pilota:
+1. Ritaglia il viso: `crop:[x0,y0,lato]` in pixel dell'illustrazione, ovale su fronte–mento e guancia–guancia, sfocato (vedi lo script nella cronologia della PR, ~20 KB a pilota).
+2. Occhi nell'illustrazione (`eyes`, pixel) e occhi nel modello (`model`, unità del modello): si misurano da una vista frontale ortografica della testa (inquadratura con griglia).
+3. Controlla con `tests/faces.py --ids <id>` di giorno e con `--track tirana`.
+Per E Bukura le proporzioni illustrazione/modello coincidevano (occhi–bocca / distanza occhi: 0,73 in entrambi), quindi bastano due punti.
+
+Ritratti del menu illustrati (`docs/arte/bukura/ritratto-menu-192.webp`): pronti ma **non** collegati. Si mettono solo quando ci sono tutti e 20 (un ritratto illustrato tra 19 fotografati stona); allora sostituiscono i ritratti di riserva `YY` (stesso peso) e `J3` va saltato.
 
 Prova: `python3 tests/faces.py --portraits` (testa da vicino: fronte, 3/4, profilo, + ritratto 2D di riserva); `--track tirana` per la luce di notte; `--html altro.html` per confrontare due versioni.
 

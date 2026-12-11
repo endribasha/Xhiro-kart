@@ -515,6 +515,10 @@
   "04-game/other/icon-2.bin": {
    "prefix": "",
    "bytes": 44096
+  },
+  "04-game/images/bukura-viso.webp": {
+   "prefix": "data:image/webp;base64,",
+   "bytes": 21538
   }
  }
 }

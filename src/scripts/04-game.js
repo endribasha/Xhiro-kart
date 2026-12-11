@@ -25270,7 +25270,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     }return costumeMaps[id];}
   // I disegni dei visi si caricano in modo asincrono: i ritratti del menu vanno fotografati solo dopo (altrimenti escono senza viso).
   function xkFacesReady(){
-    const ts=[...Object.keys(extraFaceData).map(getExtraFace),getJovanPaint(),...Object.keys(xkCostume).map(costumeMap)];
+    const ts=[...Object.keys(extraFaceData).map(getExtraFace),getJovanPaint(),...Object.keys(xkCostume).map(costumeMap),...Object.keys(xkArtTex).map(k=>xkArtTex[k])];
     const one=t=>new Promise(r=>{const c=()=>t.image&&t.image.width?r():setTimeout(c,25);c();});
     return Promise.race([Promise.all(ts.map(one)),new Promise(r=>setTimeout(r,5000))]);
   }
@@ -25407,6 +25407,33 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     update(null,0);
     return {mesh,blur,update,R:XK_TYRE.r,silhouette(on){mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#a47f3a");}};
   }
+  // ===== Visi dalle illustrazioni dell'utente (11/12/2026) =====
+  // Un'illustrazione frontale del pilota, ritagliata sul viso con un ovale morbido, proiettata dal davanti sulla testa 3D.
+  // Allineamento con due punti: gli occhi nell'illustrazione (pixel) e gli occhi nel modello (unità del modello, vista frontale).
+  const XK_ART_FACE={
+    bukura:{src:"data:image/webp;base64,__ASSET__04-game/images/bukura-viso.webp__",crop:[352,60,320],
+      eyes:[[462,192.5],[544.5,187.5]],model:[[-.0762,1.2273],[.0723,1.2273]]}
+  },xkArtTex={};
+  function xkArtFace(g,obj,meshes){
+    const art=XK_ART_FACE[g];if(!art)return;
+    if(!xkArtTex[g]){const t=new w8().load(art.src);t.flipY=false;t.colorSpace=gg;t.anisotropy=4;xkArtTex[g]=t;}
+    const [L,R]=art.model,[aL,aR]=art.eyes.map(([x,y])=>[x,-y]),mx=R[0]-L[0],my=R[1]-L[1],ax=aR[0]-aL[0],ay=aR[1]-aL[1];
+    const k=Math.hypot(ax,ay)/Math.hypot(mx,my),al=Math.atan2(ay,ax)-Math.atan2(my,mx),c=Math.cos(al)*k,sn=Math.sin(al)*k,[X0,Y0,S]=art.crop;
+    // px = aL.x + c(x-L.x) - s(y-L.y) ; py = -(aL.y + s(x-L.x) + c(y-L.y))
+    const U=new Mg(c/S,-sn/S,0,(aL[0]-c*L[0]+sn*L[1]-X0)/S),Vv=new Mg(-sn/S,-c/S,0,(-aL[1]+sn*L[0]+c*L[1]-Y0)/S);
+    obj.updateMatrixWorld(true);const inv=obj.matrixWorld.clone().invert();
+    for(const m of meshes){const rel=inv.clone().multiply(m.matrixWorld),mat=m.material,prev=mat.onBeforeCompile;
+      mat.onBeforeCompile=(D,r)=>{prev&&prev.call(mat,D,r);
+        Object.assign(D.uniforms,{xaMap:{value:xkArtTex[g]},xaU:{value:U},xaV:{value:Vv},xaRel:{value:rel}});
+        D.vertexShader=D.vertexShader.replace("#include <common>",`#include <common>
+          uniform vec4 xaU,xaV;uniform mat4 xaRel;varying vec3 vArt;`).replace("#include <begin_vertex>",`#include <begin_vertex>
+          vec4 xaP=xaRel*vec4(position,1.);vec3 xaN=normalize(mat3(xaRel)*objectNormal);
+          vArt=vec3(dot(xaP,xaU),dot(xaP,xaV),smoothstep(.10,.45,xaN.z));`);
+        D.fragmentShader=D.fragmentShader.replace("#include <common>",`#include <common>
+          uniform sampler2D xaMap;varying vec3 vArt;`).replace("#include <map_fragment>",`#include <map_fragment>
+          vec4 xaInk=texture2D(xaMap,clamp(vArt.xy,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,xaInk.rgb,xaInk.a*vArt.z);`);};
+      const key=mat.customProgramCacheKey?mat.customProgramCacheKey.bind(mat):()=>"";mat.customProgramCacheKey=()=>key()+"-xkart-"+g;mat.needsUpdate=true;}
+  }
   function U3(g, A = 3.5) {
     if(hY[g].meta.meshypair){
       const meta=hY[g].meta,obj=hY[g].root.clone(true),mats=new Map(),orig=[];
@@ -25418,6 +25445,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       obj.scale.setScalar(sc);for(const w of meta.wheels){const o=obj.getObjectByName(w.node);if(o)o.visible=false;}
       const axles=xkBuildAxles(obj,meta.wheels,sc,false);
       const face=faceProfile(g,obj,meta);face.paint=false;
+      if(XK_ART_FACE[g]){const ms=[];obj.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.visible&&m.userData.glb)ms.push(m);});xkArtFace(g,obj,ms);}
       return {obj,face,wheels:[],radii:[0,1,2,3].map(()=>XK_TYRE.r),motion:null,axles,size:{h:meta.h*sc,w:meta.w*sc,len:A},hit(on){for(const [m] of orig)m.emissive.setHex(on?0x782911:0);},silhouette(on){if(axles)axles.silhouette(on);for(const [m,c] of orig)on?m.color.setHex(0x171421):m.color.copy(c);}};
     }
     applyTourHead(g,hY[g]);
