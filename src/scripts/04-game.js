@@ -27950,8 +27950,74 @@ void main(){
       v.type = "square", G.type = "sawtooth", v.frequency.value = n, G.frequency.value = n * 1.003, J.frequency.value = 5.6, d.gain.value = n * 7e-3, J.connect(d), d.connect(v.frequency), d.connect(G.frequency), U.type = "lowpass", U.frequency.value = 1900, U.Q.value = 2, y.gain.setValueAtTime(0, F), y.gain.linearRampToValueAtTime(0.05, F + 0.02), y.gain.setValueAtTime(0.045, F + c * 0.7), y.gain.exponentialRampToValueAtTime(8e-4, F + c), v.connect(U), G.connect(U), U.connect(y).connect(Q);
       for (let R of [v, G, J]) R.start(F), R.stop(F + c + 0.05);
     }
+    // ===== Altri brani (13/12/2026): melodie originali nello stile della musica popolare albanese =====
+    // 1 Veriu: çifteli (due corde: melodia con tremolo + bordone) e def. 2 Polifonia del Sud: iso, marrësi e kthyesi, def.
+    // 3 Valle in 9/8 (2+2+2+3): zurna, tupan, basso e accordi. Note in semitoni dalla tonica; [posizione, nota, durata] in passi.
+    function xkPluck(fr, dur, t, vol) {
+      let x = g.ctx, o = x.createOscillator(), o2 = x.createOscillator(), lp = x.createBiquadFilter(), gn = x.createGain();
+      o.type = "sawtooth", o2.type = "triangle", o.frequency.value = fr, o2.frequency.value = fr * 2.003, lp.type = "lowpass", lp.Q.value = 3;
+      lp.frequency.setValueAtTime(Math.min(9e3, fr * 9), t), lp.frequency.exponentialRampToValueAtTime(Math.max(200, fr * 1.6), t + Math.min(0.5, dur));
+      gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + 4e-3), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur);
+      o.connect(lp), o2.connect(lp), lp.connect(gn).connect(Q), o.start(t), o2.start(t), o.stop(t + dur + 0.05), o2.stop(t + dur + 0.05);
+    }
+    function xkVoice(fr, dur, t, vol, vow = 750, slide = 0) {
+      let x = g.ctx, o = x.createOscillator(), o2 = x.createOscillator(), lf = x.createOscillator(), lg = x.createGain(), bp = x.createBiquadFilter(), bp2 = x.createBiquadFilter(), gn = x.createGain();
+      o.type = "sawtooth", o2.type = "sawtooth", o2.detune.value = 9;
+      if (slide) for (let z of [o, o2]) z.frequency.setValueAtTime(fr * 2 ** (slide / 12), t), z.frequency.exponentialRampToValueAtTime(fr, t + 0.12);
+      else o.frequency.value = fr, o2.frequency.value = fr;
+      lf.frequency.value = 5.2, lg.gain.value = fr * 0.012, lf.connect(lg), lg.connect(o.frequency), lg.connect(o2.frequency);
+      bp.type = "bandpass", bp.frequency.value = vow, bp.Q.value = 2.2, bp2.type = "bandpass", bp2.frequency.value = vow * 1.9 + 400, bp2.Q.value = 3;
+      gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + Math.min(0.12, dur * 0.3)), gn.gain.setValueAtTime(vol * 0.85, t + dur * 0.8), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur);
+      o.connect(bp), o2.connect(bp), o.connect(bp2), o2.connect(bp2), bp.connect(gn), bp2.connect(gn), gn.connect(Q);
+      for (let z of [o, o2, lf]) z.start(t), z.stop(t + dur + 0.05);
+    }
+    function xkDrum(t, low, vol = 1) {
+      if (low) P(low === 2 ? 70 : 95, 0.2, "sine", 0.32 * vol, 0.45, t, Q), H(0.05, 0.06 * vol, "lowpass", 900, 200, t, Q);
+      else H(0.07, 0.09 * vol, "bandpass", 2600, 1400, t, Q, 1.5), P(330, 0.04, "triangle", 0.03 * vol, 0.7, t, Q);
+    }
+    const xkSongs = [null, {
+      name: "Veriu", dt: 0.125, len: 8, root: 146.83, bars: [
+        [[0, 7, 2], [2, 9, 1], [3, 7, 1], [4, 5, 1], [5, 4, 1], [6, 5, 2]], [[0, 4, 1], [1, 5, 1], [2, 7, 2], [4, 5, 1], [5, 4, 1], [6, 2, 2]],
+        [[0, 4, 2], [2, 5, 1], [3, 4, 1], [4, 2, 1], [5, 0, 1], [6, 2, 2]], [[0, 0, 3], [3, -2, 1], [4, 0, 4]],
+        [[0, 12, 2], [2, 10, 1], [3, 9, 1], [4, 7, 2], [6, 9, 1], [7, 10, 1]], [[0, 12, 1], [1, 10, 1], [2, 9, 2], [4, 7, 1], [5, 5, 1], [6, 7, 2]],
+        [[0, 9, 2], [2, 7, 1], [3, 5, 1], [4, 4, 1], [5, 5, 1], [6, 4, 1], [7, 2, 1]], [[0, 0, 4], [4, 7, 1], [5, 5, 1], [6, 4, 1], [7, 2, 1]]],
+      play(b, j, t, c, r, ev) {
+        for (let [pos, n, d] of ev) if (pos === j) { let fr = r * 2 * 2 ** (n / 12); xkPluck(fr, c * d + 0.25, t, 0.09); if (d >= 2) for (let k = 1; k < d * 2; k++) xkPluck(fr, c * 0.6, t + k * c / 2, 0.05); }
+        j % 2 === 0 && xkPluck(r * (j % 4 === 0 ? 1 : 1.5), c * 1.8, t, 0.06);
+        j === 0 || j === 4 ? xkDrum(t, 1, 0.9) : j % 2 === 1 && xkDrum(t, 0, 0.7);
+      } }, {
+      name: "Polifonia e Jugut", dt: 0.15, len: 8, root: 98, second: [5, 3, 5, -2], bars: [
+        [[0, 7, 3], [3, 10, 1], [4, 12, 2], [6, 10, 2]], [[0, 7, 2], [2, 5, 2], [4, 7, 4]],
+        [[0, 10, 2], [2, 12, 1], [3, 10, 1], [4, 7, 2], [6, 5, 2]], [[0, 3, 2], [2, 5, 2], [4, 0, 4]]],
+      play(b, j, t, c, r, ev) {
+        j === 0 && (xkVoice(r, c * 8.4, t, 0.075, 520), xkVoice(r * 2 * 2 ** (this.second[b % 4] / 12), c * 8.2, t, 0.055, 700));
+        for (let [pos, n, d] of ev) if (pos === j) xkVoice(r * 4 * 2 ** (n / 12), c * d * 1.02, t, 0.08, 880, n > 6 ? -1 : 0);
+        b % 8 === 7 && j === 6 && xkVoice(r * 8, c * 2, t, 0.02, 1300, 2);
+        j === 0 || j === 3 ? xkDrum(t, 1, 0.8) : j === 6 ? xkDrum(t, 2, 0.6) : (j === 2 || j === 5 || j === 7) && xkDrum(t, 0, 0.6);
+      } }, {
+      name: "Valle 9/8", dt: 0.1, len: 9, root: 146.83, bars: [
+        [[0, 12, 2], [2, 10, 2], [4, 8, 2], [6, 7, 3]], [[0, 8, 1], [1, 7, 1], [2, 5, 2], [4, 4, 2], [6, 5, 1], [7, 4, 1], [8, 1, 1]],
+        [[0, 0, 2], [2, 4, 2], [4, 5, 2], [6, 7, 1], [7, 8, 1], [8, 10, 1]], [[0, 12, 2], [2, 13, 1], [3, 12, 1], [4, 10, 2], [6, 7, 3]],
+        [[0, 8, 2], [2, 7, 2], [4, 5, 1], [5, 4, 1], [6, 5, 1], [7, 4, 1], [8, 1, 1]], [[0, 0, 6], [6, 1, 1], [7, 4, 1], [8, 5, 1]]],
+      play(b, j, t, c, r, ev) {
+        let up = Math.floor(b / 6) % 2 ? 2 : 1;
+        for (let [pos, n, d] of ev) if (pos === j) e(r * up * 2 ** (n / 12), c * d * 0.95, t);
+        j === 0 ? xkDrum(t, 2, 1) : j === 6 ? xkDrum(t, 1, 0.9) : (j === 2 || j === 4 || j === 7 || j === 8) && xkDrum(t, 0, 0.8);
+        (j === 0 || j === 6) && P(r / 2 * (j ? 1.5 : 1), c * 2, "triangle", 0.13, 1, t, Q);
+        (j === 2 || j === 4) && [0, 4, 7].forEach((k) => P(r * 2 ** (k / 12), c * 0.8, "square", 0.012, 1, t, Q));
+      } }];
+    g.song = 0;
+    g.songs = ["Xhiro", ...xkSongs.slice(1).map((z) => z.name)];
+    function xkMusic() {
+      let n = g.ctx, S = xkSongs[g.song], c = S.dt / g.tempo;
+      for (; g.next < n.currentTime + 0.25; ) {
+        let x = g.step++, b = Math.floor(x / S.len), j = x % S.len;
+        S.play(b, j, g.next, c, S.root, S.bars[b % S.bars.length]), g.next += c;
+      }
+    }
     return g.mood = 0, g.music = () => {
       if (!g.ctx || !g.playing) return;
+      if (g.song && !g.mood) return xkMusic();
       let n = g.ctx, c = 0.118 / g.tempo * (g.mood ? 1.1 : 1), F = g.mood ? 2 ** (-5 / 12) : 1;
       for (; g.next < n.currentTime + 0.25; ) {
         let x = g.step++, v = g.next, G = Math.floor(x / 7) % 4, J = x % 7, d = Math.floor(x / 28);
@@ -27983,7 +28049,7 @@ void main(){
         ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(h.code) && h.preventDefault();
         return;
       }
-      A.add(h.code), ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(h.code) && h.preventDefault(), (h.code === "Escape" || h.code === "KeyP") && g("pause"), (h.code === "KeyC" || h.code === "KeyV") && g("camera"), h.code === "KeyM" && g("mute"), (h.code === "Enter" || h.code === "Space") && g("confirm", h);
+      A.add(h.code), ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Space"].includes(h.code) && h.preventDefault(), (h.code === "Escape" || h.code === "KeyP") && g("pause"), h.code === "KeyV" && g("camera"), h.code === "KeyM" && g("mute"), (h.code === "Enter" || h.code === "Space") && g("confirm", h);
     }), addEventListener("keyup", (h) => A.delete(h.code)), addEventListener("blur", () => {
       A.clear(), D.clear(), H();
     });
@@ -28065,7 +28131,7 @@ void main(){
     <p class="cupinfo">4 citt\xE0, 3 giri ciascuna. Punti: 10 \xB7 8 \xB7 6 \xB7 5 \xB7 4 \xB7 3 \xB7 2 \xB7 1. Dalla seconda gara chi guida la classifica parte ultimo.</p>
     <div class="row"><button class="btn" id="bCupCont">Continua</button><button class="btn red" id="bCupNew">Nuova coppa</button><button class="btn alt" id="bCupBack" aria-label="Indietro">\u2039</button></div>
     <div class="cupbest" id="cupBest"></div></div>`, A.appendChild(B.cupMenu), B.select = BE("div", "screen off"), B.select.id = "select", B.select.innerHTML = `<h2>Scegli il pilota</h2>
-    <div id="garageViews" aria-label="Inquadratura"><button type="button" class="chip" data-gview="full" aria-pressed="false">Figura intera</button><button type="button" class="chip on" data-gview="face" aria-pressed="true">Primo piano</button><button type="button" class="chip" data-gview="wheel" aria-pressed="false">Prova ruote</button></div>
+    <div id="garageViews" aria-label="Inquadratura"><button type="button" class="chip" data-gview="full" aria-pressed="false">Figura intera</button><button type="button" class="chip on" data-gview="face" aria-pressed="true">Primo piano</button></div>
     <div class="info" id="pInfo"></div>
     <div class="selrow"><button class="btn alt" id="bBack" aria-label="Indietro">\u2039</button><div class="cards" id="cards" role="listbox" aria-label="Piloti"></div><button class="btn red" id="bGo">Avanti</button></div>`, A.appendChild(B.select), B.city = BE("div", "screen off"), B.city.id = "cityScr", B.city.innerHTML = `<h2>Scegli la citt\xE0</h2><div class="cities" id="cities" role="listbox" aria-label="Citt\xE0"></div>
     <div class="row"><button class="btn alt" id="bCityBack" aria-label="Indietro">\u2039 Pilota</button></div>`, A.appendChild(B.city), B.pause = BE("div", "screen off"), B.pause.style.background = "rgba(26,26,26,.45)", B.pause.innerHTML = `<div class="panel" style="text-align:center"><h2>Pausa</h2>
@@ -28108,7 +28174,7 @@ void main(){
     })), h(P);
     let i = [], e = "berat", n = { cup: null, bests: [{}, {}, {}], opens: [false, false, false] }, c = 0, F = 0, x = (S) => XK.locked(ZB[S].id) || o === "boss" && S === XKB[F].ch, v = (S) => ({ race: yB.get("bestrace" + S.recSuffix, 0), lap: yB.get("bestlap" + S.recSuffix, 0) }), G = () => {
       let S = i.find((PA) => PA.id === e), p = S ? v(S) : { race: 0, lap: 0 }, CA = yB.get("wins", 0), EA = n.bests.map((b2) => b2[P]).filter(Boolean).sort((a2, b2) => a2.pos - b2.pos || b2.pts - a2.pts)[0], HA = [p.race ? `Record gara ${WQ(p.race)}` : "", p.lap ? `Giro migliore a tempo ${WQ(p.lap)}` : "", CA ? `Vittorie ${CA}` : "", EA ? `Coppa ${dD[P].name}: ${EA.pos}\xB0 con ${EA.pts} punti` : ""].filter(Boolean);
-      PB("#recLine").innerHTML = HA.length ? (S ? S.name + ": " : "") + HA.join(" \xB7 ") : "Telefono in orizzontale \xB7 su PC frecce, Spazio, X, C";
+      PB("#recLine").innerHTML = HA.length ? (S ? S.name + ": " : "") + HA.join(" \xB7 ") : "Telefono in orizzontale \xB7 su PC frecce, Spazio, X, C super, V camera";
     };
     function J(S, p) {
       i = S, e = p;
@@ -28678,7 +28744,7 @@ void main(){
       for (let aB of H.karts) aB.sync(1, 0);
       let rB = Math.sin(qA.camYaw), vA = Math.cos(qA.camYaw), kA = new V(qA.pos.x - rB * 5.5, qA.pos.y + qA.model.top + 0.55, qA.pos.z - vA * 5.5), TB = new V(qA.pos.x + rB * 7, qA.pos.y + 0.9, qA.pos.z + vA * 7), ZA = sC || fQ.has("skip") ? 0.4 : 3, AB = f.intro(qA);
       window.__mp && window.__mp.onStart(H), D.fly([...AB.pos, kA], [...AB.look, TB.clone(), TB], window.__mp && window.__mp.split() ? 0.4 : ZA, () => {
-        Z = "race", D.mode = "chase", D.snapBehind(qA), i.startMusic(), i.tempo = 1;
+        Z = "race", D.mode = "chase", D.snapBehind(qA), i.song = xkSongFor(I.id), i.step = 0, i.startMusic(), i.tempo = 1;
       }), L.racing(true, e), n.enable(true), n.clear(), L.msg(iA === "tempo" ? `PROVA A TEMPO<small>${I.name} \xB7 3 giri contro il cronometro</small>` : iA === "coppa" ? `GARA ${J.race + 1}/4<small>${I.name} \xB7 ${H.diff.name} \xB7 ${r(J).name}</small>` : iA === "boss" ? `${N[j].Name.toUpperCase()}<small>${N[j].where} \xB7 uno contro uno \xB7 ${hg.laps} giri</small>` : `${I.name.toUpperCase()}<small>${H.diff.name} \xB7 ${hg.laps} giri</small>`, 2.4), iA === "boss" && setTimeout(() => {
         (Z === "intro" || Z === "race") && JA(0.9);
       }, 700);
@@ -28689,6 +28755,14 @@ void main(){
     // (oggetti lanciati, scie delle ruote, scudi, aure), con le luci e il bersaglio di disegno della gara: niente scatti al primo uso.
     // Con KHR_parallel_shader_compile la compilazione va in parallelo e non ferma il disegno.
     // Gli shader dell'ombra si preparano solo disegnando: un esemplare minuscolo degli oggetti passa qualche fotogramma accanto al pilota.
+    // musica per città: nord, sud con la polifonia, valle per le città del centro e del Kosovo; Berat tiene il brano di sempre
+    function xkSongFor(id) {
+      id = String(id || "");
+      if (/shkoder|theth|kruje/.test(id)) return 1;
+      if (/gjirokaster|valona|ksamil|gumenica/.test(id)) return 2;
+      if (/tirana|durres|prizren|pogradec/.test(id)) return 3;
+      return 0;
+    }
     function xkWarm(pl) {
       const R = A.R, w = P && P.warm ? P.warm() : null, prev = R.getRenderTarget();
       try {

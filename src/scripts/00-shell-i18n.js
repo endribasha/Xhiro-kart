@@ -77,7 +77,7 @@ var XK_I18N = {
   "Difficoltà": ["Difficulty", "Vështirësia", "Schwierigkeit"],
   "Indietro": ["Back", "Prapa", "Zurück"],
   "Telefono in orizzontale": ["Hold your phone sideways", "Telefoni horizontal", "Handy quer halten"],
-  "su PC frecce, Spazio, X, C": ["on PC arrows, Space, X, C", "në PC shigjetat, Space, X, C", "am PC Pfeiltasten, Leertaste, X, C"],
+  "su PC frecce, Spazio, X, C super, V camera": ["on PC arrows, Space, X, C super, V camera", "në PC shigjetat, Space, X, C super, V kamera", "am PC Pfeiltasten, Leertaste, X, C Super, V Kamera"],
   "4 città, 3 giri ciascuna. Punti: 10 · 8 · 6 · 5 · 4 · 3 · 2 · 1. Dalla seconda gara chi guida la classifica parte ultimo.": ["4 cities, 3 laps each. Points: 10 · 8 · 6 · 5 · 4 · 3 · 2 · 1. From the second race on, the leader starts last.", "4 qytete, 3 xhiro secili. Pikë: 10 · 8 · 6 · 5 · 4 · 3 · 2 · 1. Nga gara e dytë, kush kryeson niset i fundit.", "4 Städte, je 3 Runden. Punkte: 10 · 8 · 6 · 5 · 4 · 3 · 2 · 1. Ab dem zweiten Rennen startet der Führende als Letzter."],
   "Continua": ["Continue", "Vazhdo", "Weiter"],
   "Nuova coppa": ["New cup", "Kupë e re", "Neuer Pokal"],

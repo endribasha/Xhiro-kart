@@ -169,10 +169,16 @@ Prova: `python3 tests/faces.py --portraits` (testa da vicino: fronte, 3/4, profi
 
 Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split screen: la luce di riempimento segue solo la telecamera principale), valutare se i fari vanno anche sui kart IA lontani.
 
+## Musica, tasti e notte (12/12/2026)
+
+- **Musica per città** (in `04-game.js`, audio sintetizzato): `xkSongs` (1 Veriu: çifteli a tremolo e bordone; 2 Polifonia e Jugut: iso + seconda voce + voce guida con formanti; 3 Valle 9/8: zurna, tupan, basso), `xkMusic()` sequencer, `xkSongFor(id)`: Scutari/Theth/Kruja → Veriu; Argirocastro/Valona/Ksamil/Gumenica → Polifonia; Tirana/Durazzo/Prizren/Pogradec → Valle; le altre (Berat) la canzone originale 7/8. Ascolto offline: `tests/out/musica-*.mp3`.
+- **Tasti PC**: C (o L) = super, V = cambia telecamera (prima C faceva tutte e due).
+- **Scelta del pilota**: 2 viste (Figura intera, Primo piano); tolta "Prova ruote".
+- **Notte**: in `setEnv` un fattore k dalla luminanza della nebbia abbassa emisfera (×1−0,5k) e luna (×1−0,6k) e alza un po' il bloom (`xkBloom`); `xkFill` 0,4. FOV in boost più stretto (+3,5).
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
 - Il menu di scelta del pilota scorre in orizzontale: con 20 piloti alcuni restano fuori schermo.
-- Tasto C usato sia per la super sia per la telecamera.
 - Su 4G alcune connessioni TV–telefono passano dal TURN gratuito di PeerJS (senza garanzie): da provare con un telefono vero in 4G.
 - iPhone: niente vibrazione sul joystick (limite del browser).
