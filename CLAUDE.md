@@ -42,7 +42,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 - **Limite di peso: 25 MiB** per file (Cloudflare). Dal 12/12/2026 `dist/index.html` è a 16,72 MiB: margine ~8,3 MiB (i nuovi kart pesano 250–540 KB l'uno; tolti 54 file non più usati e i kart di Hija e Shtriga). Leve se servisse spazio: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora 1063 KB, Zana, Qemali, Genti, Shote), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
-- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e **tutta la cartella** `dist/pad/` in `.../xhirokart/pad/` (dal 12/12/2026 non solo `index.html`: anche `manifest.webmanifest`, `sw.js` e le icone dell'app Xhiro Pad), commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
+- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e anche `manifest.json`, `sw.js` e le 4 icone (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) di `dist/`, più **le cartelle intere** `dist/pad/` (app Xhiro Pad) e `dist/scarica/` (pagina con le due app) in `.../xhirokart/`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
 - Generazioni a pagamento su Higgsfield: stimare i crediti e chiedere conferma prima.
 - Non aggiungere personaggi o marchi protetti.
@@ -115,6 +115,8 @@ Richiesta dell'utente: togliere Hija e Shtriga; poi qualità grafica e soprattut
 - `xkTyre` 1400 triangoli (era 2320); oltre 30 m `xkTyreLo` (~130, senza ombra) con `B.lod(cam, viste)`: con lo schermo diviso conta la telecamera più vicina.
 - Le gomme si disegnano solo se il kart è inquadrato (sfera di contenimento fatta a mano; prima `frustumCulled` era spento).
 - Cibo sulla pista: `other/f.bin` 518 triangoli e `f-2.bin` 479 (solo gli indici: `tools/kart/pickups.mjs`).
+
+**Due app installabili** (PWA, ognuna con la sua icona e il suo service worker): **Xhiro Kart** (il gioco, `dist/manifest.json` + `dist/sw.js`, icone in `assets/app/` dallo stemma `badge-512.png`) e **Xhiro Pad** (solo joystick, `dist/pad/`, icona `tools/pad/icon.svg`). Icone: `python3 tools/pad/icons.py`. Pagina per scaricarle: `src/scarica.html` → `dist/scarica/` (https://endribasha.com/giochi/xhirokart/scarica/). `src/scripts/05-sw.js` (nel gioco e nel pad) registra il service worker, aggiunge "📲 Installa l'app" nel menu del gioco e con `?installa` mostra la schermata d'installazione (Android: tasto Installa; iPhone: istruzioni Condividi → Aggiungi alla schermata Home). Prima il gioco chiedeva `sw.js` che sul sito non c'era: Chrome lo installava come semplice collegamento al sito.
 
 **TV e telefono**: tutto in `docs/modalita-tv.md` (canale veloce senza ritrasmissioni, ping, ricollegamento, codice TV fisso, l'IA guida se il telefono si scollega). App **Xhiro Pad**: PWA costruita da `tools/build.py` in `dist/pad/` (manifest, service worker, icone in `assets/pad/` da `tools/pad/icons.py`). Scelta PWA e non app nativa: la TV è un browser e il collegamento resta WebRTC, un'app nativa non toglierebbe ritardo; se serve il Play Store si impacchetta la PWA (TWA).
 

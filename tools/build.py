@@ -48,7 +48,7 @@ def build_pad(shell_html, man):
     ff = '\n'.join(re.findall(r'@font-face\s*{[^}]*}', shell_html))
     rd = lambda n: re.sub(r'__ASSET__([A-Za-z0-9_./-]+?)__', lambda m: base64.b64encode(open(os.path.join(ROOT, 'assets', m.group(1)), 'rb').read()).decode(),
                           open(os.path.join(ROOT, 'src', 'scripts', n + '.js'), encoding='utf-8').read())
-    peer = next(n for n in man['scripts'] if 'peerjs' in n); mp = next(n for n in man['scripts'] if 'multiplayer' in n)
+    peer = next(n for n in man['scripts'] if 'peerjs' in n); mp = next(n for n in man['scripts'] if 'multiplayer' in n); sw = next(n for n in man['scripts'] if n.endswith('-sw'))
     html = f'''<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -60,9 +60,10 @@ def build_pad(shell_html, man):
 <style>{ff}
 html,body{{margin:0;height:100%;background:#141833;color:#fff;font-family:Fredoka,system-ui,sans-serif}}</style>
 </head><body>
-<script>window.__XKPADPAGE=1;if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',function(){{navigator.serviceWorker.register('sw.js').catch(function(){{}})}});</script>
+<script>window.__XKPADPAGE=1;</script>
 <script>{rd(peer)}</script>
 <script>{rd(mp)}</script>
+<script>{rd(sw)}</script>
 </body></html>'''
     out = os.path.join(ROOT, 'dist', 'pad'); os.makedirs(out, exist_ok=True)
     open(os.path.join(out, 'index.html'), 'w', encoding='utf-8').write(html)
@@ -73,5 +74,44 @@ html,body{{margin:0;height:100%;background:#141833;color:#fff;font-family:Fredok
     for f in sorted(os.listdir(os.path.join(ROOT, 'assets', 'pad'))):
         if f.endswith('.png'): shutil.copyfile(os.path.join(ROOT, 'assets', 'pad', f), os.path.join(out, f))
     print(f'dist/pad/index.html  {len(html.encode())/1024:.0f} KiB  (+ manifest.webmanifest, sw.js, icone: pubblicare tutta la cartella pad/)')
+GAME_MANIFEST = {
+    "name": "Xhiro Kart", "short_name": "Xhiro Kart",
+    "description": "Kart racing con gli eroi albanesi, nelle città dell'Albania e del Kosovo. Si gioca anche in TV con i telefoni come joystick.",
+    "id": "./", "start_url": "./", "scope": "./", "lang": "it",
+    "display": "fullscreen", "display_override": ["fullscreen", "standalone"], "orientation": "landscape",
+    "background_color": "#141833", "theme_color": "#e41e20",
+    "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+              {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+              {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+# service worker del gioco: prima la rete; la pagina (17 MiB) si salva solo dopo averla scaricata, per aprirla anche senza rete.
+# Non tocca la cartella pad/ (ha il suo service worker).
+GAME_SW = """// Xhiro Kart: prima la rete, la copia salvata solo se manca la rete. Generato da tools/build.py
+var C = 'xhirokart-%s';
+self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(['manifest.json', 'icon-192.png', 'icon-512.png']); }).then(function () { return self.skipWaiting(); })); });
+self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C && k.indexOf('xhirokart-') === 0; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
+self.addEventListener('fetch', function (e) {
+  var r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.indexOf('/pad/') >= 0 || u.pathname.indexOf('/scarica/') >= 0) return;
+  e.respondWith(fetch(r).then(function (res) {
+    if (res.ok && r.mode === 'navigate') { var cp = res.clone(); caches.open(C).then(function (c) { c.put('./', cp); }); }
+    return res;
+  }).catch(function () { return caches.match(r, { ignoreSearch: true }).then(function (m) { return m || caches.match('./'); }); }));
+});
+"""
+def build_app_files(shell_html):
+    import hashlib
+    out = os.path.join(ROOT, 'dist')
+    json.dump(GAME_MANIFEST, open(os.path.join(out, 'manifest.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    open(os.path.join(out, 'sw.js'), 'w', encoding='utf-8').write(GAME_SW % hashlib.sha1(shell_html.encode()).hexdigest()[:8])
+    for f in ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']:
+        shutil.copyfile(os.path.join(ROOT, 'assets', 'app', f), os.path.join(out, f))
+    # pagina "Scarica": le due app con la loro icona
+    ff = re.search(r"@font-face\s*\{font-family:'Luckiest Guy'[^}]*\}", shell_html).group(0)
+    ff += '\n' + '\n'.join(m for m in re.findall(r"@font-face\s*\{font-family:'Fredoka'[^}]*\}", shell_html)[:1])
+    page = open(os.path.join(ROOT, 'src', 'scarica.html'), encoding='utf-8').read().replace('/*FONTS*/', ff)
+    os.makedirs(os.path.join(out, 'scarica'), exist_ok=True)
+    open(os.path.join(out, 'scarica', 'index.html'), 'w', encoding='utf-8').write(page)
+    print('dist/: manifest.json, sw.js, icone · dist/scarica/index.html', f'{len(page.encode())/1024:.0f} KiB')
 if __name__ == '__main__':
-    h, m = build(); build_pad(h, m)
+    h, m = build(); build_app_files(h); build_pad(h, m)
+    print('Pubblicare: index.html, manifest.json, sw.js, le 4 icone, e le cartelle pad/ e scarica/ intere.')
