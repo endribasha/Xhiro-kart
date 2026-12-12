@@ -16,6 +16,11 @@ var XK = (function () {
      PAY_MODE "off"  = build pubblica: i 3 eroi a pagamento sono bloccati ("In arrivo").
      PAY_MODE "demo" = test con utenti (?demo nell'indirizzo): sblocco simulato, gratuito.
      Per Google Play il vero acquisto passerà da Play Billing (Digital Goods API). */
+  var dev = function () {
+    var d = LS("dev");
+    if (!d) { d = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36)).slice(0, 22); LS("dev", d); }
+    return d;
+  };
   var PAY_MODE = qs.has("demo") ? "demo" : "off";
   var PAID = ["skenderbeu", "teuta", "qemali"];
 
@@ -40,10 +45,11 @@ var XK = (function () {
       LS("owned", o); ev("pack_demo_" + id);
       return true;
     },
+    /* Numero a caso del dispositivo (resta nel browser): un codice vale su un solo dispositivo. */
     /* Codice ricevuto dopo una donazione (lo controlla il sito: /api/xk-codice). Risponde con una Promise {ok, piloti|error}. */
     redeem: function (code) {
       if (!/^https?:$/.test(location.protocol)) return Promise.resolve({ ok: false, error: "Apri il gioco dal sito per usare il codice" });
-      return fetch("/api/xk-codice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codice: code }) })
+      return fetch("/api/xk-codice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codice: code, dev: dev() }) })
         .then(function (r) { return r.json(); })
         .then(function (r) {
           if (r && r.ok && r.piloti) { var o = LS("owned") || []; r.piloti.forEach(function (id) { if (o.indexOf(id) < 0) o.push(id); }); LS("owned", o); ev("codice_ok"); }
@@ -98,7 +104,7 @@ var XK_I18N = {
   "Ho un codice": ["I have a code", "Kam një kod", "Ich habe einen Code"],
   "Sblocca": ["Unlock", "Hape", "Freischalten"],
   "Codice non valido": ["Invalid code", "Kod i pavlefshëm", "Ungültiger Code"],
-  "Codice già usato su 3 dispositivi": ["Code already used on 3 devices", "Kodi është përdorur tashmë në 3 pajisje", "Code bereits auf 3 Geräten verwendet"],
+  "Codice già usato su un altro dispositivo": ["Code already used on another device", "Kodi është përdorur tashmë në një pajisje tjetër", "Code wurde bereits auf einem anderen Gerät verwendet"],
   "Nessuna connessione: riprova": ["No connection: try again", "Pa lidhje: provo përsëri", "Keine Verbindung: versuch es nochmal"],
   "Apri il gioco dal sito per usare il codice": ["Open the game from the website to use the code", "Hape lojën nga faqja për ta përdorur kodin", "Öffne das Spiel auf der Website, um den Code zu nutzen"],
   "Controllo…": ["Checking…", "Po kontrolloj…", "Wird geprüft…"],
