@@ -2,19 +2,18 @@
   <!-- Xhiro Pad: stesso stemma dell'icona di Xhiro Kart (rosso, anello nero, disco giallo) con il joystick al centro -->
   <defs>
     <radialGradient id="bg" cx="30%" cy="22%" r="95%"><stop offset="0" stop-color="#d42127"/><stop offset="1" stop-color="#8e1014"/></radialGradient>
-    <path id="ring" d="M256 256m-186 0a186 186 0 1 1 372 0a186 186 0 1 1 -372 0"/>
   </defs>
   <rect width="512" height="512" fill="url(#bg)"/>
   <g id="pad">
-    <circle cx="256" cy="256" r="222" fill="#1b1b1d"/>
-    <text font-family="Luckiest Guy" font-size="31" fill="#f4efe6" letter-spacing="5.2"><textPath href="#ring" startOffset="0">XHIRO PAD · JOYSTICK PER LA TV · XHIRO KART · </textPath></text>
-    <circle cx="256" cy="256" r="160" fill="#ffc93c"/>
-    <g transform="translate(256 236) scale(.56) translate(-256 -280)">
+    <circle cx="256" cy="256" r="214" fill="#1b1b1d"/>
+    
+    <circle cx="256" cy="256" r="188" fill="#ffc93c"/>
+    <g transform="translate(256 230) scale(.68) translate(-256 -280)">
       <path fill="#1b1b1d" d="M152 178h208c58 0 98 52 84 106l-24 92c-9 36-55 46-79 18l-42-48h-86l-42 48c-24 28-70 18-79-18l-24-92c-14-54 26-106 84-106z"/>
       <path fill="#ffc93c" d="M148 222h32v34h34v32h-34v34h-32v-34h-34v-32h34z"/>
       <circle cx="340" cy="244" r="23" fill="#e41e20"/><circle cx="386" cy="290" r="23" fill="#ffc93c"/>
       <circle cx="294" cy="290" r="23" fill="#ffc93c"/><circle cx="340" cy="336" r="23" fill="#e41e20"/>
     </g>
-    <text x="256" y="350" text-anchor="middle" font-family="Luckiest Guy" font-size="62" fill="#e41e20" stroke="#1b1b1d" stroke-width="10" paint-order="stroke" letter-spacing="3">PAD</text>
+    <text x="256" y="372" text-anchor="middle" font-family="Luckiest Guy" font-size="74" fill="#e41e20" stroke="#1b1b1d" stroke-width="10" paint-order="stroke" letter-spacing="3">PAD</text>
   </g>
 </svg>

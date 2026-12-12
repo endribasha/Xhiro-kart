@@ -28112,8 +28112,7 @@ void main(){
         } catch {
         }
         xkAtlasStamp(PA,EA);
-        let wA = v(EA);
-        HA.appendChild(PA), HA.insertAdjacentHTML("beforeend", `<b>${EA.name}</b><em>${EA.tag}</em><span>${EA.desc}</span><small>${wA.lap ? "Giro migliore " + WQ(wA.lap) : wA.race ? "Record " + WQ(wA.race) : "Nuova!"}</small>`), HA.onclick = () => {
+        HA.appendChild(PA), HA.insertAdjacentHTML("beforeend", `<b>${EA.name}</b>`), HA.onclick = () => {
           g.click(), U(null), g.start(o, H, P, EA.id);
         }, CA.appendChild(HA);
       }
