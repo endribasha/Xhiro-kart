@@ -187,6 +187,11 @@ Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split
 
 - Tasto "❤️ Sostieni il gioco" nel menu (in `05-sw.js`, `window.__xkDona`): finestra "Manda quanti soldi vuoi per sostenere il gioco" con link a https://paypal.me/endribasha. Eventi statistiche: `dona_apri`, `dona_paypal`. Testi tradotti in `00-shell-i18n.js`; i tasti con emoji mettono il testo in uno `<span>` così la traduzione lo trova (anche "Gioca in TV" e "Installa l'app").
 
+## Piloti a pagamento con codice (12/12/2026)
+
+- Skënderbeu, Teuta e Ismail Qemali (`XK.PAID`) bloccati: nel riquadro del pilota il tasto "🔓 Sblocca con 1 €" apre `window.__xkUnlock` (in `05-sw.js`): donazione su https://paypal.me/endribasha/1EUR (nella nota il nome del pilota) e campo per il codice.
+- Endri crea i codici dal cruscotto `/api/xk-stats?chiave=…` (sezione "Codici"): `XK-<S|T|Q|A>-XXXX-FIRMA`, A = tutti e 3, firma HMAC con `ADMIN_TOKEN`; ogni codice vale su 3 dispositivi. Il gioco li controlla con `XK.redeem` → `POST /api/xk-codice` e salva i piloti in `xhiro-owned`. Serve aprire il gioco dal sito (non dal file).
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

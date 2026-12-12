@@ -28320,7 +28320,13 @@ void main(){
       let p = ZB[S], CA = p.st, EA = x(S);
       if (PB("#bGo").disabled = EA, EA) {
         let BS = o === "boss" && S === XKB[F].ch, bi2 = XKB.findIndex((b2) => b2.ch === S);
-        BS ? PB("#pInfo").innerHTML = `<h3>${p.name}</h3><div class="prof">Non disponibile</div><div class="sup">${p.name} \xE8 il boss di questa sfida: scegli un altro pilota.</div>` : (PB("#pInfo").innerHTML = `<h3>${p.name}</h3><div class="prof">Pacchetto eroe</div><div class="sup"><b>${p.sup.name}</b> ${p.sup.desc}</div><div class="sup">${XKB[bi2].packTxt}</div>${XK.PAY_MODE === "demo" ? `<div class="row" style="margin-top:8px"><button class="btn" id="bBuy">Sblocca (demo, nessun pagamento)</button></div>` : `<div class="sup"><b>In arrivo.</b> Il resto del gioco \xE8 gratis.</div>`}`, XK.ev("pack_view_" + p.id));
+        BS ? PB("#pInfo").innerHTML = `<h3>${p.name}</h3><div class="prof">Non disponibile</div><div class="sup">${p.name} \xE8 il boss di questa sfida: scegli un altro pilota.</div>` : (PB("#pInfo").innerHTML = `<h3>${p.name}</h3><div class="prof">Pacchetto eroe</div><div class="sup"><b>${p.sup.name}</b> ${p.sup.desc}</div><div class="sup">${XKB[bi2].packTxt}</div>${XK.PAY_MODE === "demo" ? `<div class="row" style="margin-top:8px"><button class="btn" id="bBuy">Sblocca (demo, nessun pagamento)</button></div>` : `<div class="row" style="margin-top:6px"><button class="btn" id="bUnl" type="button" style="font-size:15px;padding:6px 14px;min-height:0">\u{1F513} <span>Sblocca con 1 \u20AC</span></button></div>`}`, XK.ev("pack_view_" + p.id));
+        let UL = PB("#bUnl");
+        UL && (UL.onclick = () => {
+          g.click(), window.__xkUnlock && window.__xkUnlock(p.name, p.id, () => {
+            O(B.portraits), Z(S);
+          });
+        });
         let BY2 = PB("#bBuy");
         BY2 && (BY2.onclick = () => {
           g.click(), XK.buyDemo(p.id) && (O(B.portraits), Z(S));

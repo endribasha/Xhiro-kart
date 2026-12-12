@@ -40,6 +40,19 @@ var XK = (function () {
       LS("owned", o); ev("pack_demo_" + id);
       return true;
     },
+    /* Codice ricevuto dopo una donazione (lo controlla il sito: /api/xk-codice). Risponde con una Promise {ok, piloti|error}. */
+    redeem: function (code) {
+      if (!/^https?:$/.test(location.protocol)) return Promise.resolve({ ok: false, error: "Apri il gioco dal sito per usare il codice" });
+      return fetch("/api/xk-codice", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ codice: code }) })
+        .then(function (r) { return r.json(); })
+        .then(function (r) {
+          if (r && r.ok && r.piloti) { var o = LS("owned") || []; r.piloti.forEach(function (id) { if (o.indexOf(id) < 0) o.push(id); }); LS("owned", o); ev("codice_ok"); }
+          else ev("codice_no");
+          return r || { ok: false, error: "Codice non valido" };
+        })
+        .catch(function () { return { ok: false, error: "Nessuna connessione: riprova" }; });
+    },
+    PAYPAL: "https://paypal.me/endribasha/1EUR",
     ev: ev,
     events: function () { return LS("ev") || {}; },
     LOGO: "data:image/svg+xml;base64,__ASSET__00-shell-i18n/other/LOGO.bin__",
@@ -79,6 +92,19 @@ var XK_I18N = {
   "Indietro": ["Back", "Prapa", "Zurück"],
   "Telefono in orizzontale": ["Hold your phone sideways", "Telefoni horizontal", "Handy quer halten"],
   "Gioca in TV": ["Play on TV", "Luaj në TV", "Auf dem Fernseher spielen"],
+  "Per sbloccarlo dona 1 € con PayPal: nella nota scrivi il nome del pilota. Ti mando un codice per email.": ["To unlock it, donate €1 with PayPal and write the racer's name in the note. I'll email you a code.", "Për ta hapur, dhuro 1 € me PayPal dhe shkruaj në shënim emrin e pilotit. Të dërgoj një kod me email.", "Zum Freischalten spende 1 € mit PayPal und schreib den Namen des Fahrers in die Notiz. Ich schicke dir einen Code per E-Mail."],
+  "Il resto del gioco è gratis.": ["The rest of the game is free.", "Pjesa tjetër e lojës është falas.", "Der Rest des Spiels ist kostenlos."],
+  "Dona 1 € con PayPal": ["Donate €1 with PayPal", "Dhuro 1 € me PayPal", "1 € mit PayPal spenden"],
+  "Ho un codice": ["I have a code", "Kam një kod", "Ich habe einen Code"],
+  "Sblocca": ["Unlock", "Hape", "Freischalten"],
+  "Codice non valido": ["Invalid code", "Kod i pavlefshëm", "Ungültiger Code"],
+  "Codice già usato su 3 dispositivi": ["Code already used on 3 devices", "Kodi është përdorur tashmë në 3 pajisje", "Code bereits auf 3 Geräten verwendet"],
+  "Nessuna connessione: riprova": ["No connection: try again", "Pa lidhje: provo përsëri", "Keine Verbindung: versuch es nochmal"],
+  "Apri il gioco dal sito per usare il codice": ["Open the game from the website to use the code", "Hape lojën nga faqja për ta përdorur kodin", "Öffne das Spiel auf der Website, um den Code zu nutzen"],
+  "Controllo…": ["Checking…", "Po kontrolloj…", "Wird geprüft…"],
+  "Sbloccato! Buona gara.": ["Unlocked! Have a good race.", "U hap! Garë të mbarë.", "Freigeschaltet! Gutes Rennen."],
+  "Sblocca con 1 €": ["Unlock for €1", "Hape me 1 €", "Für 1 € freischalten"],
+  "Hai già il codice?": ["Already have a code?", "E ke tashmë kodin?", "Hast du schon einen Code?"],
   "Sostieni il gioco": ["Support the game", "Mbështet lojën", "Unterstütze das Spiel"],
   "Sostieni Xhiro Kart": ["Support Xhiro Kart", "Mbështet Xhiro Kart", "Unterstütze Xhiro Kart"],
   "Manda quanti soldi vuoi per sostenere il gioco.": ["Send as much as you like to support the game.", "Dërgo sa të duash për ta mbështetur lojën.", "Schick so viel du willst, um das Spiel zu unterstützen."],

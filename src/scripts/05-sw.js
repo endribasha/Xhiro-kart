@@ -80,8 +80,36 @@
     '#xkDona .xdh{font-size:48px;line-height:1}#xkDona h2{font:400 28px/1.1 "Luckiest Guy",Fredoka,sans-serif;color:#ffc93c;margin:10px 0 6px;letter-spacing:.02em}' +
     '#xkDona p{color:#fff;margin:6px 0;font-size:18px;line-height:1.35}#xkDona .xds{font-size:15px;opacity:.75}' +
     '#xkDona .xdgo,#xkDona .xdno{display:block;box-sizing:border-box;font:600 19px Fredoka,system-ui,sans-serif;border:0;border-radius:16px;padding:14px 18px;margin-top:14px;width:100%;cursor:pointer;text-decoration:none}' +
+    '#xkDona .xdc{max-height:100%;overflow:auto}@media(max-height:500px){#xkDona .xdh{display:none}#xkDona h2{margin-top:0}#xkDona p{font-size:15px;margin:4px 0}#xkDona .xdgo{padding:10px;margin-top:8px}#xkDona .xdc{padding:14px 18px}}' +
+    '#xkDona .xdrow{display:flex;gap:8px;margin-top:6px}#xkDona input{flex:1;min-width:0;font:600 17px Fredoka,system-ui,sans-serif;padding:10px 12px;border-radius:14px;border:0;text-transform:uppercase}' +
+    '#xkDona .xdok{font:600 17px Fredoka,system-ui,sans-serif;border:0;border-radius:14px;padding:10px 16px;background:#5DD39E;color:#1b1b1d;cursor:pointer}#xkDona .xdmsg{min-height:1.2em;color:#ffc93c}' +
     '#xkDona .xdgo{background:#ffc93c;color:#1b1b1d}#xkDona .xdno{background:transparent;color:#fff9;font-size:16px;margin-top:4px}'));
   window.__xkDona = dona;
+  // Pilota a pagamento: donazione di 1 € e codice ricevuto per email (controllato dal sito con XK.redeem)
+  window.__xkUnlock = function (name, id, done) {
+    var d = document.getElementById('xkDona'); if (d) d.remove();
+    d = el('div', null, '<div class="xdc"><div class="xdh">🔓</div><h2></h2>' +
+      '<p>Per sbloccarlo dona 1 € con PayPal: nella nota scrivi il nome del pilota. Ti mando un codice per email.</p>' +
+      '<a class="xdgo" href="' + XK.PAYPAL + '" target="_blank" rel="noopener">Dona 1 € con PayPal</a>' +
+      '<p class="xds">Hai già il codice?</p><div class="xdrow"><input id="xdCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XK-T-ABCD-EFGH"><button class="xdok" type="button">Sblocca</button></div>' +
+      '<p class="xdmsg" aria-live="polite"></p><button class="xdno" type="button">Chiudi</button></div>');
+    d.id = 'xkDona'; d.querySelector('h2').textContent = name;
+    var inp = d.querySelector('#xdCode'), ok = d.querySelector('.xdok'), msg = d.querySelector('.xdmsg');
+    function go() {
+      var v = inp.value.trim(); if (!v) { inp.focus(); return; }
+      ok.disabled = true; msg.textContent = 'Controllo…';
+      XK.redeem(v).then(function (r) {
+        ok.disabled = false;
+        if (r.ok) { msg.textContent = 'Sbloccato! Buona gara.'; setTimeout(function () { d.remove(); done && done(); }, 900); }
+        else msg.textContent = r.error || 'Codice non valido';
+      });
+    }
+    ok.onclick = go;
+    inp.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') go(); });
+    inp.addEventListener('keyup', function (e) { e.stopPropagation(); });
+    d.onclick = function (e) { if (e.target === d || e.target.className === 'xdno') d.remove(); if (e.target.className === 'xdgo') XK.ev('dona1_' + id); };
+    document.body.appendChild(d); XK.ev('sblocca_apri_' + id);
+  };
   window.__xkInstall = { show: show, can: function () { return !!bip; } };
   function start() { btn(); donaBtn(); if (QS.has('installa') && !STANDALONE) show(); }
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', start) : start();
