@@ -124,10 +124,6 @@
    "prefix": "data:image/webp;base64,",
    "bytes": 6808
   },
-  "04-game/images/shtriga.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 8192
-  },
   "04-game/images/skenderbeu.webp": {
    "prefix": "data:image/webp;base64,",
    "bytes": 7006
@@ -155,10 +151,6 @@
   "04-game/images/bukura.webp": {
    "prefix": "data:image/webp;base64,",
    "bytes": 7408
-  },
-  "04-game/images/hija.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 3672
   },
   "04-game/karts/alipasha.glb": {
    "prefix": "",
@@ -204,10 +196,6 @@
    "prefix": "",
    "bytes": 665964
   },
-  "04-game/karts/shtriga.glb": {
-   "prefix": "",
-   "bytes": 635000
-  },
   "04-game/karts/skenderbeu.glb": {
    "prefix": "",
    "bytes": 329288
@@ -235,10 +223,6 @@
   "04-game/karts/bukura.glb": {
    "prefix": "",
    "bytes": 424656
-  },
-  "04-game/karts/hija.glb": {
-   "prefix": "",
-   "bytes": 136396
   },
   "04-game/other/asset-18.bin": {
    "prefix": "",

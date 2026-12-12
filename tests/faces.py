@@ -43,7 +43,7 @@ async def main(a):
         pg = await b.new_page(viewport={'width': 900, 'height': 600}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         if a.init: await pg.add_init_script(a.init)
-        await pg.goto('file://' + (a.html or os.path.join(ROOT, 'dist', 'index.html')) + '?unlock')
+        await pg.goto('file://' + (a.html or os.path.join(ROOT, 'dist', 'index.html')) + '?unlock&q=' + a.q)  # qualità fissa: senza GPU il gioco sceglierebbe da solo la bassa
         await pg.wait_for_function('window.__xkDebug && window.__xkCore', timeout=400000)
         if a.track:
             await pg.evaluate(f"window.__xkCore.start('gara', 0, 'normale', '{a.track}')")
@@ -63,6 +63,7 @@ async def main(a):
         os.makedirs(os.path.dirname(a.out), exist_ok=True); S.save(a.out); print('salvato', a.out, len(res), 'visi')
         print('\n'.join(errs) or 'nessun errore'); await b.close()
 ap = argparse.ArgumentParser(); ap.add_argument('--ids'); ap.add_argument('--track')
+ap.add_argument('--q', default='alta', help='qualità grafica: alta, media o bassa')
 ap.add_argument('--out', default=os.path.join(ROOT, 'tests', 'out', 'visi.png')); ap.add_argument('--size', type=int, default=220)
 ap.add_argument('--portraits', action='store_true'); ap.add_argument('--gpu', action='store_true'); ap.add_argument('--chrome'); ap.add_argument('--init', help='JS da eseguire prima del gioco (prove)'); ap.add_argument('--html', help='un altro HTML da provare (default dist/index.html)')
 asyncio.run(main(ap.parse_args()))

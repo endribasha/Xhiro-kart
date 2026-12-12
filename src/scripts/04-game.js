@@ -15061,6 +15061,8 @@ void main() {
     } catch {
     }
   } };
+  // 12/12/2026: tolti Shtriga e Hija dai piloti: gli indici dei piloti salvati (pilota scelto, coppa in corso) non valgono più.
+  if (yB.get("rosterV", 1) < 2) { try { localStorage.removeItem("xhiro-char"); localStorage.removeItem("xhiro-cup3"); } catch {} yB.set("rosterV", 2); }
   var b = { BRIDGE: 1, CASTLE: 2, AIR: 4, GATE: 8, ISLAND: 16, RIVERSIDE: 32, NOBANK: 64, HUMP: 128, COBBLE: 256, LIP: 512, CLIMB: 1024, DESCENT: 2048, STRAIGHT: 4096, ARENA: 8192, TUNNEL: 16384, COAST: 32768, SQUARE: 65536, PYRAMID: 131072, CROSS: 262144 }, Ug = { hw: 19, z: (g) => 4 * Math.sin(g / 90) + 2 * Math.sin(g / 37) };
   function T4(g) {
     let A = g.CP, B = g.EXTRA || [], Q = A.length, E = new pQ(A.map((W) => new V(W[0], 0, W[1])), true, "centripetal");
@@ -24550,6 +24552,17 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     return new mB({ color: 0, emissive: 16777215, emissiveIntensity: g });
   }
   var DY = matchMedia("(pointer: coarse)").matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // Fluidità (12/12/2026): TV e GPU deboli partono con la qualità leggera; prima finivano su "alta" e il gioco
+  // abbassava la qualità a metà gara, ricompilando tutti i materiali (secondi di scatti sulla TV).
+  var XK_TV = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|\bAFT[A-Z]|Android ?TV|GoogleTV|CrKey|Roku|VIDAA|Hisense|NETTV|PhilipsTV|Large Screen|AppleTV|Xbox|PlayStation|Nintendo/i.test(navigator.userAgent);
+  function xkGpuLevel(R) {
+    let gpu = "";
+    try { const gl = R.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info"); gpu = String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch {}
+    window.__xkGpu = gpu;
+    if (XK_TV || /Mali-(4\d\d|T\d|G(31|51|52|57))|PowerVR|Adreno \(TM\) ([1-4]\d\d|50\d)|VideoCore|SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu)) return "bassa";
+    if (DY || /Mali|Adreno|Intel\(R\) (HD|UHD) Graphics|Intel HD/i.test(gpu)) return "media";
+    return "alta";
+  }
   function M3(g, A) {
     let B = new BM({ canvas: g, antialias: true, powerPreference: "high-performance", stencil: false });
     B.outputColorSpace = gg, B.toneMapping = EC, B.toneMappingExposure = 0.92, B.shadowMap.enabled = true, B.shadowMap.type = gC;
@@ -24561,12 +24574,25 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     C.position.copy(f).multiplyScalar(160), C.castShadow = true, C.shadow.bias = -5e-4, C.shadow.normalBias = 0.04;
     let w = C.shadow.camera;
     w.left = -70, w.right = 70, w.top = 70, w.bottom = -70, w.near = 10, w.far = 420, Q.add(I, C, C.target);
-    let P = { level: A || (DY ? "media" : "alta"), composer: null, bloom: null };
+    let P = { level: A || xkGpuLevel(B), composer: null, bloom: null, scale: 1 };
+    // risoluzione: tetto del livello × scala (la scala cambia in gara senza toccare gli shader)
+    function xkRes() {
+      let c = P.level, F = Math.max(0.5, Math.min(devicePixelRatio || 1, c === "alta" ? 2 : c === "media" ? 1.75 : 1.5) * P.scale);
+      if (B.getPixelRatio() !== F) B.setPixelRatio(F);
+      B.setSize(innerWidth, innerHeight, false);
+      if (c === "alta" && P.composer) P.composer.setPixelRatio(F), P.composer.setSize(innerWidth, innerHeight);
+      return F;
+    }
+    function xkScale(s) {
+      s = Math.max(0.5, Math.min(1, s));
+      if (Math.abs(s - P.scale) < 0.01) return false;
+      return P.scale = s, xkRes(), true;
+    }
     function H() {
-      let c = P.level, F = Math.min(devicePixelRatio || 1, c === "alta" ? 2 : c === "media" ? 1.75 : 1.5);
-      B.setPixelRatio(F), B.shadowMap.enabled = c !== "bassa";
+      let c = P.level, F = xkRes();
+      B.shadowMap.enabled = c !== "bassa";
       let x = c === "alta" ? 2048 : 1024;
-      if (C.shadow.mapSize.x !== x && (C.shadow.mapSize.set(x, x), C.shadow.map && (C.shadow.map.dispose(), C.shadow.map = null)), B.setSize(innerWidth, innerHeight, false), c === "alta") {
+      if (C.shadow.mapSize.x !== x && (C.shadow.mapSize.set(x, x), C.shadow.map && (C.shadow.map.dispose(), C.shadow.map = null)), c === "alta") {
         if (!P.composer) {
           let v = new AQ(innerWidth * F, innerHeight * F, { type: cQ, samples: 4 });
           P.composer = new qM(B, v), P.composer.addPass(new _M(Q, E)), P.bloom = new Pw(new aA(innerWidth, innerHeight), 0.34, 0.32, 1.3), P.composer.addPass(P.bloom), P.composer.addPass(new $M());
@@ -24578,7 +24604,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       });
     }
     function o() {
-      E.aspect = innerWidth / innerHeight, E.updateProjectionMatrix(), H();
+      E.aspect = innerWidth / innerHeight, E.updateProjectionMatrix(), P.level === "alta" && !P.composer ? H() : xkRes();
     }
     let M = new l(), Y = new l();
     Q.userData.spriteTint = M;
@@ -24595,7 +24621,9 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     function n(c) {
       c.sunDir && f.copy(c.sunDir).normalize(), c.sunColor && C.color.set(c.sunColor), c.sunInt !== void 0 && (C.intensity = c.sunInt), c.hemiSky && I.color.set(c.hemiSky), c.hemiGround && I.groundColor.set(c.hemiGround), c.hemiInt !== void 0 && (I.intensity = c.hemiInt), c.fogColor && Q.fog.color.set(c.fogColor), c.fogNear !== void 0 && (Q.fog.near = c.fogNear), c.fogFar !== void 0 && (Q.fog.far = c.fogFar), c.exposure !== void 0 && (e.exposure = c.exposure);
     }
-    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, resize: o, render: h, followShadow: i, setEnv: n, env: e, sunDir: f };
+    // dove finisce il disegno della scena: con la qualità alta nel buffer del composer (colori lineari), altrimenti sullo schermo; serve per preparare gli shader giusti
+    const sceneTarget = () => P.level === "alta" && P.composer && !(window.__xkViews && window.__xkViews.length) ? P.composer.readBuffer : null;
+    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, env: e, sunDir: f, sceneTarget };
   }
   var q8 = new V();
   function sE(g, A, B, Q, E, D) {
@@ -24636,7 +24664,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       return new g(A.width, A.height, A.depth, A.segments, A.radius);
     }
   };
-  var ZB = [{ id: "skenderbeu", name: "Sk\xEBnderbeu", profile: "Equilibrato", st: { speed: 1, accel: 1, turn: 1, weight: 1.1 }, sup: { name: "Sulmi!", it: "Carica a testa bassa", desc: "Invincibile e velocissimo per 3 secondi: travolge chi tocca." }, col: ["#e41e20", "#1a1a1a", "#ffc93c"] }, { id: "teuta", name: "Teuta", profile: "Velocit\xE0", st: { speed: 1.028, accel: 0.92, turn: 0.95, weight: 0.95 }, sup: { name: "Abordazh!", it: "Arrembaggio", desc: "Ruba l'oggetto al kart pi\xF9 vicino." }, col: ["#9a6332", "#2b59c3", "#ffc93c"] }, { id: "genti", name: "Genti", profile: "Accelerazione", st: { speed: 0.99, accel: 1.18, turn: 1.03, weight: 1 }, sup: { name: "Shiu i gencian\xEBs!", it: "Pioggia di genziana", desc: "Semina dietro di s\xE9 un ventaglio di pozioni." }, col: ["#6a3fa0", "#ffc93c", "#3b6fff"] }, { id: "alipasha", name: "Ali Pash\xEB", profile: "Pesante", st: { speed: 1.024, accel: 0.88, turn: 0.91, weight: 1.45 }, sup: { name: "Ul\xEBrima e luanit!", it: "Ruggito del leone", desc: "Fa sbandare tutti quelli che gli stanno vicino." }, col: ["#1f6b4a", "#d4a017", "#e41e20"] }, { id: "kulshedra", name: "Ku\xE7edra", profile: "Velocit\xE0", st: { speed: 1.028, accel: 0.92, turn: 0.94, weight: 1.25 }, sup: { name: "Zjarr!", it: "Soffio di fuoco", desc: "Tre teste sputano fuoco su chi sta davanti." }, col: ["#2e3b2f", "#ff8a3d", "#5dd39e"] }, { id: "zana", name: "Zana", profile: "Sterzata", st: { speed: 0.992, accel: 1.05, turn: 1.2, weight: 0.85 }, sup: { name: "Fluturim!", it: "Volo", desc: "Vola per 3 secondi sopra ostacoli e trappole." }, col: ["#f6f1e7", "#5dd39e", "#ffc93c"] }, { id: "babatomor", name: "Baba Tomor", profile: "Pesante", st: { speed: 1.024, accel: 0.87, turn: 0.9, weight: 1.6 }, sup: { name: "Orteku!", it: "Valanga", desc: "Una palla di neve gigante rotola indietro sugli inseguitori." }, col: ["#8e8a84", "#f6f1e7", "#3fa7ff"] }, { id: "drangue", name: "Drangue", profile: "Accelerazione", st: { speed: 0.99, accel: 1.17, turn: 1.04, weight: 1 }, sup: { name: "Rrufeja!", it: "Fulmine", desc: "Fulmina fino a tre kart davanti a lui." }, col: ["#2f6fe0", "#ffc93c", "#f6f1e7"] }, { id: "shtriga", name: "Shtriga", profile: "Magia", st: { speed: 1.018, accel: 1.02, turn: 1.06, weight: 0.9 }, sup: { name: "Mallkimi!", it: "Volo e maledizioni", desc: "Vola per 3 secondi e semina maledizioni dietro di s\xE9." }, col: ["#2a2230", "#7a3fb5", "#7dff8a"], mapCol: "#b04dff", hover: true }, { id: "tereza", name: "N\xEBn\xEB Tereza", profile: "Sterzata", st: { speed: 0.99, accel: 1.06, turn: 1.18, weight: 0.85 }, sup: { name: "Drita!", it: "Luce divina", desc: "Un raggio di luce abbaglia i kart davanti: rallentano per 2 secondi." }, col: ["#f6f1e7", "#2b6fd6", "#f6f1e7"], mapCol: "#2b6fd6" }, { id: "kostandini", name: "Kostandini", profile: "Velocit\xE0", st: { speed: 1.028, accel: 0.9, turn: 0.96, weight: 1 }, sup: { name: "Besa!", it: "La promessa", desc: "Fantasma per 4 secondi: attraversa kart e trappole, poi turbo." }, col: ["#2a2f3a", "#7fb2c9", "#d9e6f0"], mapCol: "#7fb2c9" }, { id: "qemali", name: "Ismail Qemali", profile: "Equilibrato", st: { speed: 1, accel: 1, turn: 1.02, weight: 1.05 }, sup: { name: "Pavar\xEBsia!", it: "Indipendenza", desc: "Si libera di ogni effetto e parte col turbo; la bandiera respinge chi gli sta attaccato." }, col: ["#1d1d22", "#e41e20", "#d4a017"], mapCol: "#e41e20" }, { id: "boletini", name: "Isa Boletini", profile: "Pesante", st: { speed: 1.024, accel: 0.87, turn: 0.9, weight: 1.55 }, sup: { name: "Pushka!", it: "Il fucile", desc: "Tre colpi in linea retta: fanno girare i primi kart che trovano." }, col: ["#6b3a22", "#f4f1ea", "#1a1a1a"] }, { id: "shote", name: "Shote Galica", profile: "Velocit\xE0", st: { speed: 1.026, accel: 0.94, turn: 0.97, weight: 0.95 }, sup: { name: "Kalor\xEBsja!", it: "La cavallerizza", desc: "Carica al galoppo: turbo, e chi tocca finisce fuori strada." }, col: ["#f4f1ea", "#c9a24a", "#c2333a"], mapCol: "#c9a24a" }, { id: "nora", name: "Nora e Kelmendit", profile: "Sterzata", st: { speed: 0.992, accel: 1.04, turn: 1.19, weight: 0.85 }, sup: { name: "Bukuria!", it: "La bellezza", desc: "Chi le sta vicino si gira a guardarla e sbanda per 2 secondi." }, col: ["#1a1a1a", "#e41e20", "#f6f1e7"], mapCol: "#ff6fa8" }, { id: "mamica", name: "Mamica", profile: "Accelerazione", st: { speed: 0.99, accel: 1.17, turn: 1.05, weight: 0.95 }, sup: { name: "Shpata!", it: "La spada", desc: "Un giro di spada: colpisce chi \xE8 a fianco o subito dietro." }, col: ["#b5121b", "#d4a017", "#1a1a1a"] }, { id: "jovanbregu", name: "Jovan Bregu", profile: "Equilibrato", st: { speed: 1, accel: 1.02, turn: 1.01, weight: 1.1 }, sup: { name: "Pallati 176!", it: "Risate al condominio", desc: "Racconta una battuta: chi gli sta vicino scoppia a ridere e sbanda per 2 secondi." }, col: ["#c46a2f", "#f4e3c2", "#5a3a22"], mapCol: "#e08a3c" }, { id: "ollga", name: "Teto Ollga", profile: "Pesante", st: { speed: 1.022, accel: 0.9, turn: 0.93, weight: 1.35 }, sup: { name: "Zonja nga qyteti!", it: "La signora di citt\xE0", desc: "Turbo lungo e uno scudo: il primo colpo non la ferma." }, col: ["#7a1f2b", "#f1e4c8", "#d4a017"], mapCol: "#d65a7a" }, { id: "bukura", name: "E Bukura e Dheut", profile: "Sterzata", st: { speed: 0.993, accel: 1.05, turn: 1.17, weight: 0.85 }, sup: { name: "Magjia e Dheut!", it: "La magia della terra", desc: "Vola per 3 secondi e abbaglia chi le sta vicino." }, col: ["#2f7a3a", "#e8c56a", "#f6f1e7"], mapCol: "#5dd39e" }, { id: "hija", name: "Hija", profile: "Velocit\xE0", st: { speed: 1.028, accel: 0.9, turn: 0.95, weight: 0.9 }, sup: { name: "Hija!", it: "L'ombra", desc: "Per 3 secondi e mezzo diventa un'ombra: attraversa kart e trappole e niente la colpisce." }, col: ["#5b6270", "#c9ccd3", "#1a1d24"], mapCol: "#9aa3b2" }], XD = ZB.findIndex((g) => g.id === "shtriga"), IY = ZB.map((g, A) => A).filter((g) => !ZB[g].locked), o3 = [...IY], _8 = { id: 0, name: "Kupa e Rozaf\xEBs", cities: ["theth", "prizren", "shkoder", "kruje"], pts: [10, 8, 6, 5, 4, 3, 2, 1], boss: "skenderbeu" }, ud = { id: 1, name: "Kupa e Shqiponj\xEBs", cities: ["tirana", "durres", "pogradec", "berat"], pts: [10, 8, 6, 5, 4, 3, 2, 1], boss: "teuta" }, XKD = { id: 2, name: "Kupa e Detit", cities: ["valona", "gjirokaster", "ksamil", "gumenica"], pts: [10, 8, 6, 5, 4, 3, 2, 1], boss: "qemali" }, jI = [_8, ud, XKD], $8 = { city: "beratnata", facile: { base: 0.92, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.96, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 0.985, ease: 0.09, push: 0.16, cd: [6, 9] } }, Mw = ZB.findIndex((g) => g.id === "kulshedra"), i3 = { city: "pogradecstuhi", curse: false, facile: { base: 0.94, ease: 0.15, push: 0.1, cd: [8, 11] }, normale: { base: 0.97, ease: 0.12, push: 0.14, cd: [6, 8.5] }, difficile: { base: 1, ease: 0.09, push: 0.16, cd: [4.5, 7] } }, XKB = [{ id: "skenderbeu", short: "Sk\xEBnderbeu", name: "Sk\xEBnderbeu", Name: "Sk\xEBnderbeu", g: "m", city: "kruje", curse: false, open: "bossOpen_R", sfx: "sword", where: "Kruj\xEB, sotto il castello", opp: "l'avversario", winMsg: "BATTUTO!", loseMsg: "Sk\xEBnderbeu difende ancora Kruj\xEB\u2026", beatT: "Sk\xEBnderbeu battuto!", lostT: "Ha vinto Sk\xEBnderbeu", firstB: "Hai battuto Sk\xEBnderbeu!", firstS: "Kruj\xEB ti applaude: la Kupa e Rozaf\xEBs \xE8 davvero tua.", again: "Kruj\xEB ti applaude ancora.", tip: "Colpiscilo con gli oggetti quando \xE8 davanti: ogni colpo lo rallenta. Occhio alla sua carica: per 3 secondi \xE8 invincibile.", annH: "Sk\xEBnderbeu ti sfida!", annP: "Hai vinto la Kupa e Rozaf\xEBs. Ora il signore di Kruj\xEB ti aspetta sotto il castello: uno contro uno, tre giri. Colpiscilo con gli oggetti e tienilo dietro di te.", packTxt: "Sk\xEBnderbeu \xE8 il boss della Kupa e Rozaf\xEBs: lo sfidi gratis a Kruj\xEB. Per guidarlo serve il Pacchetto eroe.", facile: { base: 0.93, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.965, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 0.99, ease: 0.09, push: 0.16, cd: [6, 9] } }, { id: "teuta", short: "Teuta", name: "Teuta", Name: "Teuta", g: "f", city: "durres", curse: false, open: "bossOpen_S", sfx: "horn", where: "Durr\xEBs, sul lungomare", opp: "l'avversaria", winMsg: "BATTUTA!", loseMsg: "Teuta regna ancora sul mare\u2026", beatT: "Teuta battuta!", lostT: "Ha vinto Teuta", firstB: "Hai battuto Teuta!", firstS: "Durr\xEBs fa festa: la Kupa e Shqiponj\xEBs \xE8 davvero tua.", again: "Durr\xEBs fa festa ancora.", tip: "Colpiscila con gli oggetti quando \xE8 davanti: ogni colpo la rallenta. Tieni stretto il tuo oggetto: la regina pirata te lo ruba.", annH: "Teuta ti sfida!", annP: "Hai vinto la Kupa e Shqiponj\xEBs. Ora la regina degli Illiri ti aspetta a Durr\xEBs, sul mare: uno contro uno, tre giri. Colpiscila con gli oggetti e non farti derubare.", packTxt: "Teuta \xE8 la boss della Kupa e Shqiponj\xEBs: la sfidi gratis a Durr\xEBs. Per guidarla serve il Pacchetto eroe.", facile: { base: 0.935, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.97, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 0.995, ease: 0.09, push: 0.16, cd: [6, 9] } }, { id: "qemali", short: "Qemali", name: "Ismail Qemali", Name: "Ismail Qemali", g: "m", city: "valona", curse: false, open: "bossOpen_D", sfx: "flag", where: "Vlor\xEB, la notte del 28 N\xEBntori", opp: "l'avversario", winMsg: "BATTUTO!", loseMsg: "Qemali taglia per primo il traguardo\u2026", beatT: "Qemali battuto!", lostT: "Ha vinto Ismail Qemali", firstB: "Hai battuto Ismail Qemali!", firstS: "Vlor\xEB festeggia con te: la Kupa e Detit \xE8 davvero tua.", again: "Vlor\xEB festeggia ancora con te.", tip: "Colpiscilo con gli oggetti quando \xE8 davanti: ogni colpo lo rallenta. Quando alza la bandiera, stagli lontano.", annH: "Ismail Qemali ti sfida!", annP: "Hai vinto la Kupa e Detit. Ora ti aspetta a Vlor\xEB, la notte del 28 N\xEBntori: uno contro uno, tre giri. Colpiscilo con gli oggetti e tienilo dietro di te.", packTxt: "Ismail Qemali \xE8 il boss della Kupa e Detit: lo sfidi gratis a Vlor\xEB. Per guidarlo serve il Pacchetto eroe.", facile: { base: 0.945, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.975, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 1, ease: 0.09, push: 0.16, cd: [6, 9] } }].map((b2) => (b2.ch = ZB.findIndex((c) => c.id === b2.id), b2.cfg = b2, b2)), go = { bomba: { name: "Bomba", hint: "Lanciala in avanti, esplode su chi tocca" }, vaj: { name: "Vaj ulliri", hint: "Olio d'oliva dietro di te: chi ci passa gira" }, shqiponja: { name: "Shqiponja", hint: "L'aquila insegue chi ti sta davanti" }, syri: { name: "Syri i keq", hint: "Il malocchio vola dritto dal primo" }, dordoleci: { name: "Hudhra", hint: "Uno spicchio d'aglio: ti protegge da un colpo (e dal malocchio)" }, kafe: { name: "Kafe turke", hint: "Tre turbo: tocca OGGETTO per ognuno" }, bunker: { name: "Bunker", hint: "Un bunker di cemento spunta dietro di te" }, pika: { name: "Pika e zez\xEB", hint: "Una goccia nera cade su chi ti sta davanti" }, topa: { name: "Topa e bor\xEBs", hint: "Palla di neve in avanti: congela per un attimo chi colpisci" }, shalqiri: { name: "Shalqiri", hint: "Un'anguria rotola in avanti e rimbalza sui bordi: chi la prende gira" }, furgoni: { name: "Furgoni", hint: "Sali sul furgon: ti porta avanti da solo per 3 secondi, invincibile" }, opinga: { name: "Opinga", hint: "Un'opinga dietro di te: calcia via il primo oggetto che ti arriva alle spalle" } }, CY = [[["vaj", 34], ["shalqiri", 24], ["bunker", 20], ["dordoleci", 15], ["opinga", 10], ["kafe", 5]], [["shalqiri", 20], ["vaj", 18], ["shqiponja", 17], ["dordoleci", 14], ["kafe", 13], ["pika", 10], ["opinga", 8], ["bunker", 5]], [["shqiponja", 22], ["kafe", 22], ["pika", 13], ["dordoleci", 13], ["syri", 10], ["shalqiri", 10], ["furgoni", 8], ["opinga", 6], ["vaj", 4]], [["syri", 22], ["kafe", 28], ["shqiponja", 22], ["furgoni", 18], ["pika", 10], ["dordoleci", 9], ["shalqiri", 6]]], dD = { facile: { name: "Facile", speed: 0.86, drift: 0.2, aim: 0.45, react: 0.35, shortcut: 0.05, catchup: 0.06, slowAhead: 0.06 }, normale: { name: "Normale", speed: 0.955, drift: 0.55, aim: 0.75, react: 0.65, shortcut: 0.25, catchup: 0.05, slowAhead: 0.035 }, difficile: { name: "Difficile", speed: 1.015, drift: 0.9, aim: 0.95, react: 0.9, shortcut: 0.55, catchup: 0.04, slowAhead: 0 } }, hg = { vmax: 25.5, accel: 15.5, turn: 2.35, g: 25, hop: 4.6, drift: 1.95, driftRange: 0.95, boostMul: 1.32, kartR: 1.15, driftLv: [0.72, 1.4, 2.1], driftBoost: [0, 0.55, 0.95, 1.45], laps: 3 };
+  var ZB = [{ id: "skenderbeu", name: "Sk\xEBnderbeu", profile: "Equilibrato", st: { speed: 1, accel: 1, turn: 1, weight: 1.1 }, sup: { name: "Sulmi!", it: "Carica a testa bassa", desc: "Invincibile e velocissimo per 3 secondi: travolge chi tocca." }, col: ["#e41e20", "#1a1a1a", "#ffc93c"] }, { id: "teuta", name: "Teuta", profile: "Velocit\xE0", st: { speed: 1.028, accel: 0.92, turn: 0.95, weight: 0.95 }, sup: { name: "Abordazh!", it: "Arrembaggio", desc: "Ruba l'oggetto al kart pi\xF9 vicino." }, col: ["#9a6332", "#2b59c3", "#ffc93c"] }, { id: "genti", name: "Genti", profile: "Accelerazione", st: { speed: 0.99, accel: 1.18, turn: 1.03, weight: 1 }, sup: { name: "Shiu i gencian\xEBs!", it: "Pioggia di genziana", desc: "Semina dietro di s\xE9 un ventaglio di pozioni." }, col: ["#6a3fa0", "#ffc93c", "#3b6fff"] }, { id: "alipasha", name: "Ali Pash\xEB", profile: "Pesante", st: { speed: 1.024, accel: 0.88, turn: 0.91, weight: 1.45 }, sup: { name: "Ul\xEBrima e luanit!", it: "Ruggito del leone", desc: "Fa sbandare tutti quelli che gli stanno vicino." }, col: ["#1f6b4a", "#d4a017", "#e41e20"] }, { id: "kulshedra", name: "Ku\xE7edra", profile: "Velocit\xE0", st: { speed: 1.028, accel: 0.92, turn: 0.94, weight: 1.25 }, sup: { name: "Zjarr!", it: "Soffio di fuoco", desc: "Tre teste sputano fuoco su chi sta davanti." }, col: ["#2e3b2f", "#ff8a3d", "#5dd39e"] }, { id: "zana", name: "Zana", profile: "Sterzata", st: { speed: 0.992, accel: 1.05, turn: 1.2, weight: 0.85 }, sup: { name: "Fluturim!", it: "Volo", desc: "Vola per 3 secondi sopra ostacoli e trappole." }, col: ["#f6f1e7", "#5dd39e", "#ffc93c"] }, { id: "babatomor", name: "Baba Tomor", profile: "Pesante", st: { speed: 1.024, accel: 0.87, turn: 0.9, weight: 1.6 }, sup: { name: "Orteku!", it: "Valanga", desc: "Una palla di neve gigante rotola indietro sugli inseguitori." }, col: ["#8e8a84", "#f6f1e7", "#3fa7ff"] }, { id: "drangue", name: "Drangue", profile: "Accelerazione", st: { speed: 0.99, accel: 1.17, turn: 1.04, weight: 1 }, sup: { name: "Rrufeja!", it: "Fulmine", desc: "Fulmina fino a tre kart davanti a lui." }, col: ["#2f6fe0", "#ffc93c", "#f6f1e7"] }, { id: "tereza", name: "N\xEBn\xEB Tereza", profile: "Sterzata", st: { speed: 0.99, accel: 1.06, turn: 1.18, weight: 0.85 }, sup: { name: "Drita!", it: "Luce divina", desc: "Un raggio di luce abbaglia i kart davanti: rallentano per 2 secondi." }, col: ["#f6f1e7", "#2b6fd6", "#f6f1e7"], mapCol: "#2b6fd6" }, { id: "kostandini", name: "Kostandini", profile: "Velocit\xE0", st: { speed: 1.028, accel: 0.9, turn: 0.96, weight: 1 }, sup: { name: "Besa!", it: "La promessa", desc: "Fantasma per 4 secondi: attraversa kart e trappole, poi turbo." }, col: ["#2a2f3a", "#7fb2c9", "#d9e6f0"], mapCol: "#7fb2c9" }, { id: "qemali", name: "Ismail Qemali", profile: "Equilibrato", st: { speed: 1, accel: 1, turn: 1.02, weight: 1.05 }, sup: { name: "Pavar\xEBsia!", it: "Indipendenza", desc: "Si libera di ogni effetto e parte col turbo; la bandiera respinge chi gli sta attaccato." }, col: ["#1d1d22", "#e41e20", "#d4a017"], mapCol: "#e41e20" }, { id: "boletini", name: "Isa Boletini", profile: "Pesante", st: { speed: 1.024, accel: 0.87, turn: 0.9, weight: 1.55 }, sup: { name: "Pushka!", it: "Il fucile", desc: "Tre colpi in linea retta: fanno girare i primi kart che trovano." }, col: ["#6b3a22", "#f4f1ea", "#1a1a1a"] }, { id: "shote", name: "Shote Galica", profile: "Velocit\xE0", st: { speed: 1.026, accel: 0.94, turn: 0.97, weight: 0.95 }, sup: { name: "Kalor\xEBsja!", it: "La cavallerizza", desc: "Carica al galoppo: turbo, e chi tocca finisce fuori strada." }, col: ["#f4f1ea", "#c9a24a", "#c2333a"], mapCol: "#c9a24a" }, { id: "nora", name: "Nora e Kelmendit", profile: "Sterzata", st: { speed: 0.992, accel: 1.04, turn: 1.19, weight: 0.85 }, sup: { name: "Bukuria!", it: "La bellezza", desc: "Chi le sta vicino si gira a guardarla e sbanda per 2 secondi." }, col: ["#1a1a1a", "#e41e20", "#f6f1e7"], mapCol: "#ff6fa8" }, { id: "mamica", name: "Mamica", profile: "Accelerazione", st: { speed: 0.99, accel: 1.17, turn: 1.05, weight: 0.95 }, sup: { name: "Shpata!", it: "La spada", desc: "Un giro di spada: colpisce chi \xE8 a fianco o subito dietro." }, col: ["#b5121b", "#d4a017", "#1a1a1a"] }, { id: "jovanbregu", name: "Jovan Bregu", profile: "Equilibrato", st: { speed: 1, accel: 1.02, turn: 1.01, weight: 1.1 }, sup: { name: "Pallati 176!", it: "Risate al condominio", desc: "Racconta una battuta: chi gli sta vicino scoppia a ridere e sbanda per 2 secondi." }, col: ["#c46a2f", "#f4e3c2", "#5a3a22"], mapCol: "#e08a3c" }, { id: "ollga", name: "Teto Ollga", profile: "Pesante", st: { speed: 1.022, accel: 0.9, turn: 0.93, weight: 1.35 }, sup: { name: "Zonja nga qyteti!", it: "La signora di citt\xE0", desc: "Turbo lungo e uno scudo: il primo colpo non la ferma." }, col: ["#7a1f2b", "#f1e4c8", "#d4a017"], mapCol: "#d65a7a" }, { id: "bukura", name: "E Bukura e Dheut", profile: "Sterzata", st: { speed: 0.993, accel: 1.05, turn: 1.17, weight: 0.85 }, sup: { name: "Magjia e Dheut!", it: "La magia della terra", desc: "Vola per 3 secondi e abbaglia chi le sta vicino." }, col: ["#2f7a3a", "#e8c56a", "#f6f1e7"], mapCol: "#5dd39e" }], IY = ZB.map((g, A) => A).filter((g) => !ZB[g].locked), o3 = [...IY], _8 = { id: 0, name: "Kupa e Rozaf\xEBs", cities: ["theth", "prizren", "shkoder", "kruje"], pts: [10, 8, 6, 5, 4, 3, 2, 1], boss: "skenderbeu" }, ud = { id: 1, name: "Kupa e Shqiponj\xEBs", cities: ["tirana", "durres", "pogradec", "berat"], pts: [10, 8, 6, 5, 4, 3, 2, 1], boss: "teuta" }, XKD = { id: 2, name: "Kupa e Detit", cities: ["valona", "gjirokaster", "ksamil", "gumenica"], pts: [10, 8, 6, 5, 4, 3, 2, 1], boss: "qemali" }, jI = [_8, ud, XKD], $8 = { city: "beratnata", facile: { base: 0.92, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.96, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 0.985, ease: 0.09, push: 0.16, cd: [6, 9] } }, Mw = ZB.findIndex((g) => g.id === "kulshedra"), i3 = { city: "pogradecstuhi", curse: false, facile: { base: 0.94, ease: 0.15, push: 0.1, cd: [8, 11] }, normale: { base: 0.97, ease: 0.12, push: 0.14, cd: [6, 8.5] }, difficile: { base: 1, ease: 0.09, push: 0.16, cd: [4.5, 7] } }, XKB = [{ id: "skenderbeu", short: "Sk\xEBnderbeu", name: "Sk\xEBnderbeu", Name: "Sk\xEBnderbeu", g: "m", city: "kruje", curse: false, open: "bossOpen_R", sfx: "sword", where: "Kruj\xEB, sotto il castello", opp: "l'avversario", winMsg: "BATTUTO!", loseMsg: "Sk\xEBnderbeu difende ancora Kruj\xEB\u2026", beatT: "Sk\xEBnderbeu battuto!", lostT: "Ha vinto Sk\xEBnderbeu", firstB: "Hai battuto Sk\xEBnderbeu!", firstS: "Kruj\xEB ti applaude: la Kupa e Rozaf\xEBs \xE8 davvero tua.", again: "Kruj\xEB ti applaude ancora.", tip: "Colpiscilo con gli oggetti quando \xE8 davanti: ogni colpo lo rallenta. Occhio alla sua carica: per 3 secondi \xE8 invincibile.", annH: "Sk\xEBnderbeu ti sfida!", annP: "Hai vinto la Kupa e Rozaf\xEBs. Ora il signore di Kruj\xEB ti aspetta sotto il castello: uno contro uno, tre giri. Colpiscilo con gli oggetti e tienilo dietro di te.", packTxt: "Sk\xEBnderbeu \xE8 il boss della Kupa e Rozaf\xEBs: lo sfidi gratis a Kruj\xEB. Per guidarlo serve il Pacchetto eroe.", facile: { base: 0.93, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.965, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 0.99, ease: 0.09, push: 0.16, cd: [6, 9] } }, { id: "teuta", short: "Teuta", name: "Teuta", Name: "Teuta", g: "f", city: "durres", curse: false, open: "bossOpen_S", sfx: "horn", where: "Durr\xEBs, sul lungomare", opp: "l'avversaria", winMsg: "BATTUTA!", loseMsg: "Teuta regna ancora sul mare\u2026", beatT: "Teuta battuta!", lostT: "Ha vinto Teuta", firstB: "Hai battuto Teuta!", firstS: "Durr\xEBs fa festa: la Kupa e Shqiponj\xEBs \xE8 davvero tua.", again: "Durr\xEBs fa festa ancora.", tip: "Colpiscila con gli oggetti quando \xE8 davanti: ogni colpo la rallenta. Tieni stretto il tuo oggetto: la regina pirata te lo ruba.", annH: "Teuta ti sfida!", annP: "Hai vinto la Kupa e Shqiponj\xEBs. Ora la regina degli Illiri ti aspetta a Durr\xEBs, sul mare: uno contro uno, tre giri. Colpiscila con gli oggetti e non farti derubare.", packTxt: "Teuta \xE8 la boss della Kupa e Shqiponj\xEBs: la sfidi gratis a Durr\xEBs. Per guidarla serve il Pacchetto eroe.", facile: { base: 0.935, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.97, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 0.995, ease: 0.09, push: 0.16, cd: [6, 9] } }, { id: "qemali", short: "Qemali", name: "Ismail Qemali", Name: "Ismail Qemali", g: "m", city: "valona", curse: false, open: "bossOpen_D", sfx: "flag", where: "Vlor\xEB, la notte del 28 N\xEBntori", opp: "l'avversario", winMsg: "BATTUTO!", loseMsg: "Qemali taglia per primo il traguardo\u2026", beatT: "Qemali battuto!", lostT: "Ha vinto Ismail Qemali", firstB: "Hai battuto Ismail Qemali!", firstS: "Vlor\xEB festeggia con te: la Kupa e Detit \xE8 davvero tua.", again: "Vlor\xEB festeggia ancora con te.", tip: "Colpiscilo con gli oggetti quando \xE8 davanti: ogni colpo lo rallenta. Quando alza la bandiera, stagli lontano.", annH: "Ismail Qemali ti sfida!", annP: "Hai vinto la Kupa e Detit. Ora ti aspetta a Vlor\xEB, la notte del 28 N\xEBntori: uno contro uno, tre giri. Colpiscilo con gli oggetti e tienilo dietro di te.", packTxt: "Ismail Qemali \xE8 il boss della Kupa e Detit: lo sfidi gratis a Vlor\xEB. Per guidarlo serve il Pacchetto eroe.", facile: { base: 0.945, ease: 0.15, push: 0.1, cd: [9, 13] }, normale: { base: 0.975, ease: 0.12, push: 0.14, cd: [7, 10] }, difficile: { base: 1, ease: 0.09, push: 0.16, cd: [6, 9] } }].map((b2) => (b2.ch = ZB.findIndex((c) => c.id === b2.id), b2.cfg = b2, b2)), go = { bomba: { name: "Bomba", hint: "Lanciala in avanti, esplode su chi tocca" }, vaj: { name: "Vaj ulliri", hint: "Olio d'oliva dietro di te: chi ci passa gira" }, shqiponja: { name: "Shqiponja", hint: "L'aquila insegue chi ti sta davanti" }, syri: { name: "Syri i keq", hint: "Il malocchio vola dritto dal primo" }, dordoleci: { name: "Hudhra", hint: "Uno spicchio d'aglio: ti protegge da un colpo (e dal malocchio)" }, kafe: { name: "Kafe turke", hint: "Tre turbo: tocca OGGETTO per ognuno" }, bunker: { name: "Bunker", hint: "Un bunker di cemento spunta dietro di te" }, pika: { name: "Pika e zez\xEB", hint: "Una goccia nera cade su chi ti sta davanti" }, topa: { name: "Topa e bor\xEBs", hint: "Palla di neve in avanti: congela per un attimo chi colpisci" }, shalqiri: { name: "Shalqiri", hint: "Un'anguria rotola in avanti e rimbalza sui bordi: chi la prende gira" }, furgoni: { name: "Furgoni", hint: "Sali sul furgon: ti porta avanti da solo per 3 secondi, invincibile" }, opinga: { name: "Opinga", hint: "Un'opinga dietro di te: calcia via il primo oggetto che ti arriva alle spalle" } }, CY = [[["vaj", 34], ["shalqiri", 24], ["bunker", 20], ["dordoleci", 15], ["opinga", 10], ["kafe", 5]], [["shalqiri", 20], ["vaj", 18], ["shqiponja", 17], ["dordoleci", 14], ["kafe", 13], ["pika", 10], ["opinga", 8], ["bunker", 5]], [["shqiponja", 22], ["kafe", 22], ["pika", 13], ["dordoleci", 13], ["syri", 10], ["shalqiri", 10], ["furgoni", 8], ["opinga", 6], ["vaj", 4]], [["syri", 22], ["kafe", 28], ["shqiponja", 22], ["furgoni", 18], ["pika", 10], ["dordoleci", 9], ["shalqiri", 6]]], dD = { facile: { name: "Facile", speed: 0.86, drift: 0.2, aim: 0.45, react: 0.35, shortcut: 0.05, catchup: 0.06, slowAhead: 0.06 }, normale: { name: "Normale", speed: 0.955, drift: 0.55, aim: 0.75, react: 0.65, shortcut: 0.25, catchup: 0.05, slowAhead: 0.035 }, difficile: { name: "Difficile", speed: 1.015, drift: 0.9, aim: 0.95, react: 0.9, shortcut: 0.55, catchup: 0.04, slowAhead: 0 } }, hg = { vmax: 25.5, accel: 15.5, turn: 2.35, g: 25, hop: 4.6, drift: 1.95, driftRange: 0.95, boostMul: 1.32, kartR: 1.15, driftLv: [0.72, 1.4, 2.1], driftBoost: [0, 0.55, 0.95, 1.45], laps: 3 };
   var Qo = {};
   var Y3 = new V(), vC = new V(), UC = new V(), fY = {};
   function bd(g) {
@@ -25175,8 +25203,8 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     }
     return g.setRenderTarget(null), g.toneMapping = w, Q.dispose(), C;
   }
-  var YY = { alipasha: "data:image/webp;base64,__ASSET__04-game/images/alipasha.webp__", babatomor: "data:image/webp;base64,__ASSET__04-game/images/babatomor.webp__", boletini: "data:image/webp;base64,__ASSET__04-game/images/boletini.webp__", drangue: "data:image/webp;base64,__ASSET__04-game/images/drangue.webp__", genti: "data:image/webp;base64,__ASSET__04-game/images/genti.webp__", kostandini: "data:image/webp;base64,__ASSET__04-game/images/kostandini.webp__", kulshedra: "data:image/webp;base64,__ASSET__04-game/images/kulshedra.webp__", mamica: "data:image/webp;base64,__ASSET__04-game/images/mamica.webp__", nora: "data:image/webp;base64,__ASSET__04-game/images/nora.webp__", qemali: "data:image/webp;base64,__ASSET__04-game/images/qemali.webp__", shote: "data:image/webp;base64,__ASSET__04-game/images/shote.webp__", shtriga: "data:image/webp;base64,__ASSET__04-game/images/shtriga.webp__", skenderbeu: "data:image/webp;base64,__ASSET__04-game/images/skenderbeu.webp__", tereza: "data:image/webp;base64,__ASSET__04-game/images/tereza.webp__", teuta: "data:image/webp;base64,__ASSET__04-game/images/teuta.webp__", zana: "data:image/webp;base64,__ASSET__04-game/images/zana.webp__", jovanbregu: "data:image/webp;base64,__ASSET__04-game/images/jovanbregu.webp__", ollga: "data:image/webp;base64,__ASSET__04-game/images/ollga.webp__", bukura: "data:image/webp;base64,__ASSET__04-game/images/bukura.webp__", hija: "data:image/webp;base64,__ASSET__04-game/images/hija.webp__" };
-  var x3 = { alipasha: "__ASSET__04-game/karts/alipasha.glb__", babatomor: "__ASSET__04-game/karts/babatomor.glb__", boletini: "__ASSET__04-game/karts/boletini.glb__", drangue: "__ASSET__04-game/karts/drangue.glb__", genti: "__ASSET__04-game/karts/genti.glb__", kostandini: "__ASSET__04-game/karts/kostandini.glb__", kulshedra: "__ASSET__04-game/karts/kulshedra.glb__", mamica: "__ASSET__04-game/karts/mamica.glb__", nora: "__ASSET__04-game/karts/nora.glb__", qemali: "__ASSET__04-game/karts/qemali.glb__", shote: "__ASSET__04-game/karts/shote.glb__", shtriga: "__ASSET__04-game/karts/shtriga.glb__", skenderbeu: "__ASSET__04-game/karts/skenderbeu.glb__", tereza: "__ASSET__04-game/karts/tereza.glb__", teuta: "__ASSET__04-game/karts/teuta.glb__", zana: "__ASSET__04-game/karts/zana.glb__", jovanbregu: "__ASSET__04-game/karts/jovanbregu.glb__", ollga: "__ASSET__04-game/karts/ollga.glb__", bukura: "__ASSET__04-game/karts/bukura.glb__", hija: "__ASSET__04-game/karts/hija.glb__" };
+  var YY = { alipasha: "data:image/webp;base64,__ASSET__04-game/images/alipasha.webp__", babatomor: "data:image/webp;base64,__ASSET__04-game/images/babatomor.webp__", boletini: "data:image/webp;base64,__ASSET__04-game/images/boletini.webp__", drangue: "data:image/webp;base64,__ASSET__04-game/images/drangue.webp__", genti: "data:image/webp;base64,__ASSET__04-game/images/genti.webp__", kostandini: "data:image/webp;base64,__ASSET__04-game/images/kostandini.webp__", kulshedra: "data:image/webp;base64,__ASSET__04-game/images/kulshedra.webp__", mamica: "data:image/webp;base64,__ASSET__04-game/images/mamica.webp__", nora: "data:image/webp;base64,__ASSET__04-game/images/nora.webp__", qemali: "data:image/webp;base64,__ASSET__04-game/images/qemali.webp__", shote: "data:image/webp;base64,__ASSET__04-game/images/shote.webp__", skenderbeu: "data:image/webp;base64,__ASSET__04-game/images/skenderbeu.webp__", tereza: "data:image/webp;base64,__ASSET__04-game/images/tereza.webp__", teuta: "data:image/webp;base64,__ASSET__04-game/images/teuta.webp__", zana: "data:image/webp;base64,__ASSET__04-game/images/zana.webp__", jovanbregu: "data:image/webp;base64,__ASSET__04-game/images/jovanbregu.webp__", ollga: "data:image/webp;base64,__ASSET__04-game/images/ollga.webp__", bukura: "data:image/webp;base64,__ASSET__04-game/images/bukura.webp__" };
+  var x3 = { alipasha: "__ASSET__04-game/karts/alipasha.glb__", babatomor: "__ASSET__04-game/karts/babatomor.glb__", boletini: "__ASSET__04-game/karts/boletini.glb__", drangue: "__ASSET__04-game/karts/drangue.glb__", genti: "__ASSET__04-game/karts/genti.glb__", kostandini: "__ASSET__04-game/karts/kostandini.glb__", kulshedra: "__ASSET__04-game/karts/kulshedra.glb__", mamica: "__ASSET__04-game/karts/mamica.glb__", nora: "__ASSET__04-game/karts/nora.glb__", qemali: "__ASSET__04-game/karts/qemali.glb__", shote: "__ASSET__04-game/karts/shote.glb__", skenderbeu: "__ASSET__04-game/karts/skenderbeu.glb__", tereza: "__ASSET__04-game/karts/tereza.glb__", teuta: "__ASSET__04-game/karts/teuta.glb__", zana: "__ASSET__04-game/karts/zana.glb__", jovanbregu: "__ASSET__04-game/karts/jovanbregu.glb__", ollga: "__ASSET__04-game/karts/ollga.glb__", bukura: "__ASSET__04-game/karts/bukura.glb__" };
   var hY = {}, Bt = new l(1.5, 0.45, 0.4), gt = (g) => {
     let A = atob(g), B = new Uint8Array(A.length);
     for (let Q = 0; Q < A.length; Q++) B[Q] = A.charCodeAt(Q);
@@ -25248,10 +25276,10 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     alipasha:[0,.69,.10,.64],babatomor:[0,.854,.147,.55],boletini:[0,.823,.106,.50],
     drangue:[0,.788,.13,.55],genti:[0,.79,.155,.57],kostandini:[0,.751,.147,.56],
     kulshedra:[0,.79,.32,.82],mamica:[0,.804,.145,.55],nora:[0,.79,.145,.55],
-    qemali:[0,.81,.13,.54],shote:[.027,.77,.145,.53],shtriga:[.01,.763,.117,.57],
+    qemali:[0,.81,.13,.54],shote:[.027,.77,.145,.53],
     skenderbeu:[0,.68,.12,.75],tereza:[0,.776,.17,.62],teuta:[0,.623,.137,.76],
     zana:[0,.77,.17,.61],jovanbregu:[-.026,.816,.137,.57],ollga:[-.03,.80,.145,.55],
-    bukura:[0,.78,.149,.58],hija:[0,.89,.105,.48]
+    bukura:[0,.78,.149,.58]
   };
 
   // il disegno del viso di Jovan (fatto per il modello precedente) non serve più: Jovan usa il modello Meshy così com'è
@@ -25329,7 +25357,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   // Le gomme dei modelli (scansione Meshy o nodi separati) si tolgono e al loro posto vanno 4 gomme istanziate.
   const XK_TYRE={r:.45,w:.40,maxStep:.40,blurFrom:14,blurTo:34};
   // gomme dei modelli più grandi del normale: zona da svuotare allargata (raggio, larghezza)
-  const XK_STRIP={hija:[1.32,1.6],genti:[1.15,1.2]};
+  const XK_STRIP={genti:[1.15,1.2]};
   // ruote del modello fuori posto rispetto ai dati: centro corretto (unità del modello), misurato dall'impronta a terra
   const XK_WFIX={};
   const rigidBodyCache=new WeakMap(),xkV=new V();let xkTyreGeo=null,xkBlurGeo=null;
@@ -25365,24 +25393,33 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     // (una rossa, per vedere il verso di rotazione), mozzo rosso e nero.
     const ring=[[-.50,.60],[-.50,.80],[-.46,.93],[-.36,1],[.36,1],[.46,.93],[.50,.80],[.50,.60]],
       shades=["#2a2d33","#24272c","#1e2125","#1b1d21","#1e2125","#24272c","#2a2d33"],
-      pos=[],cols=[],colour=new l(),seg=36;
+      pos=[],cols=[],colour=new l(),seg=28;
     const v=(j,i)=>{const a=i*2*Math.PI/seg,lug=(j===3&&(i>>1)%2===0)?1.025:1;return [ring[j][0],ring[j][1]*Math.cos(a)*lug,ring[j][1]*Math.sin(a)*lug];};
     for(let j=0;j<ring.length-1;j++)for(let i=0;i<seg;i++){
       colour.set(j===3?((i>>1)%2===0?"#26292e":"#141518"):shades[j]);
       for(const [k,h] of [[j,i],[j,i+1],[j+1,i],[j,i+1],[j+1,i+1],[j+1,i]]){pos.push(...v(k,h));cols.push(colour.r,colour.g,colour.b);}
     }
     const shell=new DB();shell.setAttribute("position",new pA(pos,3));shell.setAttribute("color",new pA(cols,3));shell.computeVertexNormals();
-    const gold="#d8a73c",dark="#3a3f47",parts=[shell,t(new MA(.60,.60,.94,24),dark,{rz:Math.PI/2},{jitter:0})];
+    // 12/12/2026: meno triangoli (2320 → ~1000), stesso aspetto da vicino
+    const gold="#d8a73c",dark="#3a3f47",parts=[shell,t(new MA(.60,.60,.94,18),dark,{rz:Math.PI/2},{jitter:0})];
     for(const side of [-1,1]){
-      parts.push(t(new og(.60,.045,6,32),gold,{x:side*.47,ry:Math.PI/2},{jitter:0}));
-      parts.push(t(new og(.80,.018,4,40),"#c99a34",{x:side*.505,ry:Math.PI/2},{jitter:0}));
+      parts.push(t(new og(.60,.045,4,22),gold,{x:side*.47,ry:Math.PI/2},{jitter:0}));
+      parts.push(t(new og(.80,.018,3,28),"#c99a34",{x:side*.505,ry:Math.PI/2},{jitter:0}));
       for(let j=0;j<5;j++){const a=j*Math.PI*2/5;
         parts.push(t(new AA(.07,.46,.12),j===0?"#e41e20":gold,{x:side*.47,y:.33*Math.cos(a),z:.33*Math.sin(a),rx:a},{jitter:0}));
       }
-      parts.push(t(new MA(.17,.17,.08,14),"#e41e20",{x:side*.49,rz:Math.PI/2},{jitter:0}));
-      parts.push(t(new MA(.07,.07,.1,10),"#17181b",{x:side*.5,rz:Math.PI/2},{jitter:0}));
+      parts.push(t(new MA(.17,.17,.08,10),"#e41e20",{x:side*.49,rz:Math.PI/2},{jitter:0}));
+      parts.push(t(new MA(.07,.07,.1,6),"#17181b",{x:side*.5,rz:Math.PI/2},{jitter:0}));
     }
     return xkTyreGeo=GA(parts);
+  }
+  // gomma per i kart lontani (~130 triangoli): stessi colori, niente tasselli né razze
+  let xkTyreLoGeo=null;
+  function xkTyreLo(){
+    if(xkTyreLoGeo)return xkTyreLoGeo;
+    const parts=[t(new MA(1,1,1,14),"#1e2125",{rz:Math.PI/2},{jitter:0})];
+    for(const side of [-1,1])parts.push(t(new MA(.6,.6,.04,10),"#d8a73c",{x:side*.5,rz:Math.PI/2},{jitter:0}),t(new MA(.17,.17,.06,6),"#e41e20",{x:side*.53,rz:Math.PI/2},{jitter:0}));
+    return xkTyreLoGeo=GA(parts);
   }
   function xkBlurDisc(){
     if(xkBlurGeo)return xkBlurGeo;
@@ -25397,8 +25434,10 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         const rel=inv.clone().multiply(m.matrixWorld),g=stationarySurface(m.geometry,ws,R,Wd,f,rel);if(g)m.geometry=g;});}
     const mat=new ag({vertexColors:true,metalness:.3,roughness:.55}),mesh=new MB(xkTyre(),mat,4);
     const bmat=new ag({color:"#a47f3a",metalness:.25,roughness:.6,transparent:true,opacity:0,depthWrite:false}),blur=new MB(xkBlurDisc(),bmat,4);
-    for(const [o,name] of [[mesh,"Ruote Xhiro"],[blur,"Ruote Xhiro · scia"]]){o.name=name;o.frustumCulled=false;o.instanceMatrix.setUsage(fC);root.add(o);}
+    for(const [o,name] of [[mesh,"Ruote Xhiro"],[blur,"Ruote Xhiro · scia"]]){o.name=name;o.instanceMatrix.setUsage(fC);root.add(o);}
     mesh.castShadow=true;mesh.receiveShadow=false;blur.visible=false;
+    // 12/12/2026: le gomme si disegnano solo se il kart è nell'inquadratura (prima: sempre, anche dietro la telecamera)
+    let far=-1;const hi=mesh.geometry,lo=xkTyreLo();
     const mx=new gB(),rot=new sB(),eu=new eg(),at=new V(),sc=new V(Wd,R,R);
     function update(angles,speed){
       const k0=Math.max(0,Math.min(1,(Math.abs(speed||0)-XK_TYRE.blurFrom)/(XK_TYRE.blurTo-XK_TYRE.blurFrom)));
@@ -25408,7 +25447,11 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         rot.setFromEuler(eu);mx.compose(at,rot,sc);mesh.setMatrixAt(k,mx);blur.setMatrixAt(k,mx);
       }mesh.instanceMatrix.needsUpdate=true;blur.instanceMatrix.needsUpdate=true;}
     update(null,0);
-    return {mesh,blur,update,R:XK_TYRE.r,silhouette(on){mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#a47f3a");}};
+    {let mx0=0;for(const w of ws)mx0=Math.max(mx0,Math.hypot(w.x,w.z)+Math.max(R,Wd));
+      const bs=new gE(new V(0,R,0),mx0+R);for(const o of [mesh,blur])o.boundingSphere=bs.clone(),o.frustumCulled=true;}
+    // lontano (oltre 30 m): gomma semplice e senza ombra
+    function lod(d){const f=d>30?1:0;if(f===far)return;far=f;mesh.geometry=f?lo:hi;mesh.castShadow=!f;}
+    return {mesh,blur,update,lod,R:XK_TYRE.r,silhouette(on){mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#a47f3a");}};
   }
   // ===== Visi dalle illustrazioni dell'utente (11/12/2026) =====
   // Un'illustrazione frontale del pilota, ritagliata sul viso con un ovale morbido, proiettata dal davanti sulla testa 3D.
@@ -25452,9 +25495,9 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       const key=mat.customProgramCacheKey?mat.customProgramCacheKey.bind(mat):()=>"";mat.customProgramCacheKey=()=>key()+"-xkart-"+g;mat.needsUpdate=true;}
   }
   // Piloti dai modelli scelti dall'utente (12/12/2026): 13 dai GLB Meshy 4K della cartella "piloti" (texture rifatta in Blender,
-  // testa più grande nella texture: tools/kart/meshy2kart/README.md) e 5 dalla vecchia versione del gioco (nora, qemali, shote, shtriga, zana).
-  // Per loro niente ritocchi fatti per i modelli precedenti (teste deformate, visi dipinti, costumi). Genti e Hija restano quelli di prima.
-  const XK_RAW=new Set(["alipasha","babatomor","boletini","bukura","drangue","jovanbregu","kostandini","kulshedra","mamica","ollga","skenderbeu","tereza","teuta","nora","qemali","shote","shtriga","zana",...(window.__xkRaw||[])]);
+  // testa più grande nella texture: tools/kart/meshy2kart/README.md) e 4 dalla vecchia versione del gioco (nora, qemali, shote, zana).
+  // Per loro niente ritocchi fatti per i modelli precedenti (teste deformate, visi dipinti, costumi). Genti resta quello di prima. Hija e Shtriga tolti dai piloti il 12/12/2026.
+  const XK_RAW=new Set(["alipasha","babatomor","boletini","bukura","drangue","jovanbregu","kostandini","kulshedra","mamica","ollga","skenderbeu","tereza","teuta","nora","qemali","shote","zana",...(window.__xkRaw||[])]);
   function U3(g, A = 3.5) {
     if(hY[g].meta.meshypair){
       const meta=hY[g].meta,obj=hY[g].root.clone(true),mats=new Map(),orig=[];
@@ -25496,54 +25539,9 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     // Scale uniformly: match frontal presence rather than the length of a tail or sail.
     const base=A/(meta.len||1.9), front=Math.sqrt((meta.w||1.25)*(meta.h||1.55))*base;
     let D=base*Math.max(.84,Math.min(1.31,Math.pow(2.56/front,.85)));
-    // Wide Karts (notably Hija) must not make their drivers vanish behind the steering wheel.
+    // Wide karts must not make their drivers vanish behind the steering wheel.
     D=Math.max(D,2.63/(meta.h||1.55));
     Q.scale.setScalar(D);
-    if(g==="shote"&&!raw){
-      const positions=[],colors=[],col=new l(),steps=32;
-      const rings=[[1.332,.018,.02,-.18,.12],[1.30,.090,.115,-.19,.28],
-        [1.25,.148,.165,-.19,.54],[1.18,.182,.205,-.192,.84],[1.10,.195,.213,-.195,1.08],
-        [1.02,.198,.211,-.201,1.22],[.935,.202,.221,-.205,1.28],[.86,.231,.235,-.215,1.31],
-        [.84,.236,.241,-.216,1.31],[.832,.238,.243,-.216,1.31],[.812,.246,.25,-.218,1.32]];
-      const vert=(row,i)=>{const [y,rx,rz,cz,open]=rings[row],a=open+i/steps*(2*Math.PI-2*open),
-        drape=(row/10)**2,wave=1+.065*drape*Math.cos(8*a);
-        return [-.018+rx*wave*Math.sin(a),y-.016*drape*Math.cos(a*4),cz+rz*wave*Math.cos(a)];};
-      for(let r=0;r<rings.length-1;r++)for(let i=0;i<steps;i++){
-        col.set(r===8?"#8e3846":r===7&&i%4===0?"#a1434c":"#f3eddf").multiplyScalar(.92+.07*Math.cos(i/steps*2*Math.PI*5));
-        for(const [a,b] of [[r,i],[r,i+1],[r+1,i],[r,i+1],[r+1,i+1],[r+1,i]]){positions.push(...vert(a,b));colors.push(col.r,col.g,col.b);}
-      }
-      const cloth=new DB();cloth.setAttribute("position",new pA(positions,3));cloth.setAttribute("color",new pA(colors,3));cloth.computeVertexNormals();
-      cloth.setAttribute("_motion",new UB(new Uint8Array(positions.length/3*4),4,true));
-      const material=new ag({vertexColors:true,side:SB,roughness:.98,metalness:0}),shawl=new hA(cloth,material);shawl.name="Shote · ricamo";E.set(material,material);Q.add(shawl);
-    }
-    if(g==="hija"){
-      // Bespoke cowl fitted to the 'ombra' head: centre [0,1.33,-.34].
-      // One vertex-coloured mesh, no dynamic lights and no additional animation bones.
-      const ink="#20243d", slate="#4b506f", edging="#a9bbd0",moon="#c5ebf5", cloth=[];
-      const oval=(x,y,z,rx,ry,rz,col)=>t(new lA(1,18,14),col,{x,y,z,sx:rx,sy:ry,sz:rz},{flat:false,jitter:0});
-      cloth.push(oval(0,1.331,-.354,.163,.178,.166,slate),
-        oval(0,1.327,-.226,.128,.116,.061,ink),
-        oval(0,1.343,-.178,.111,.025,.023,"#14192c"));
-      for(const side of [-1,1]){
-        cloth.push(t(new AA(.079,.012,.014),moon,{x:side*.050,y:1.346,z:-.154,rz:side*.105},{jitter:0}),
-          oval(side*.167,1.095,-.36,.097,.083,.121,slate));
-      }
-      const poncho=t(new MA(.126,.264,.216,10),ink,{y:1.116,z:-.367,sz:.80},{jitter:0});
-      cloth.push(poncho,t(new MA(.149,.158,.028,12),edging,{y:1.193,z:-.365,sz:.82},{jitter:0}),
-        t(new AA(.044,.045,.013),moon,{y:1.115,z:-.203,rz:.785},{jitter:0}));
-      // Four trailing pleats: legible from the chase camera, not just from the front.
-      for(let j=0;j<4;j++){
-        const x=(j-1.5)*.069;
-        cloth.push(t(new bA(.081,.35,4),j%2?ink:slate,{x,y:.952,z:-.512,rx:Math.PI-.29,rz:x*.65},{jitter:0}));
-      }
-      for(const side of [-1,1]){
-        cloth.push(oval(side*.083,1.296,-.207,.045,.045,.021,"#272b41"),
-          t(new AA(.083,.012,.024),"#7285a5",{x:side*.061,y:1.362,z:-.168,rz:side*.17},{jitter:0}));
-      }
-      const cg=GA(cloth);cg.setAttribute("_motion",new UB(new Uint8Array(cg.attributes.position.count*4),4,true));
-      const cm=new ag({vertexColors:true,metalness:.08,roughness:.72}),m=new hA(cg,cm);
-      m.name="Hija · cappuccio e mantellina";E.set(cm,cm);Q.add(m);meta.h=Math.max(meta.h,1.509);
-    }
     const wfix=XK_WFIX[g],wsK=meta.motion?.wheels&&(wfix?meta.motion.wheels.map(w=>({...w,...(w.front?wfix.front:wfix.rear)})):meta.motion.wheels);
     const axles=xkBuildAxles(Q,wsK,D,true,XK_STRIP[g]);
     if(axles)for(const w of (B.meta.wheels||[])){const o=Q.getObjectByName(w.node);if(o)o.visible=false;}
@@ -26299,7 +26297,9 @@ void main(){
     let Q = U3(ZB[g].id, 3.5);
     B.hov.add(Q.obj);
     let E = B.X.sword, D = Q.obj.position.y;
-    B.top=Q.size.h+(B.HOV||0); B.glb = Q, B.lod = () => {
+    const xkLodP = new V();
+    B.top=Q.size.h+(B.HOV||0); B.glb = Q, B.lod = (cp) => {
+      if (Q.axles && Q.axles.lod && cp) Q.obj.getWorldPosition(xkLodP), Q.axles.lod(xkLodP.distanceTo(cp));
     };
     let I = B.anim, C = null;
     return B.anim = (f, w) => {
@@ -27140,7 +27140,20 @@ void main(){
         s.scale.set(1, DA, 1), s.lookAt(QA.x, QA.y + 1.4, QA.z), s.rotateX(Math.PI / 2);
       }
     }
-    return { update: fA, useItem: O, useSuper: a, rollFor: j, curse: Z, reset(X) {
+    // ===== Shader pronti prima del via (12/12/2026) =====
+    // La prima bomba, aquila o anguria della gara faceva compilare il suo shader in quel momento: sulla TV uno scatto.
+    // Un esemplare nascosto di ogni oggetto resta nel gruppo: compile() lo prepara insieme alla scena (vedi xkWarm).
+    let xkW = null;
+    function warm() {
+      if (xkW) return xkW;
+      xkW = new NA(), xkW.name = "xkWarm", xkW.visible = false;
+      for (const n of ["bomb", "eagle", "eye", "oil", "bunker", "potion", "snow", "curse", "drop", "doll"]) try { xkW.add(E[n]()); } catch {}
+      for (const f of [XKmelon, XKvan, XKshoe]) try { xkW.add(f()); } catch {}
+      const g0 = new og(0.5, 0.1, 4, 8);
+      xkW.add(new hA(g0, new EB({ color: new l(3, 2.1, 0.6), transparent: true, depthWrite: false, blending: Dg })), new hA(g0, new EB({ color: new l(2.4, 2.2, 1.5), transparent: true, opacity: 0.55, depthWrite: false, blending: Dg, side: SB })), new hA(new MA(0.06, 0.06, 1, 5), new mB({ color: "#c9a36a" })));
+      return D.add(xkW), xkW;
+    }
+    return { warm, update: fA, useItem: O, useSuper: a, rollFor: j, curse: Z, reset(X) {
       for (let K of G) K.obj && D.remove(K.obj);
       G.length = 0;
       for (let K of C) K.t = 0;
@@ -27154,7 +27167,7 @@ void main(){
       B.remove(D), DM(D);
     } };
   }
-  const xkFoodAssets=[{"p":"__ASSET__04-game/other/p.bin__","uv":"__ASSET__04-game/other/uv.bin__","n":"__ASSET__04-game/other/n.bin__","c":"__ASSET__04-game/other/c.bin__","f":"__ASSET__04-game/other/f.bin__","map":"__ASSET__04-game/other/map.bin__","icon":"__ASSET__04-game/other/icon.bin__","tris":1360},{"p":"__ASSET__04-game/other/p-2.bin__","uv":"__ASSET__04-game/other/uv-2.bin__","n":"__ASSET__04-game/other/n-2.bin__","c":"__ASSET__04-game/other/c-2.bin__","f":"__ASSET__04-game/other/f-2.bin__","map":"__ASSET__04-game/other/map-2.bin__","icon":"__ASSET__04-game/other/icon-2.bin__","tris":1680}];
+  const xkFoodAssets=[{"p":"__ASSET__04-game/other/p.bin__","uv":"__ASSET__04-game/other/uv.bin__","n":"__ASSET__04-game/other/n.bin__","c":"__ASSET__04-game/other/c.bin__","f":"__ASSET__04-game/other/f.bin__","map":"__ASSET__04-game/other/map.bin__","icon":"__ASSET__04-game/other/icon.bin__","tris":518},{"p":"__ASSET__04-game/other/p-2.bin__","uv":"__ASSET__04-game/other/uv-2.bin__","n":"__ASSET__04-game/other/n-2.bin__","c":"__ASSET__04-game/other/c-2.bin__","f":"__ASSET__04-game/other/f-2.bin__","map":"__ASSET__04-game/other/map-2.bin__","icon":"__ASSET__04-game/other/icon-2.bin__","tris":479}];
   function xkPickupMesh(k){const a=xkFoodAssets[k],g=new DB();
     g.setAttribute("position",new pA(Float32Array.from(new Int16Array(gt(a.p)),v=>v/18000),3));
     g.setAttribute("normal",new pA(Float32Array.from(new Int8Array(gt(a.n)),v=>v/120),3));
@@ -27486,7 +27499,7 @@ void main(){
       E.mode = w, E.diffKey = H, E.diff = dD[H], E.bot = o, E.obstacles = [...A.obstacles], E.finishOrder = [], E.timers = [], E.events = [], E.time = 0, E.raceTime = 0, E.go = false, E.countdown = 3.8, E.state = "countdown", E.ghostRec = [], E.recT = 0;
       for (let e of B) e.root.visible = false;
       let Y = M.roster ? [...M.roster] : RY(P);
-      w === "tempo" && (Y = [P]), E.bossCfg = M.boss && M.boss.cfg || $8, w === "boss" && (Y = [P, M.boss ? M.boss.ch : XD]);
+      w === "tempo" && (Y = [P]), E.bossCfg = M.boss && M.boss.cfg || $8, w === "boss" && (Y = [P, M.boss ? M.boss.ch : XKB[0].ch]);
       let h = w === "tempo" ? [0] : w === "boss" ? [0, 1] : M.slots || [5, 0, 1, 2, 3, 4, 6, 7];
       E.karts = Y.map((e, n) => {
         let c = new oo(n, e, B[e], A, n < (M.humans || 1)), F = h[n], x = Math.floor(F / 2), v = F % 2;
@@ -28211,7 +28224,7 @@ void main(){
       <div class="bars">${HA("Velocit\xE0", (CA.speed - 0.96) / 0.08)}${HA("Spinta", (CA.accel - 0.8) / 0.42)}${HA("Sterzo", (CA.turn - 0.84) / 0.4)}${HA("Peso", (CA.weight - 0.75) / 0.9)}</div>
       <div class="sup"><b>${p.sup.name}</b> ${p.sup.desc}</div>`, B.portraits && (PB("#bSuper img").src = B.portraits[S]), g.preview(S, false);
     }
-    let gA = { gara: "Scegli il pilota", tempo: "Prova a tempo", coppa: "Coppa \xB7 scegli il pilota", boss: "Chi sfida la Shtriga?", boss2: "Chi sfida la Ku\xE7edra?" };
+    let gA = { gara: "Scegli il pilota", tempo: "Prova a tempo", coppa: "Coppa \xB7 scegli il pilota", boss: "Chi sfida il boss?", boss2: "Chi sfida la Ku\xE7edra?" };
     function fA() {
       U("select"), a(), M = null, PB("#select h2").textContent = (o === "boss" ? `Chi sfida ${XKB[F].name}?` : o === "coppa" ? `${jI[c].name} \xB7 scegli il pilota` : gA[o]) || gA.gara, PB("#bGo").textContent = o === "coppa" || o === "boss" ? "Via!" : "Avanti", Z(H), g.onSelect();
     }
@@ -28380,7 +28393,7 @@ void main(){
         let PA = HA.querySelector("button");
         PA && PA.focus();
       }, q3 ? 300 : 2600);
-    }, bossAnnounce(S = 0, p = XD) {
+    }, bossAnnounce(S = 0, p = XKB[S].ch) {
       PB("#bossImg").src = B.portraits[p], PB(".bosstxt h2", B.boss).textContent = XKB[S].annH, PB(".bosstxt p", B.boss).textContent = XKB[S].annP, U("boss"), setTimeout(() => PB("#bBossGo").focus(), 60);
     }, get mode() {
       return o;
@@ -28530,7 +28543,7 @@ void main(){
     }, onTitle: () => BA(), quality: (iA) => {
       z = iA !== "auto";
       if (z && A.Q.level !== iA) { A.Q.level = iA; A.applyQuality(); }
-      wE = 0; ng = 0; wQ = 0; yB.set("quality", iA);
+      wE = 0; ng = 0; wQ = 0; yB.set("quality", iA); A.Q.scale = 1; A.setScale(1);
     }, fullscreen: () => DA() });
     M = L, window.__xkDebug = { Gt, U3, hY, karts: E }, window.__xkCore = { get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
     let QA = yB.get("quality", null);
@@ -28557,7 +28570,7 @@ void main(){
       for (let iA of H.karts) iA.sync(1, 0);
     }
     function BA() {
-      E.forEach((m2) => m2.root.scale.setScalar(1)), Z = "title", gA = false, L.title(), n.enable(false), i.stopMusic(), i.engine(false, 0), i.mood = 0, SA && (SA.grp.visible = false), E[XD].silhouette(false), O(), oA(), f.titleCam(D), CA(-1), o.party(0), EA();
+      E.forEach((m2) => m2.root.scale.setScalar(1)), Z = "title", gA = false, L.title(), n.enable(false), i.stopMusic(), i.engine(false, 0), i.mood = 0, SA && (SA.grp.visible = false), E.forEach((k2) => k2.silhouette(false)), O(), oA(), f.titleCam(D), CA(-1), o.party(0), EA();
     }
     let garageMode="face",benchRot=0,benchTime=0;
     const photoScene=new OD(),photoCam=new MQ(30,1,.04,100);
@@ -28642,7 +28655,7 @@ void main(){
       wA(iA, XA, mA);
     }
     function wA(iA, XA, mA) {
-      L.setMode(iA), L.setRun(XA, mA), L.show(null), E[XD].silhouette(false), H.setup(iA, XA, mA, sC, iA === "coppa" ? { roster: J.roster, slots: k() } : iA === "boss" ? { boss: N[j] } : window.__mp && window.__mp.opts() || {}), H.bossId = iA === "boss" ? j : -1, E.forEach((m2, k2) => m2.root.scale.setScalar(iA === "boss" && k2 === N[j].ch ? 1.2 : 1)), iA === "boss" && XK.ev("boss_start_" + N[j].id), f.setBoss && f.setBoss(iA === "boss" ? N[j].cfg[mA] || N[j].cfg.normale : null), H.botDiff = fQ.get("botdiff") || "difficile", S3(H.karts.map((aB) => ZB[aB.ch ?? aB.char ?? aB.idx]?.id).filter(Boolean)), i.mood = iA === "boss" ? 1 : 0, YA = { curse: false, laughT: 0 }, xA("#bSuper img").src = G[XA];
+      L.setMode(iA), L.setRun(XA, mA), L.show(null), E.forEach((k2) => k2.silhouette(false)), H.setup(iA, XA, mA, sC, iA === "coppa" ? { roster: J.roster, slots: k() } : iA === "boss" ? { boss: N[j] } : window.__mp && window.__mp.opts() || {}), H.bossId = iA === "boss" ? j : -1, E.forEach((m2, k2) => m2.root.scale.setScalar(iA === "boss" && k2 === N[j].ch ? 1.2 : 1)), iA === "boss" && XK.ev("boss_start_" + N[j].id), f.setBoss && f.setBoss(iA === "boss" ? N[j].cfg[mA] || N[j].cfg.normale : null), H.botDiff = fQ.get("botdiff") || "difficile", S3(H.karts.map((aB) => ZB[aB.ch ?? aB.char ?? aB.idx]?.id).filter(Boolean)), i.mood = iA === "boss" ? 1 : 0, YA = { curse: false, laughT: 0 }, xA("#bSuper img").src = G[XA];
       for (let aB of x) aB.doll.visible = aB.bubble.visible = aB.aura.visible = false;
       EA(), CA(0), o.party(0), Z = "intro", fA = 0, gA = false, W = 0, X = 1, a = false;
       let qA = H.player;
@@ -28653,6 +28666,23 @@ void main(){
       }), L.racing(true, e), n.enable(true), n.clear(), L.msg(iA === "tempo" ? `PROVA A TEMPO<small>${I.name} \xB7 3 giri contro il cronometro</small>` : iA === "coppa" ? `GARA ${J.race + 1}/4<small>${I.name} \xB7 ${H.diff.name} \xB7 ${r(J).name}</small>` : iA === "boss" ? `${N[j].Name.toUpperCase()}<small>${N[j].where} \xB7 uno contro uno \xB7 ${hg.laps} giri</small>` : `${I.name.toUpperCase()}<small>${H.diff.name} \xB7 ${hg.laps} giri</small>`, 2.4), iA === "boss" && setTimeout(() => {
         (Z === "intro" || Z === "race") && JA(0.9);
       }, 700);
+      requestAnimationFrame(() => requestAnimationFrame(() => xkWarm(qA)));
+    }
+    // ===== Shader pronti prima del via (12/12/2026) =====
+    // Durante il volo d'inizio si compilano gli shader di tutto quello che può comparire in gara, anche se ora è nascosto
+    // (oggetti lanciati, scie delle ruote, scudi, aure), con le luci e il bersaglio di disegno della gara: niente scatti al primo uso.
+    // Con KHR_parallel_shader_compile la compilazione va in parallelo e non ferma il disegno.
+    // Gli shader dell'ombra si preparano solo disegnando: un esemplare minuscolo degli oggetti passa qualche fotogramma accanto al pilota.
+    function xkWarm(pl) {
+      const R = A.R, w = P && P.warm ? P.warm() : null, prev = R.getRenderTarget();
+      try {
+        R.setRenderTarget(A.sceneTarget());
+        R.extensions.has("KHR_parallel_shader_compile") ? R.compileAsync(B, A.cam).catch(() => {}) : R.compile(B, A.cam);
+      } catch {} finally { R.setRenderTarget(prev); }
+      if (w && pl && R.shadowMap.enabled) {
+        w.position.set(pl.pos.x, pl.pos.y + 1, pl.pos.z), w.scale.setScalar(1e-4), w.visible = true;
+        setTimeout(() => { w.visible = false; }, 500);
+      }
     }
     let YA = { curse: false, laughT: 0 }, JA = (iA = 1) => {
       let b2 = N[H.bossId];
@@ -28692,8 +28722,10 @@ void main(){
       if (xkNightT !== mA) {
         xkNightT = mA;const c = B.fog.color, lum = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         xkNight = 1 - Math.min(1, Math.max(0, (lum - 0.03) / 0.12));
-        xkFill.intensity = 0.6 * xkNight;xkFill.visible = xkNight > 0.01;
-        if (xkFill.visible) {const cam = A.cam;cam.getWorldDirection(xkF);xkFill.position.copy(cam.position);xkFill.target.position.copy(cam.position).addScaledVector(xkF, 20);xkFill.target.updateMatrixWorld();}
+        // sempre visibile (a 0 di giorno): accenderla o spegnerla cambia il numero di luci e fa ricompilare TUTTI gli shader
+        // (a Prizren, quando all'ultimo giro scende la notte, era un blocco di secondi sulla TV)
+        xkFill.intensity = 0.6 * xkNight;
+        if (xkNight > 0.01) {const cam = A.cam;cam.getWorldDirection(xkF);xkFill.position.copy(cam.position);xkFill.target.position.copy(cam.position).addScaledVector(xkF, 20);xkFill.target.updateMatrixWorld();}
         xkBeamMat.opacity = 0.75 * xkNight;xkGlowMat.opacity = 0.95 * xkNight;
       }
       let L = kA.lamps;
@@ -29073,6 +29105,32 @@ void main(){
       }, 900);
     }
     let lB = performance.now(), qB = 0, YB = 0, ng = 0, wQ = 0, wE = 0, kQ = { hopP: false, item: false, sup: false }, PE = { sim: 0, ren: 0, frame: 0 };
+    // Fluidità (12/12/2026). In gara cambia solo la risoluzione (A.setScale: niente shader nuovi, niente scatti);
+    // ombre e bloom (che ricompilano i materiali) si abbassano solo nei menu o tra una gara e l'altra.
+    const xkAd = { t: 0, n: 0, slow: 0, fast: 0, lock: false, tried: null, raceSlow: 0, raceN: 0 };
+    window.__xkAd = xkAd;
+    function xkAdapt(st, dt) {
+      if (z || window.__xkViews) { xkAd.t = xkAd.n = 0; return; }
+      const racing = st === "race", menu = st === "title" || st === "select";
+      if (!racing && !menu) { xkAd.t = xkAd.n = 0; return; }
+      xkAd.t += dt, xkAd.n++;
+      if (xkAd.t < (racing ? 1.5 : 3)) return;
+      const fps = xkAd.n / xkAd.t, s = A.Q.scale;
+      xkAd.t = xkAd.n = 0;
+      if (racing) {
+        xkAd.raceN++, fps < 40 && xkAd.raceSlow++;
+        if (xkAd.tried && fps < xkAd.tried.fps * 1.08) { A.setScale(xkAd.tried.scale), xkAd.lock = true, xkAd.tried = null; return; } // schermo a 30 Hz: ridurre non serve
+        xkAd.tried = null;
+        if (fps < 52 && !xkAd.lock && s > 0.62) { xkAd.tried = { fps, scale: s }, A.setScale(s * 0.85), xkAd.fast = 0; return; }
+        if (fps > 58.5 && s < 1 && ++xkAd.fast >= 4) xkAd.fast = 0, A.setScale(s * 1.08);
+        else if (fps <= 58.5) xkAd.fast = 0;
+      } else {
+        // nei menu: se anche la prima gara è andata lenta al minimo della risoluzione, o il menu stesso scatta, si scende di livello
+        const lento = fps < 34 || xkAd.raceN > 4 && xkAd.raceSlow / xkAd.raceN > 0.5 && A.Q.scale < 0.7;
+        xkAd.slow = lento ? xkAd.slow + 1 : 0;
+        if (xkAd.slow >= 2 && A.Q.level !== "bassa") A.Q.level = A.Q.level === "alta" ? "media" : "bassa", A.Q.scale = 1, A.applyQuality(), xkAd.slow = 0, xkAd.raceN = xkAd.raceSlow = 0, xkAd.lock = false;
+      }
+    }
     const activeDrivers = new Set();
     function nw(iA) {
       if (Y || document.hidden) {
@@ -29118,10 +29176,8 @@ void main(){
         kA.isInstancedMesh && kA.frustumCulled && (kA.boundingSphere = null, kA.boundingBox = null, kA.computeBoundingSphere());
       }), Q.update(XA, A.cam, A.R), P.scale(A.cam, A.R), A.followShadow(Z === "race" || Z === "finish" || Z === "intro" ? qA.pos : D.look), i.tick(XA), Z === "race" && !gA ? i.engine(true, qA.v, qA.boost > 0 || qA.star > 0, qA.drift !== 0 && qA.ground, !qA.ground) : Z !== "finish" ? i.engine(false, 0) : i.engine(true, qA.v * 0.7, false, false, false), (Z === "race" || Z === "finish" || Z === "intro") && L.update(H, qA, H.mode), L.tick(XA), zA > 0 ? (zA -= XA * 3, A.R.toneMappingExposure = A.env.exposure + Math.max(0, zA) * 1.2) : A.R.toneMappingExposure = A.env.exposure;
       let vA = performance.now();
-      if ((Z==="select"&&garageMode==="face"&&p?renderFace(p):A.render()), PE.ren = PE.ren * 0.9 + (performance.now() - vA) * 0.1, PE.frame = PE.frame * 0.9 + (performance.now() - iA) * 0.1, Z === "race" && !gA && XA > 0 && (ng += XA, wQ++, ng > 3)) {
-        let kA = wQ / ng;
-        ng = 0, wQ = 0, kA < 32 && !z && !window.__xkViews ? (wE++, wE >= 2 && A.Q.level !== "bassa" && (A.Q.level = A.Q.level === "alta" ? "media" : "bassa", A.applyQuality(), wE = 0)) : wE = 0;
-      }
+      (Z==="select"&&garageMode==="face"&&p?renderFace(p):A.render()), PE.ren = PE.ren * 0.9 + (performance.now() - vA) * 0.1, PE.frame = PE.frame * 0.9 + (performance.now() - iA) * 0.1;
+      !gA && XA > 0 && xkAdapt(Z, XA);
       requestAnimationFrame(nw);
     }
     addEventListener("resize", () => {

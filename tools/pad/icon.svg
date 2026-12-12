@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="28%" cy="18%" r="105%"><stop offset="0" stop-color="#34449a"/><stop offset=".72" stop-color="#141833"/></radialGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd86a"/><stop offset="1" stop-color="#f2a93a"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g id="pad">
+    <path transform="translate(0 16)" fill="#0009" d="M152 178h208c58 0 98 52 84 106l-24 92c-9 36-55 46-79 18l-42-48h-86l-42 48c-24 28-70 18-79-18l-24-92c-14-54 26-106 84-106z"/>
+    <path fill="url(#body)" d="M152 178h208c58 0 98 52 84 106l-24 92c-9 36-55 46-79 18l-42-48h-86l-42 48c-24 28-70 18-79-18l-24-92c-14-54 26-106 84-106z"/>
+    <path fill="#fff6" d="M152 192h208c38 0 66 22 76 52c-60-24-300-24-360 0c10-30 38-52 76-52z"/>
+    <path fill="#141833" d="M148 222h32v34h34v32h-34v34h-32v-34h-34v-32h34z"/>
+    <circle cx="340" cy="244" r="23" fill="#e41e20"/>
+    <circle cx="386" cy="290" r="23" fill="#141833"/>
+    <circle cx="294" cy="290" r="23" fill="#141833"/>
+    <circle cx="340" cy="336" r="23" fill="#e41e20"/>
+    <circle cx="334" cy="238" r="7" fill="#fff8"/>
+    <circle cx="334" cy="330" r="7" fill="#fff8"/>
+  </g>
+</svg>

@@ -17,7 +17,7 @@ async def main(a):
         b = await p.chromium.launch(args=args, **({'executable_path': a.chrome} if a.chrome else {}))
         pg = await b.new_page(viewport={'width': 1100, 'height': 620}); errs = []
         pg.on('pageerror', lambda e: errs.append('ERRORE ' + str(e)[:300]))
-        url = 'file://' + os.path.join(ROOT, 'dist', 'index.html') + '?unlock'
+        url = 'file://' + os.path.join(ROOT, 'dist', 'index.html') + '?unlock&q=' + a.q  # qualità fissa: senza GPU il gioco sceglierebbe da solo la bassa
         for who in a.pilot:
             await pg.goto(url); await pg.wait_for_function('window.__game && window.__xkCore', timeout=400000)
             ids = await pg.evaluate("window.__xkCore.ZB.map(c=>c.id)")
@@ -29,6 +29,7 @@ async def main(a):
             f = os.path.join(ROOT, 'tests', 'out', f'{who}_{a.track}{"_close" if a.close else ""}.png'); await pg.screenshot(path=f); print('salvato', f)
         print('\n'.join(errs) or 'nessun errore JavaScript'); await b.close()
 ap = argparse.ArgumentParser(); ap.add_argument('--pilot', action='append', default=None); ap.add_argument('--track', default='tirana')
+ap.add_argument('--q', default='alta', help='qualità grafica: alta, media o bassa')
 ap.add_argument('--secs', type=int, default=8); ap.add_argument('--close', action='store_true'); ap.add_argument('--gpu', action='store_true', help='usa la GPU (PC vero)')
 ap.add_argument('--chrome', default=None, help='percorso di Chrome se serve')
 a = ap.parse_args(); a.pilot = a.pilot or ['skenderbeu']; asyncio.run(main(a))
