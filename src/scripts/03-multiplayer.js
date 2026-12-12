@@ -388,7 +388,7 @@
       core = c;
       var bTT = document.getElementById('bTT');
       if (bTT && !document.getElementById('mpTvBtn')) {
-        var b = el('button', bTT.className, '📺 Gioca in TV'); b.id = 'mpTvBtn'; b.type = 'button';
+        var b = el('button', bTT.className, '📺 <span>Gioca in TV</span>'); b.id = 'mpTvBtn'; b.type = 'button';
         b.onclick = function () { openLobby(); };
         bTT.parentNode.insertBefore(b, bTT.nextSibling);
       }

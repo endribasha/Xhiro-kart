@@ -183,6 +183,10 @@ Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split
 - Lato server: `sito-endribasha/worker/xkstats.js`, Durable Object `XkStats` con SQLite (sessioni + eventi, 400 giorni). Cruscotto: `https://endribasha.com/api/xk-stats?chiave=<ADMIN_TOKEN>` (`&giorni=7|30|90|365`, `&formato=csv`). Prova locale: `npx wrangler@4 dev` con una copia del worker (vedi la cronologia della sessione) e `vars.ADMIN_TOKEN`.
 - Informativa aggiornata in `sito-endribasha/src/pages/privacy.astro`.
 
+## Donazioni (12/12/2026)
+
+- Tasto "❤️ Sostieni il gioco" nel menu (in `05-sw.js`, `window.__xkDona`): finestra "Manda quanti soldi vuoi per sostenere il gioco" con link a https://paypal.me/endribasha. Eventi statistiche: `dona_apri`, `dona_paypal`. Testi tradotti in `00-shell-i18n.js`; i tasti con emoji mettono il testo in uno `<span>` così la traduzione lo trova (anche "Gioca in TV" e "Installa l'app").
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

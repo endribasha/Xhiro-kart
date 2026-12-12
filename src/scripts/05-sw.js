@@ -53,11 +53,37 @@
     if (!bip && !(IOS && MOBILE)) return;
     var ref = document.getElementById('mpTvBtn') || document.getElementById('bTT');
     if (!ref) { setTimeout(btn, 800); return; }
-    var b = el('button', ref.className, '📲 Installa l\'app'); b.id = 'xkInstBtn'; b.type = 'button';
+    var b = el('button', ref.className, '📲 <span>Installa l\'app</span>'); b.id = 'xkInstBtn'; b.type = 'button';
     b.onclick = show; ref.parentNode.insertBefore(b, ref.nextSibling);
   }
+  // Donazione libera con PayPal (tasto nel menu del gioco, accanto a "Gioca in TV")
+  var PAYPAL = 'https://paypal.me/endribasha';
+  function dona() {
+    window.__xkT && window.__xkT('ev', { name: 'dona_apri' });
+    var d = document.getElementById('xkDona'); if (d) d.remove();
+    d = el('div', null, '<div class="xdc"><div class="xdh">❤️</div><h2>Sostieni Xhiro Kart</h2><p>Manda quanti soldi vuoi per sostenere il gioco.</p>' +
+      '<p class="xds">Il gioco resta gratis per tutti: ogni aiuto serve per nuove piste e nuovi piloti.</p>' +
+      '<a class="xdgo" href="' + PAYPAL + '" target="_blank" rel="noopener">Dona con PayPal</a><button class="xdno" type="button">Chiudi</button></div>');
+    d.id = 'xkDona';
+    d.onclick = function (e) { if (e.target === d || e.target.className === 'xdno') d.remove(); if (e.target.className === 'xdgo') { window.__xkT && window.__xkT('ev', { name: 'dona_paypal' }); setTimeout(function () { d.remove(); }, 300); } };
+    document.body.appendChild(d);
+  }
+  function donaBtn() {
+    if (!GAME || document.getElementById('xkDonaBtn')) return;
+    var ref = document.getElementById('mpTvBtn') || document.getElementById('bTT');
+    if (!ref) { setTimeout(donaBtn, 800); return; }
+    var b = el('button', ref.className, '❤️ <span>Sostieni il gioco</span>'); b.id = 'xkDonaBtn'; b.type = 'button';
+    b.onclick = dona; ref.parentNode.appendChild(b);
+  }
+  document.head.appendChild(el('style', null, '#xkDona{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:#0b0d1fe6;font-family:Fredoka,system-ui,sans-serif;padding:16px}' +
+    '#xkDona .xdc{color:#fff;max-width:420px;width:100%;background:#1d2146;border-radius:26px;padding:22px 20px;text-align:center;box-shadow:0 12px 40px #0008;box-sizing:border-box}' +
+    '#xkDona .xdh{font-size:48px;line-height:1}#xkDona h2{font:400 28px/1.1 "Luckiest Guy",Fredoka,sans-serif;color:#ffc93c;margin:10px 0 6px;letter-spacing:.02em}' +
+    '#xkDona p{color:#fff;margin:6px 0;font-size:18px;line-height:1.35}#xkDona .xds{font-size:15px;opacity:.75}' +
+    '#xkDona .xdgo,#xkDona .xdno{display:block;box-sizing:border-box;font:600 19px Fredoka,system-ui,sans-serif;border:0;border-radius:16px;padding:14px 18px;margin-top:14px;width:100%;cursor:pointer;text-decoration:none}' +
+    '#xkDona .xdgo{background:#ffc93c;color:#1b1b1d}#xkDona .xdno{background:transparent;color:#fff9;font-size:16px;margin-top:4px}'));
+  window.__xkDona = dona;
   window.__xkInstall = { show: show, can: function () { return !!bip; } };
-  function start() { btn(); if (QS.has('installa') && !STANDALONE) show(); }
+  function start() { btn(); donaBtn(); if (QS.has('installa') && !STANDALONE) show(); }
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', start) : start();
 })();
 
