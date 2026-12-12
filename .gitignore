@@ -5,3 +5,5 @@ tools/kart/kartview.bundle.js
 __pycache__/
 *.pyc
 .DS_Store
+promo/post/
+promo/screenshot/
