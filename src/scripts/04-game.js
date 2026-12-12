@@ -25245,32 +25245,35 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   var v3 = (g) => !!hY[g];
   // x, eye-line, facial half-width and headshot span in units of authored model height.
   const portraitMarks={
-    alipasha:[0,.69,.122,.64],babatomor:[0,.81,.132,.52],boletini:[0,.81,.126,.52],
-    drangue:[-.01,.79,.142,.57],genti:[0,.79,.155,.57],kostandini:[-.01,.76,.14,.56],
-    kulshedra:[0,.79,.32,.82],mamica:[0,.80,.144,.55],nora:[0,.79,.145,.55],
-    qemali:[0,.81,.13,.54],shote:[-.013,.8,.123,.53],shtriga:[.016,.855,.123,.57],
-    skenderbeu:[0,.68,.12,.75],tereza:[0,.77,.17,.62],teuta:[0,.64,.14,.76],
-    zana:[0,.77,.17,.61],jovanbregu:[-.031,.795,.15,.57],ollga:[-.018,.79,.14,.54],
-    bukura:[0,.77,.154,.58],hija:[0,.89,.105,.48]
+    alipasha:[0,.69,.10,.64],babatomor:[0,.854,.147,.55],boletini:[0,.823,.106,.50],
+    drangue:[0,.788,.13,.55],genti:[0,.79,.155,.57],kostandini:[0,.751,.147,.56],
+    kulshedra:[0,.79,.32,.82],mamica:[0,.804,.145,.55],nora:[0,.79,.145,.55],
+    qemali:[0,.81,.13,.54],shote:[.027,.77,.145,.53],shtriga:[.01,.763,.117,.57],
+    skenderbeu:[0,.68,.12,.75],tereza:[0,.776,.17,.62],teuta:[0,.623,.137,.76],
+    zana:[0,.77,.17,.61],jovanbregu:[-.026,.816,.137,.57],ollga:[-.03,.80,.145,.55],
+    bukura:[0,.78,.149,.58],hija:[0,.89,.105,.48]
   };
-  const jovanPaintSrc="data:image/webp;base64,__ASSET__04-game/images/asset.webp__",jovanPaintW="__ASSET__04-game/other/asset.bin__";
+
+  // il disegno del viso di Jovan (fatto per il modello precedente) non serve più: Jovan usa il modello Meshy così com'è
+  const jovanPaintSrc=null,jovanPaintW="";
   let jovanPaintTex=null;
   function getJovanPaint(){
+    if(!jovanPaintSrc)return null;
     if(!jovanPaintTex){
       jovanPaintTex=new w8().load(jovanPaintSrc);jovanPaintTex.flipY=false;jovanPaintTex.colorSpace=gg;jovanPaintTex.anisotropy=4;
     }return jovanPaintTex;
   }
-  const extraFaceData={"boletini":{"src":"data:image/webp;base64,__ASSET__04-game/images/src.webp__","w":"__ASSET__04-game/other/w.bin__","c":[0.0,1.2456990000000001,-0.06129030202731324],"ax":[259.7062720680053,0.0,104.92814492935459],"ay":[-7.862235184228422,-279.31481898034593,19.459714942950818]},"shote":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-2.webp__","w":"__ASSET__04-game/other/w-2.bin__","c":[-0.0171483,1.05528,-0.14009753286453627],"ax":[299.12049172373554,0.0,-114.82159891485082],"ay":[8.603548795278002,-319.50071054325844,22.413010884138252]},"babatomor":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-3.webp__","w":"__ASSET__04-game/other/w-3.bin__","c":[0.0,1.67346,0.15918832407592773],"ax":[198.29907257624768,0.0,64.43127442474143],"ay":[-4.827816531855605,-207.9178412922914,14.858491460594527]},"ollga":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-4.webp__","w":"__ASSET__04-game/other/w-4.bin__","c":[-0.0279828,1.228134,0.128391534592514],"ax":[266.83057687817757,0.0,-0.0],"ay":[0.0,-266.08046759334843,19.993537016898816]},"drangue":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-6.webp__","w":"__ASSET__04-game/other/w-6.bin__","c":[-0.018504,1.461816,0.17440097077172853],"ax":[198.2710381590071,0.0,-76.10912073837736],"ay":[5.7028341377124185,-211.7799994473784,14.856390849917126]},"alipasha":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-7.webp__","w":"__ASSET__04-game/other/w-7.bin__","c":[0.0,1.255386,-0.16964893193518066],"ax":[179.59390418490747,0.0,-68.93964072818243],"ay":[5.165627099250735,-191.83032117141514,13.456918668544052]},"kostandini":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-8.webp__","w":"__ASSET__04-game/other/w-8.bin__","c":[-0.011632989645004272,0.8841072130203247,-0.2500986242055893],"ax":[343.84970003972956,0.0,-0.0],"ay":[0.0,-342.883075990855,25.764557369797195]},"mamica":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-9.webp__","w":"__ASSET__04-game/other/w-9.bin__","c":[0.0,0.919493579864502,0.025279372134208694],"ax":[354.3452493340899,0.0,-0.0],"ay":[0.0,-353.34912038713657,26.550985806090253]},"nora":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-10.webp__","w":"__ASSET__04-game/other/w-10.bin__","c":[0.0,0.9518931049108506,-0.07781934191733597],"ax":[338.0058673453545,0.0,-0.0],"ay":[0.0,-337.0556713731056,25.32668069665679]},"qemali":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-11.webp__","w":"__ASSET__04-game/other/w-11.bin__","c":[0.0,1.0447404044866562,-0.2075314675092697],"ax":[321.610994039325,0.0,-0.0],"ay":[0.0,-320.70688703796674,24.098217639062305]},"tereza":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-12.webp__","w":"__ASSET__04-game/other/w-12.bin__","c":[0.0,1.2452156496047975,0.08066147127151488],"ax":[223.409935841546,0.0,-0.0],"ay":[0.0,-222.78188987635536,16.740041094429188]},"zana":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-14.webp__","w":"__ASSET__04-game/other/w-14.bin__","c":[0.0,1.103384595513344,-0.18439833374023437],"ax":[256.26069052478107,0.0,-0.0],"ay":[0.0,-255.5402951130246,19.201538526532662]},"kulshedra":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-15.webp__","w":"__ASSET__04-game/other/w-15.bin__","c":[0.0,0.8770019090175629,0.21963783226013184],"ax":[246.07116111130244,0.0,-0.0],"ay":[0.0,-245.37941032007828,18.43804007033371]}},extraFaceTex={};
+  const extraFaceData={},extraFaceTex={};
   function getExtraFace(id){
     if(!extraFaceTex[id]){const tex=new w8().load(extraFaceData[id].src);tex.flipY=false;tex.colorSpace=gg;tex.anisotropy=4;extraFaceTex[id]=tex;}return extraFaceTex[id];
   }
-  const xkCostume={"boletini":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-16.webp__","w":"__ASSET__04-game/other/w-16.bin__","c":[0.0,1.0406678915023804,-0.1],"x":[153.9037309380909,0.0,-56.016377003979514],"y":[4.755660606624404,-163.18962709938106,13.066070131290424]},"jovanbregu":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-17.webp__","w":"__ASSET__04-game/other/w-17.bin__","c":[0.0,1.00612473487854,-0.1],"x":[161.11278470392287,0.0,-52.34871706523625],"y":[4.44428477651785,-168.79240335227314,13.678102091207586]},"shote":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-18.webp__","w":"__ASSET__04-game/other/w-18.bin__","c":[0.0,0.8781421780586243,-0.1],"x":[179.96023757975092,0.0,-72.70865558974491],"y":[6.172796379248277,-193.39262829293224,15.278207167093122]},"drangue":{"src":"data:image/webp;base64,__ASSET__04-game/images/src-19.webp__","w":"__ASSET__04-game/other/w-19.bin__","c":[0.0,1.256618857383728,-0.1],"x":[127.4552464741254,0.0,-46.38991591764398],"y":[3.938396366806889,-135.14535363888584,10.820655086664052]}},costumeMaps={};
+  const xkCostume={},costumeMaps={};
   function costumeMap(id){if(!costumeMaps[id]){
       const t=new w8().load(xkCostume[id].src);t.colorSpace=gg;t.flipY=false;t.anisotropy=4;costumeMaps[id]=t;
     }return costumeMaps[id];}
   // I disegni dei visi si caricano in modo asincrono: i ritratti del menu vanno fotografati solo dopo (altrimenti escono senza viso).
   function xkFacesReady(){
-    const ts=[...Object.keys(extraFaceData).map(getExtraFace),getJovanPaint(),...Object.keys(xkCostume).map(costumeMap),...Object.keys(xkArtTex).map(k=>xkArtTex[k])];
+    const ts=[...Object.keys(extraFaceData).map(getExtraFace),getJovanPaint(),...Object.keys(xkCostume).map(costumeMap),...Object.keys(xkArtTex).map(k=>xkArtTex[k])].filter(Boolean);
     const one=t=>new Promise(r=>{const c=()=>t.image&&t.image.width?r():setTimeout(c,25);c();});
     return Promise.race([Promise.all(ts.map(one)),new Promise(r=>setTimeout(r,5000))]);
   }
@@ -25282,7 +25285,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       for(let i=0;i<p.count;i++)if(Math.abs(p.getX(i)-x)<h*r*.52&&Math.abs(p.getY(i)-y)<h*.06)near.push(p.getZ(i));});
     near.sort((a,b)=>a-b);
     const z=(near.length?near[Math.floor(.85*(near.length-1))]:0)-h*r*.48;
-    return {paint:id==="jovanbregu"||(id!=="genti"&&!!extraFaceData[id]),paintID:id,x,y,z,rx:h*r*1.52,ry:h*r*1.72,rz:h*r*1.7,span:h*span};
+    return {paint:(id==="jovanbregu"&&!!jovanPaintSrc)||(id!=="genti"&&!!extraFaceData[id]),paintID:id,x,y,z,rx:h*r*1.52,ry:h*r*1.72,rz:h*r*1.7,span:h*span};
   }
   // Smooth coincident UV-seam normals on the head, not the shape or the eye texture.
   function softenHead(root,face){
@@ -25307,7 +25310,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       n.needsUpdate=true;
     });
   }
-  const tourHeadFit={"shote":[43445,"__ASSET__04-game/other/asset-2.bin__"],"babatomor":[38536,"__ASSET__04-game/other/asset-3.bin__"],"ollga":[45072,"__ASSET__04-game/other/asset-4.bin__"],"bukura":[14035,"__ASSET__04-game/other/asset-5.bin__"],"drangue":[37001,"__ASSET__04-game/other/asset-6.bin__"],"alipasha":[33931,"__ASSET__04-game/other/asset-7.bin__"],"kostandini":[38008,"__ASSET__04-game/other/asset-8.bin__"],"mamica":[43281,"__ASSET__04-game/other/asset-9.bin__"],"nora":[71328,"__ASSET__04-game/other/asset-10.bin__"],"qemali":[47164,"__ASSET__04-game/other/asset-11.bin__"],"tereza":[37784,"__ASSET__04-game/other/asset-12.bin__"],"teuta":[39683,"__ASSET__04-game/other/asset-13.bin__"],"zana":[47182,"__ASSET__04-game/other/asset-14.bin__"],"kulshedra":[43210,"__ASSET__04-game/other/asset-15.bin__"],"skenderbeu":[33180,"__ASSET__04-game/other/asset-16.bin__"],"shtriga":[12492,"__ASSET__04-game/other/asset-17.bin__"]};
+  const tourHeadFit={};
   function applyTourHead(id,source){
     const fit=tourHeadFit[id];if(!fit||source.tourFitted)return;
     source.root.traverse(m=>{const geo=m.geometry,p=geo?.attributes.position;
@@ -25326,9 +25329,9 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   // Le gomme dei modelli (scansione Meshy o nodi separati) si tolgono e al loro posto vanno 4 gomme istanziate.
   const XK_TYRE={r:.45,w:.40,maxStep:.40,blurFrom:14,blurTo:34};
   // gomme dei modelli più grandi del normale: zona da svuotare allargata (raggio, larghezza)
-  const XK_STRIP={hija:[1.32,1.6],alipasha:[1.22,1.3],drangue:[1.42,1.45],genti:[1.15,1.2],babatomor:[1.12,1.3]};
+  const XK_STRIP={hija:[1.32,1.6],genti:[1.15,1.2]};
   // ruote del modello fuori posto rispetto ai dati: centro corretto (unità del modello), misurato dall'impronta a terra
-  const XK_WFIX={babatomor:{rear:{z:-.46}}};
+  const XK_WFIX={};
   const rigidBodyCache=new WeakMap(),xkV=new V();let xkTyreGeo=null,xkBlurGeo=null;
   function stationarySurface(geo,ws,R,Wd,f=[1,1],rel=null){
     const key=geo;if(rigidBodyCache.has(key))return rigidBodyCache.get(key);
@@ -25411,8 +25414,6 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   // Un'illustrazione frontale del pilota, ritagliata sul viso con un ovale morbido, proiettata dal davanti sulla testa 3D.
   // Allineamento con due punti: gli occhi nell'illustrazione (pixel) e gli occhi nel modello (unità del modello, vista frontale).
   const XK_ART_FACE={
-    bukura:{src:"data:image/webp;base64,__ASSET__04-game/images/bukura-viso.webp__",crop:[352,60,320],
-      eyes:[[462,192.5],[544.5,187.5]],model:[[-.0762,1.2273],[.0723,1.2273]]}
   },xkArtTex={};
   function xkArtFace(g,obj,meshes){
     const art=XK_ART_FACE[g];if(!art)return;
@@ -25450,6 +25451,10 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
           vec4 xaInk=texture2D(xaMap,clamp(vArt.xy,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,xaInk.rgb,xaInk.a*vArt.z);`);};
       const key=mat.customProgramCacheKey?mat.customProgramCacheKey.bind(mat):()=>"";mat.customProgramCacheKey=()=>key()+"-xkart-"+g;mat.needsUpdate=true;}
   }
+  // Piloti dai modelli scelti dall'utente (12/12/2026): 13 dai GLB Meshy 4K della cartella "piloti" (texture rifatta in Blender,
+  // testa più grande nella texture: tools/kart/meshy2kart/README.md) e 5 dalla vecchia versione del gioco (nora, qemali, shote, shtriga, zana).
+  // Per loro niente ritocchi fatti per i modelli precedenti (teste deformate, visi dipinti, costumi). Genti e Hija restano quelli di prima.
+  const XK_RAW=new Set(["alipasha","babatomor","boletini","bukura","drangue","jovanbregu","kostandini","kulshedra","mamica","ollga","skenderbeu","tereza","teuta","nora","qemali","shote","shtriga","zana",...(window.__xkRaw||[])]);
   function U3(g, A = 3.5) {
     if(hY[g].meta.meshypair){
       const meta=hY[g].meta,obj=hY[g].root.clone(true),mats=new Map(),orig=[];
@@ -25464,8 +25469,10 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       if(XK_ART_FACE[g]){const ms=[];obj.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.visible&&m.userData.glb)ms.push(m);});xkArtFace(g,obj,ms);}
       return {obj,face,wheels:[],radii:[0,1,2,3].map(()=>XK_TYRE.r),motion:null,axles,size:{h:meta.h*sc,w:meta.w*sc,len:A},hit(on){for(const [m] of orig)m.emissive.setHex(on?0x782911:0);},silhouette(on){if(axles)axles.silhouette(on);for(const [m,c] of orig)on?m.color.setHex(0x171421):m.color.copy(c);}};
     }
-    applyTourHead(g,hY[g]);
-    const source=hY[g];if(g==="genti"&&!source.headFitted){
+    // piloti presi così come sono dal modello (vecchia versione o originale Meshy): niente ritocchi della testa, disegni o costumi fatti per il modello precedente
+    const raw=XK_RAW.has(g);
+    if(!raw)applyTourHead(g,hY[g]);
+    const source=hY[g];if(g==="genti"&&!raw&&!source.headFitted){
       source.root.traverse(m=>{const geo=m.geometry,p=geo?.attributes.position;
         if(!p||p.count!==40938)return;
         const bytes=gt("__ASSET__04-game/other/asset-18.bin__"),view=new DataView(bytes);
@@ -25485,13 +25492,14 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     });
     const meta={...B.meta};
     const face=B.faceProfile||(B.faceProfile=faceProfile(g,Q,meta));softenHead(Q,face);
+    if(raw){face.paint=false;face.paintID="_raw_"+g;}
     // Scale uniformly: match frontal presence rather than the length of a tail or sail.
     const base=A/(meta.len||1.9), front=Math.sqrt((meta.w||1.25)*(meta.h||1.55))*base;
     let D=base*Math.max(.84,Math.min(1.31,Math.pow(2.56/front,.85)));
     // Wide Karts (notably Hija) must not make their drivers vanish behind the steering wheel.
     D=Math.max(D,2.63/(meta.h||1.55));
     Q.scale.setScalar(D);
-    if(g==="shote"){
+    if(g==="shote"&&!raw){
       const positions=[],colors=[],col=new l(),steps=32;
       const rings=[[1.332,.018,.02,-.18,.12],[1.30,.090,.115,-.19,.28],
         [1.25,.148,.165,-.19,.54],[1.18,.182,.205,-.192,.84],[1.10,.195,.213,-.195,1.08],
@@ -25550,8 +25558,8 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         if(o.userData.glb && n===ws.length){for(let i=0;i<n;i++)data[i]=ws.charCodeAt(i);}
         if(!o.isInstancedMesh)o.geometry.setAttribute("xkPaintWeight",new UB(data,1,true));});
     }
-    if(XK_ART_FACE[g]){const ms=[];Q.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.userData.glb)ms.push(m);});xkArtFace(g,Q,ms);}
-    const art=xkCostume[g];
+    if(XK_ART_FACE[g]&&!raw){const ms=[];Q.traverse(m=>{if(m.isMesh&&!m.isInstancedMesh&&m.userData.glb)ms.push(m);});xkArtFace(g,Q,ms);}
+    const art=raw?null:xkCostume[g];
     if(art){const bits=atob(art.w);Q.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.geometry.attributes.xkTailor)return;
       const count=o.geometry.attributes.position.count,data=new Uint8Array(count);
       if(o.userData.glb&&count===bits.length)for(let k=0;k<count;k++)data[k]=bits.charCodeAt(k);

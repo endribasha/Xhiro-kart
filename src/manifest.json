@@ -162,291 +162,83 @@
   },
   "04-game/karts/alipasha.glb": {
    "prefix": "",
-   "bytes": 589216
+   "bytes": 360716
   },
   "04-game/karts/babatomor.glb": {
    "prefix": "",
-   "bytes": 657632
+   "bytes": 553996
   },
   "04-game/karts/boletini.glb": {
    "prefix": "",
-   "bytes": 704908
+   "bytes": 357336
   },
   "04-game/karts/drangue.glb": {
    "prefix": "",
-   "bytes": 599616
+   "bytes": 366156
   },
   "04-game/karts/genti.glb": {
    "prefix": "",
-   "bytes": 786956
+   "bytes": 786952
   },
   "04-game/karts/kostandini.glb": {
    "prefix": "",
-   "bytes": 618948
+   "bytes": 266212
   },
   "04-game/karts/kulshedra.glb": {
    "prefix": "",
-   "bytes": 721812
+   "bytes": 352320
   },
   "04-game/karts/mamica.glb": {
    "prefix": "",
-   "bytes": 689892
+   "bytes": 293396
   },
   "04-game/karts/nora.glb": {
    "prefix": "",
-   "bytes": 1090800
+   "bytes": 1089440
   },
   "04-game/karts/qemali.glb": {
    "prefix": "",
-   "bytes": 779728
+   "bytes": 798496
   },
   "04-game/karts/shote.glb": {
    "prefix": "",
-   "bytes": 727320
+   "bytes": 665964
   },
   "04-game/karts/shtriga.glb": {
    "prefix": "",
-   "bytes": 363140
+   "bytes": 635000
   },
   "04-game/karts/skenderbeu.glb": {
    "prefix": "",
-   "bytes": 579832
+   "bytes": 329288
   },
   "04-game/karts/tereza.glb": {
    "prefix": "",
-   "bytes": 626668
+   "bytes": 471160
   },
   "04-game/karts/teuta.glb": {
    "prefix": "",
-   "bytes": 637348
+   "bytes": 285224
   },
   "04-game/karts/zana.glb": {
    "prefix": "",
-   "bytes": 805296
+   "bytes": 808424
   },
   "04-game/karts/jovanbregu.glb": {
    "prefix": "",
-   "bytes": 916568
+   "bytes": 415288
   },
   "04-game/karts/ollga.glb": {
    "prefix": "",
-   "bytes": 746916
+   "bytes": 443028
   },
   "04-game/karts/bukura.glb": {
    "prefix": "",
-   "bytes": 756832
+   "bytes": 424656
   },
   "04-game/karts/hija.glb": {
    "prefix": "",
    "bytes": 136396
-  },
-  "04-game/images/asset.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 49854
-  },
-  "04-game/other/asset.bin": {
-   "prefix": "",
-   "bytes": 52248
-  },
-  "04-game/images/src.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 19954
-  },
-  "04-game/other/w.bin": {
-   "prefix": "",
-   "bytes": 38314
-  },
-  "04-game/images/src-2.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 18528
-  },
-  "04-game/other/w-2.bin": {
-   "prefix": "",
-   "bytes": 43445
-  },
-  "04-game/images/src-3.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 23364
-  },
-  "04-game/other/w-3.bin": {
-   "prefix": "",
-   "bytes": 38536
-  },
-  "04-game/images/src-4.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 35676
-  },
-  "04-game/other/w-4.bin": {
-   "prefix": "",
-   "bytes": 45072
-  },
-  "04-game/images/src-6.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 19610
-  },
-  "04-game/other/w-6.bin": {
-   "prefix": "",
-   "bytes": 37001
-  },
-  "04-game/images/src-7.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 19656
-  },
-  "04-game/other/w-7.bin": {
-   "prefix": "",
-   "bytes": 33931
-  },
-  "04-game/images/src-8.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 19948
-  },
-  "04-game/other/w-8.bin": {
-   "prefix": "",
-   "bytes": 38008
-  },
-  "04-game/images/src-9.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 17488
-  },
-  "04-game/other/w-9.bin": {
-   "prefix": "",
-   "bytes": 43281
-  },
-  "04-game/images/src-10.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 17664
-  },
-  "04-game/other/w-10.bin": {
-   "prefix": "",
-   "bytes": 71328
-  },
-  "04-game/images/src-11.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 17290
-  },
-  "04-game/other/w-11.bin": {
-   "prefix": "",
-   "bytes": 47164
-  },
-  "04-game/images/src-12.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 24902
-  },
-  "04-game/other/w-12.bin": {
-   "prefix": "",
-   "bytes": 37784
-  },
-  "04-game/images/src-14.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 18438
-  },
-  "04-game/other/w-14.bin": {
-   "prefix": "",
-   "bytes": 47182
-  },
-  "04-game/images/src-15.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 9858
-  },
-  "04-game/other/w-15.bin": {
-   "prefix": "",
-   "bytes": 43210
-  },
-  "04-game/images/src-16.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 31178
-  },
-  "04-game/other/w-16.bin": {
-   "prefix": "",
-   "bytes": 38314
-  },
-  "04-game/images/src-17.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 28070
-  },
-  "04-game/other/w-17.bin": {
-   "prefix": "",
-   "bytes": 52248
-  },
-  "04-game/images/src-18.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 30300
-  },
-  "04-game/other/w-18.bin": {
-   "prefix": "",
-   "bytes": 43445
-  },
-  "04-game/images/src-19.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 26812
-  },
-  "04-game/other/w-19.bin": {
-   "prefix": "",
-   "bytes": 37001
-  },
-  "04-game/other/asset-2.bin": {
-   "prefix": "",
-   "bytes": 23780
-  },
-  "04-game/other/asset-3.bin": {
-   "prefix": "",
-   "bytes": 38110
-  },
-  "04-game/other/asset-4.bin": {
-   "prefix": "",
-   "bytes": 56680
-  },
-  "04-game/other/asset-5.bin": {
-   "prefix": "",
-   "bytes": 17420
-  },
-  "04-game/other/asset-6.bin": {
-   "prefix": "",
-   "bytes": 61880
-  },
-  "04-game/other/asset-7.bin": {
-   "prefix": "",
-   "bytes": 23680
-  },
-  "04-game/other/asset-8.bin": {
-   "prefix": "",
-   "bytes": 28970
-  },
-  "04-game/other/asset-9.bin": {
-   "prefix": "",
-   "bytes": 42130
-  },
-  "04-game/other/asset-10.bin": {
-   "prefix": "",
-   "bytes": 55380
-  },
-  "04-game/other/asset-11.bin": {
-   "prefix": "",
-   "bytes": 17970
-  },
-  "04-game/other/asset-12.bin": {
-   "prefix": "",
-   "bytes": 70040
-  },
-  "04-game/other/asset-13.bin": {
-   "prefix": "",
-   "bytes": 110120
-  },
-  "04-game/other/asset-14.bin": {
-   "prefix": "",
-   "bytes": 48390
-  },
-  "04-game/other/asset-15.bin": {
-   "prefix": "",
-   "bytes": 32690
-  },
-  "04-game/other/asset-16.bin": {
-   "prefix": "",
-   "bytes": 60820
-  },
-  "04-game/other/asset-17.bin": {
-   "prefix": "",
-   "bytes": 12140
   },
   "04-game/other/asset-18.bin": {
    "prefix": "",
@@ -507,14 +299,6 @@
   "04-game/other/icon-2.bin": {
    "prefix": "",
    "bytes": 44096
-  },
-  "04-game/images/bukura-viso.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 21538
-  },
-  "04-game/images/teuta-viso.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 16680
   }
  }
 }

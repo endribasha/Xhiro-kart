@@ -1,0 +1,16 @@
+{
+  "_nota": "File = nome del GLB Meshy nella cartella Drive 'piloti' (senza .glb). fwd = dove guarda il kart nel file. cx, eye, hw = centro x, altezza occhi e mezza larghezza della testa in unità dell'altezza del modello (misurate con measure.py). hs = quanto si ingrandisce la testa nella texture (default 3). Tereza: prima ridotta a ~26k triangoli con tools/kart/simplify.mjs (teresa.glb -> teresa_s.glb).",
+  "alipasha":   {"file": "ali",              "fwd": "+z", "cx": 0,     "eye": 0.69,  "hw": 0.10},
+  "babatomor":  {"file": "baab tomorri",     "fwd": "+z", "cx": 0,     "eye": 0.854, "hw": 0.147, "nowheels": 1},
+  "boletini":   {"file": "Isa boletini",     "fwd": "+z", "cx": 0,     "eye": 0.823, "hw": 0.106},
+  "bukura":     {"file": "e bukura e dheut", "fwd": "+z", "cx": 0,     "eye": 0.78,  "hw": 0.149},
+  "drangue":    {"file": "drangue",          "fwd": "+z", "cx": 0,     "eye": 0.788, "hw": 0.121},
+  "jovanbregu": {"file": "jovan",            "fwd": "+z", "cx": -0.026,"eye": 0.816, "hw": 0.137},
+  "kostandini": {"file": "kostantini",       "fwd": "-x", "cx": 0,     "eye": 0.751, "hw": 0.147},
+  "kulshedra":  {"file": "kucedra",          "fwd": "-x", "cx": 0,     "eye": 0.83,  "hw": 0.28, "hs": 2.4},
+  "mamica":     {"file": "mamica",           "fwd": "-x", "cx": 0,     "eye": 0.804, "hw": 0.145},
+  "ollga":      {"file": "ollga",            "fwd": "+z", "cx": -0.03, "eye": 0.80,  "hw": 0.145},
+  "skenderbeu": {"file": "skenderbeu",       "fwd": "+z", "cx": 0,     "eye": 0.68,  "hw": 0.12},
+  "tereza":     {"file": "teresa_s",         "fwd": "-x", "cx": 0,     "eye": 0.776, "hw": 0.17},
+  "teuta":      {"file": "teuta",            "fwd": "-x", "cx": 0,     "eye": 0.623, "hw": 0.137}
+}

@@ -43,7 +43,8 @@ async def main(a):
         pg = await b.new_page(viewport={'width': 900, 'height': 600}); errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
         pg.on('console', lambda m: 'kart 3D' in m.text and errs.append(m.text[:200]))
-        await pg.goto('file://' + os.path.join(ROOT, 'dist', 'index.html') + '?unlock')
+        if a.init: await pg.add_init_script(a.init)
+        await pg.goto('file://' + (a.html or os.path.join(ROOT, 'dist', 'index.html')) + '?unlock')
         await pg.wait_for_function('window.__xkDebug && window.__xkCore', timeout=400000)
         if a.track:
             await pg.evaluate(f"window.__xkCore.start('gara', 0, 'normale', '{a.track}')")
@@ -61,4 +62,5 @@ async def main(a):
 ap = argparse.ArgumentParser(); ap.add_argument('--ids'); ap.add_argument('--night', action='store_true'); ap.add_argument('--spin', type=float, default=0.0)
 ap.add_argument('--track', default=None, help='fotografa con la luce di questa pista (avvia una gara)')
 ap.add_argument('--out', default=os.path.join(ROOT, 'tests', 'out', 'studio.png')); ap.add_argument('--close', action='store_true', help='inquadrature ravvicinate sulle ruote'); ap.add_argument('--ring', action='store_true', help='6 viste tutto intorno (per la luce)'); ap.add_argument('--gpu', action='store_true'); ap.add_argument('--chrome')
+ap.add_argument('--init', help='JS da eseguire prima del gioco (prove)'); ap.add_argument('--html', help='un altro HTML da provare (default dist/index.html)')
 asyncio.run(main(ap.parse_args()))
