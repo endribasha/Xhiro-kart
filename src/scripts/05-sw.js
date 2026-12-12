@@ -60,3 +60,36 @@
   function start() { btn(); if (QS.has('installa') && !STANDALONE) show(); }
   document.readyState === 'loading' ? addEventListener('DOMContentLoaded', start) : start();
 })();
+
+/* Statistiche anonime (12/12/2026): solo sul sito (https), mai nei test automatici né dal file aperto in locale.
+   Manda a /api/xk del sito: visita, gare iniziate/finite (dal gioco con window.__xkT), tempo attivo, eventi XK.ev.
+   Niente cookie e niente identificativi che restano: "sid" vive solo finché la pagina è aperta.
+   Il solo dato salvato nel browser è "xhiro-seen" (già visto il gioco: conta chi torna). */
+(function () {
+  var ON = (location.protocol === 'https:' || location.hostname === 'localhost') && !navigator.webdriver && !/[?&](bot|mptest|nostat)/.test(location.search);
+  var sid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-6), secs = 0, sent = 0;
+  function send(type, d) {
+    if (!ON) return;
+    d = d || {}; d.sid = sid; d.type = type;
+    try { var b = JSON.stringify(d); if (!(navigator.sendBeacon && navigator.sendBeacon('/api/xk', b))) fetch('/api/xk', { method: 'POST', body: b, keepalive: true }).catch(function () { }); } catch (e) { }
+  }
+  window.__xkT = send;
+  if (!ON) return;
+  var ua = navigator.userAgent, qs = new URLSearchParams(location.search);
+  var tv = /SmartTV|SMART-TV|Tizen|Web0S|webOS|NetCast|BRAVIA|HbbTV|\bAFT[A-Z]|Android ?TV|GoogleTV|CrKey|VIDAA|Hisense|NETTV|PhilipsTV|Large Screen|AppleTV/i.test(ua);
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var touch = matchMedia && matchMedia('(pointer:coarse)').matches, small = Math.min(screen.width, screen.height) < 600;
+  var dev = tv ? 'tv' : touch ? (small ? 'telefono' : 'tablet') : 'pc';
+  var os = ios ? 'iOS' : /Android/i.test(ua) ? 'Android' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'Mac' : /CrOS/i.test(ua) ? 'ChromeOS' : /Linux/i.test(ua) ? 'Linux' : 'altro';
+  var src = qs.get('utm_source') || (/Instagram/i.test(ua) ? 'instagram-app' : /FBAN|FBAV|FB_IAB/i.test(ua) ? 'facebook-app' : /musical_ly|Bytedance|TikTok/i.test(ua) ? 'tiktok-app' : '');
+  if (!src) { try { var r = document.referrer && new URL(document.referrer).hostname.replace(/^www\.|^l\.|^lm\.|^m\./, ''); src = r && r !== location.hostname ? r : 'diretto'; } catch (e) { src = 'diretto'; } }
+  var seen = false; try { seen = !!localStorage.getItem('xhiro-seen'); localStorage.setItem('xhiro-seen', '1'); } catch (e) { }
+  var standalone = (matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || navigator.standalone === true;
+  var lang = ''; try { lang = localStorage.getItem('xhiro-lang') || ''; } catch (e) { }
+  send('visit', { app: window.__XKPADPAGE ? 'pad' : 'game', dev: dev, os: os, src: src, camp: qs.get('utm_campaign') || '', ret: seen, inst: standalone, hr: new Date().getHours(), lang: (lang.replace(/"/g, '') || navigator.language || '').slice(0, 5) });
+  // tempo attivo: conta solo con la pagina visibile; aggiorna ogni 2 minuti e quando la pagina si nasconde
+  setInterval(function () { if (document.visibilityState === 'visible') { secs += 5; if (secs - sent >= 120) ping(); } }, 5000);
+  function ping() { if (secs > sent) { sent = secs; send('ping', { secs: secs }); } }
+  addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') ping(); });
+  addEventListener('pagehide', ping);
+})();

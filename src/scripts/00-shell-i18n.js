@@ -19,11 +19,12 @@ var XK = (function () {
   var PAY_MODE = qs.has("demo") ? "demo" : "off";
   var PAID = ["skenderbeu", "teuta", "qemali"];
 
-  /* ---------- Eventi anonimi: solo contatori nel browser, nessun invio in rete. */
+  /* ---------- Eventi anonimi: contatori nel browser e, sul sito, statistiche anonime (05-sw.js, /api/xk). */
   function ev(name) {
     var e = LS("ev") || {};
     e[name] = (e[name] || 0) + 1;
     LS("ev", e);
+    if (window.__xkT) window.__xkT("ev", { name: name });
   }
 
   var api = {

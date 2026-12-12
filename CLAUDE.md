@@ -176,6 +176,13 @@ Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split
 - **Scelta del pilota**: 2 viste (Figura intera, Primo piano); tolta "Prova ruote".
 - **Notte**: in `setEnv` un fattore k dalla luminanza della nebbia abbassa emisfera (×1−0,5k) e luna (×1−0,6k) e alza un po' il bloom (`xkBloom`); `xkFill` 0,4. FOV in boost più stretto (+3,5).
 
+## Statistiche anonime (12/12/2026)
+
+- Nel gioco e nel Pad (in fondo a `05-sw.js`): `window.__xkT(tipo, dati)` manda a `/api/xk` del sito con `sendBeacon`. Tipi: `visit` (dispositivo, sistema, fonte: utm_source o app Instagram/Facebook/TikTok o referrer, utm_campaign, chi torna, app installata, ora locale, lingua), `race` e `finish` (dal gioco: modalità, pista, pilota, posizione, tempo), `ping` (secondi con la pagina visibile, ogni 2 min e quando si nasconde), `ev` (tutti gli `XK.ev`, es. `pack_view_*`).
+- Spento in locale (`file://`), con `navigator.webdriver` (test) e con `?bot`, `?mptest`, `?nostat`. Acceso su https e su localhost.
+- Lato server: `sito-endribasha/worker/xkstats.js`, Durable Object `XkStats` con SQLite (sessioni + eventi, 400 giorni). Cruscotto: `https://endribasha.com/api/xk-stats?chiave=<ADMIN_TOKEN>` (`&giorni=7|30|90|365`, `&formato=csv`). Prova locale: `npx wrangler@4 dev` con una copia del worker (vedi la cronologia della sessione) e `vars.ADMIN_TOKEN`.
+- Informativa aggiornata in `sito-endribasha/src/pages/privacy.astro`.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

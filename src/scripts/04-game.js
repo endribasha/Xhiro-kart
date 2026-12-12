@@ -28771,6 +28771,7 @@ void main(){
       let rB = Math.sin(qA.camYaw), vA = Math.cos(qA.camYaw), kA = new V(qA.pos.x - rB * 5.5, qA.pos.y + qA.model.top + 0.55, qA.pos.z - vA * 5.5), TB = new V(qA.pos.x + rB * 7, qA.pos.y + 0.9, qA.pos.z + vA * 7), ZA = sC || fQ.has("skip") ? 0.4 : 3, AB = f.intro(qA);
       window.__mp && window.__mp.onStart(H), D.fly([...AB.pos, kA], [...AB.look, TB.clone(), TB], window.__mp && window.__mp.split() ? 0.4 : ZA, () => {
         Z = "race", D.mode = "chase", D.snapBehind(qA), i.song = xkSongFor(I.id), i.step = 0, i.startMusic(), i.tempo = 1;
+        window.__xkT && window.__xkT("race", { mode: (H.players && H.players.length > 1 ? "tv-" : "") + H.mode, track: I.id, pilot: qA.def.id, n: H.players ? H.players.length : 1 });
       }), L.racing(true, e), n.enable(true), n.clear(), L.msg(iA === "tempo" ? `PROVA A TEMPO<small>${I.name} \xB7 3 giri contro il cronometro</small>` : iA === "coppa" ? `GARA ${J.race + 1}/4<small>${I.name} \xB7 ${H.diff.name} \xB7 ${r(J).name}</small>` : iA === "boss" ? `${N[j].Name.toUpperCase()}<small>${N[j].where} \xB7 uno contro uno \xB7 ${hg.laps} giri</small>` : `${I.name.toUpperCase()}<small>${H.diff.name} \xB7 ${hg.laps} giri</small>`, 2.4), iA === "boss" && setTimeout(() => {
         (Z === "intro" || Z === "race") && JA(0.9);
       }, 700);
@@ -29129,6 +29130,7 @@ void main(){
     function eB(iA) {
       let XA = H.player;
       Z = "finish", W = 0, K = 4.5, o.party(1), i.crowd(1), i.fx.finish(iA === 1 || H.mode === "tempo");
+      window.__xkT && window.__xkT("finish", { mode: (H.players && H.players.length > 1 ? "tv-" : "") + H.mode, track: I.id, pilot: XA.def.id, pos: iA, t: XA.finishTime });
       let mA = H.mode;
       L.msg(mA === "tempo" ? `${WQ(XA.finishTime)}<small>arrivo!</small>` : mA === "boss" ? iA === 1 ? `${N[H.bossId].winMsg}<small>${I.win}</small>` : `SECONDO<small>${N[H.bossId].loseMsg}</small>` : iA === 1 ? `PRIMO!<small>${I.win}</small>` : `${iA}\xB0<small>arrivo!</small>`, 2.6);
       let qA = false;
