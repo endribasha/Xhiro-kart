@@ -37,7 +37,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,92 MiB: margine ~84 KiB (ogni viso illustrato costa ~28 KiB; per i kart "motion" si compensa togliendo il loro vecchio disegno `extraFaceData`, che pesa di più). Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Oggi `dist/index.html` è a 24,94 MiB: margine ~57 KiB (ogni viso illustrato costa ~28 KiB; per i kart "motion" si compensa togliendo il loro vecchio disegno `extraFaceData`, che pesa di più). Ogni aggiunta va compensata. Leve: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora, Zana, Qemali, Jovan), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
 - **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e `dist/pad/index.html` in `.../xhirokart/pad/index.html`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
@@ -92,6 +92,8 @@ L'utente manda per ogni pilota illustrazioni nello stesso stile (vista frontale 
 - Allineamento: occhi (`eyes` in pixel, `model` in unità del modello). Se la bocca del modello non è dove la mette l'illustrazione, si aggiungono `mouth`/`mmouth` e `fit` (0 = solo occhi, 1 = bocca esatta: affine su 3 punti).
 
 Fatti: **E Bukura e Dheut** (illustrazione, 2 punti), **Teuta** (fotogramma del video, 3 punti, fit 1).
+
+**Prova Blender su Teuta (12/12/2026, da confermare con l'utente):** il viso di Teuta non è più proiettato da `XK_ART_FACE` ma dipinto nella texture del suo .glb. In Blender (bpy headless) le isole UV della testa sono state ingrandite ×1,7 e ripacchettate (testa 348 px invece di 218), la vecchia texture ricotta nella nuova disposizione e il viso illustrato composto con la stessa proiezione di `xkArtFace` (posizioni dei vertici prese dal gioco, dopo `tourHeadFit`). Geometria e ordine dei vertici invariati (si sostituiscono solo TEXCOORD_0 e l'immagine, **senza** `reorder`). Texture 1024 WebP q62. Risultato: quasi uguale a prima, +27 KiB. Il vero guadagno arriverebbe dai GLB originali di Meshy (texture molto più dettagliate). Se l'utente non la vuole: `git revert` di questo commit. `teuta-viso.webp` resta in assets come sorgente.
 
 Come aggiungere un pilota:
 1. `python3 tools/visi/viso.py <fronte.png> <id> --crop X0 Y0 LATO --oval CX CY RX RY` (pixel dell'immagine; ovale fronte–mento e guancia–guancia, senza sfondo ai lati del collo). Anteprima in `tests/out/<id>-viso.png`.

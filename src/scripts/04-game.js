@@ -25412,10 +25412,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   // Allineamento con due punti: gli occhi nell'illustrazione (pixel) e gli occhi nel modello (unità del modello, vista frontale).
   const XK_ART_FACE={
     bukura:{src:"data:image/webp;base64,__ASSET__04-game/images/bukura-viso.webp__",crop:[352,60,320],
-      eyes:[[462,192.5],[544.5,187.5]],model:[[-.0762,1.2273],[.0723,1.2273]]},
-    // da un fotogramma del video 3D dell'utente; bocca del modello più vicina agli occhi: si allinea anche la bocca (fit = quanto)
-    teuta:{src:"data:image/webp;base64,__ASSET__04-game/images/teuta-viso.webp__",crop:[505,135,240],
-      eyes:[[592.5,242.5],[657.5,242.5]],model:[[-.0756,.9697],[.0808,.9697]],mouth:[626.25,286.25],mmouth:[.0052,.8863],fit:1}
+      eyes:[[462,192.5],[544.5,187.5]],model:[[-.0762,1.2273],[.0723,1.2273]]}
   },xkArtTex={};
   function xkArtFace(g,obj,meshes){
     const art=XK_ART_FACE[g];if(!art)return;
