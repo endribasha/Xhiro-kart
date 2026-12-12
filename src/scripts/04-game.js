@@ -24595,7 +24595,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       if (C.shadow.mapSize.x !== x && (C.shadow.mapSize.set(x, x), C.shadow.map && (C.shadow.map.dispose(), C.shadow.map = null)), c === "alta") {
         if (!P.composer) {
           let v = new AQ(innerWidth * F, innerHeight * F, { type: cQ, samples: 4 });
-          P.composer = new qM(B, v), P.composer.addPass(new _M(Q, E)), P.bloom = new Pw(new aA(innerWidth, innerHeight), 0.34, 0.32, 1.3), P.composer.addPass(P.bloom), P.composer.addPass(new $M());
+          P.composer = new qM(B, v), P.composer.addPass(new _M(Q, E)), P.bloom = new Pw(new aA(innerWidth, innerHeight), 0.34, 0.32, 1.3), P.composer.addPass(P.bloom), P.composer.addPass(new $M()), xkBloom();
         }
         P.composer.setPixelRatio(F), P.composer.setSize(innerWidth, innerHeight);
       }
@@ -24620,6 +24620,18 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     let e = { exposure: 0.92 };
     function n(c) {
       c.sunDir && f.copy(c.sunDir).normalize(), c.sunColor && C.color.set(c.sunColor), c.sunInt !== void 0 && (C.intensity = c.sunInt), c.hemiSky && I.color.set(c.hemiSky), c.hemiGround && I.groundColor.set(c.hemiGround), c.hemiInt !== void 0 && (I.intensity = c.hemiInt), c.fogColor && Q.fog.color.set(c.fogColor), c.fogNear !== void 0 && (Q.fog.near = c.fogNear), c.fogFar !== void 0 && (Q.fog.far = c.fogFar), c.exposure !== void 0 && (e.exposure = c.exposure);
+      // Notte (13/12/2026): con il cielo buio la luce d'ambiente delle piste rendeva i palazzi chiari come di giorno
+      // e le finestre accese non si distinguevano. Si abbassa la luce diffusa e si alza il bagliore (bloom) di finestre,
+      // lampioni e fari: la città resta leggibile ma è davvero di notte. k = quanto è buio, dal colore della nebbia.
+      c.hemiInt !== void 0 && (xkBase.hemi = c.hemiInt), c.sunInt !== void 0 && (xkBase.sun = c.sunInt);
+      let fc = Q.fog.color, lum = 0.2126 * fc.r + 0.7152 * fc.g + 0.0722 * fc.b, k = 1 - Math.min(1, Math.max(0, (lum - 0.03) / 0.12));
+      xkBase.k = k, I.intensity = xkBase.hemi * (1 - 0.5 * k), C.intensity = xkBase.sun * (1 - 0.6 * k), xkBloom();
+    }
+    const xkBase = { hemi: I.intensity, sun: C.intensity, k: 0 };
+    function xkBloom() {
+      if (!P.bloom) return;
+      let k = xkBase.k;
+      P.bloom.strength = 0.34 + 0.16 * k, P.bloom.threshold = 1.3 - 0.2 * k, P.bloom.radius = 0.32 + 0.1 * k;
     }
     // dove finisce il disegno della scena: con la qualità alta nel buffer del composer (colori lineari), altrimenti sullo schermo; serve per preparare gli shader giusti
     const sceneTarget = () => P.level === "alta" && P.composer && !(window.__xkViews && window.__xkViews.length) ? P.composer.readBuffer : null;
@@ -27636,7 +27648,7 @@ void main(){
       if (B.t += D, B.mode === "chase" && I) {
         let w = VA(I.prev.x, I.pos.x, C), P = VA(I.prev.y, I.pos.y, C), H = VA(I.prev.z, I.pos.z, C), o = I.camYaw, M = Math.sin(o), Y = Math.cos(o), h = WA(I.v / 26, 0, 1.4), i = I.model.top || 2.8, e = io[B.view], n = e.back + h * 0.55, c = i + e.up + h * 0.15;
         Q.set(w - M * n, P + c, H - Y * n), A.query(Q.x, Q.z, I.hint, gP), Math.abs(gP.d) < gP.w + gP.sh + 2 && (Q.y = Math.max(Q.y, gP.y + 1.5)), B.pos.x += (Q.x - B.pos.x) * _B(26, D), B.pos.z += (Q.z - B.pos.z) * _B(26, D), B.pos.y += (Q.y - B.pos.y) * _B(I.ground ? 8 : 3.5, D), E.set(w + M * e.ahead, P + 0.9 + (i - 2.8) * 0.4, H + Y * e.ahead), B.look.x += (E.x - B.look.x) * _B(30, D), B.look.z += (E.z - B.look.z) * _B(30, D), B.look.y += (E.y - B.look.y) * _B(10, D);
-        let F = B.fovBase + e.fov + (I.boost > 0 || I.star > 0 ? 9 : 0) + h * 4 + B.kick * 8;
+        let F = B.fovBase + e.fov + (I.boost > 0 || I.star > 0 ? 3.5 : 0) + h * 1.5 + B.kick * 3; // 13/12/2026: prima fino a +22° (la vista "si apriva" in accelerazione)
         B.fov += (F - B.fov) * _B(4, D);
       } else if (B.mode === "orbit") {
         let w = B.orbit;
@@ -28728,7 +28740,7 @@ void main(){
         xkNight = 1 - Math.min(1, Math.max(0, (lum - 0.03) / 0.12));
         // sempre visibile (a 0 di giorno): accenderla o spegnerla cambia il numero di luci e fa ricompilare TUTTI gli shader
         // (a Prizren, quando all'ultimo giro scende la notte, era un blocco di secondi sulla TV)
-        xkFill.intensity = 0.6 * xkNight;
+        xkFill.intensity = 0.4 * xkNight;
         if (xkNight > 0.01) {const cam = A.cam;cam.getWorldDirection(xkF);xkFill.position.copy(cam.position);xkFill.target.position.copy(cam.position).addScaledVector(xkF, 20);xkFill.target.updateMatrixWorld();}
         xkBeamMat.opacity = 0.75 * xkNight;xkGlowMat.opacity = 0.95 * xkNight;
       }
