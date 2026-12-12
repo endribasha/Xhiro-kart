@@ -26298,8 +26298,13 @@ void main(){
     B.hov.add(Q.obj);
     let E = B.X.sword, D = Q.obj.position.y;
     const xkLodP = new V();
-    B.top=Q.size.h+(B.HOV||0); B.glb = Q, B.lod = (cp) => {
-      if (Q.axles && Q.axles.lod && cp) Q.obj.getWorldPosition(xkLodP), Q.axles.lod(xkLodP.distanceTo(cp));
+    B.top=Q.size.h+(B.HOV||0); B.glb = Q, B.lod = (cp, vs) => {
+      // distanza dalla telecamera più vicina: con lo schermo diviso conta anche quella degli altri giocatori
+      if (!Q.axles || !Q.axles.lod || !cp) return;
+      Q.obj.getWorldPosition(xkLodP);
+      let d = xkLodP.distanceTo(cp);
+      if (vs) for (const v of vs) d = Math.min(d, xkLodP.distanceTo(v.cam.position));
+      Q.axles.lod(d);
     };
     let I = B.anim, C = null;
     return B.anim = (f, w) => {
@@ -29171,7 +29176,7 @@ void main(){
         kA.m.root.visible = qA.lap >= 1 && ZA < TB.length * 0.05 && !qA.finished, kA.m.root.position.set(Jg[0] + (jQ[0] - Jg[0]) * Ng, Jg[1] + (jQ[1] - Jg[1]) * Ng, Jg[2] + (jQ[2] - Jg[2]) * Ng), kA.m.root.rotation.set(0, Jg[3], 0), kA.m.anim(YB, { speed: 20, steer: 0, wheelRot: YB * 50 });
       } else sA && (sA.m.root.visible = false);
       Z === "race" && H.go && !a && qA.lap === 1 && qA.s > f.tip[0] && qA.s < f.tip[1] && yB.get("tipDrift", 0) < 3 && (a = true, yB.set("tipDrift", yB.get("tipDrift", 0) + 1), L.toast(e ? "Tornante! Tieni SALTA e sterza: derapata e turbo" : "Tornante! Tieni Spazio e sterza: derapata e turbo", 3)), Z === "race" && D.mode !== "fixed" && (D.mode = "chase"), Z === "finish" && (W += XA, D.orbit.c.lerp(yA.copy(qA.pos).add(WB.set(0, 1.2, 0)), _B(4, XA))), D.update(XA, qA, rB), window.__mp && window.__mp.cams(XA, rB, Z);
-      for (let kA of H.karts) kA.model.lod(A.cam.position);
+      for (let kA of H.karts) kA.model.lod(A.cam.position, window.__xkViews);
       K > 0 && Z !== "podium" && (K -= XA, K <= 0 && o.party(0), Math.random() < XA * 3 && Q.confetti(qA.pos.x + eA(-6, 6), qA.pos.y + 4, qA.pos.z + eA(-6, 6), 25)), OA.racing = Z === "race" || Z === "finish", OA.state = Z, OA.time = YB, f.tick(XA, YB, OA), w > 0 && --w === 0 && f.group.traverse((kA) => {
         kA.isInstancedMesh && kA.frustumCulled && (kA.boundingSphere = null, kA.boundingBox = null, kA.computeBoundingSphere());
       }), Q.update(XA, A.cam, A.R), P.scale(A.cam, A.R), A.followShadow(Z === "race" || Z === "finish" || Z === "intro" ? qA.pos : D.look), i.tick(XA), Z === "race" && !gA ? i.engine(true, qA.v, qA.boost > 0 || qA.star > 0, qA.drift !== 0 && qA.ground, !qA.ground) : Z !== "finish" ? i.engine(false, 0) : i.engine(true, qA.v * 0.7, false, false, false), (Z === "race" || Z === "finish" || Z === "intro") && L.update(H, qA, H.mode), L.tick(XA), zA > 0 ? (zA -= XA * 3, A.R.toneMappingExposure = A.env.exposure + Math.max(0, zA) * 1.2) : A.R.toneMappingExposure = A.env.exposure;

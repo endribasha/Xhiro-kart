@@ -29,6 +29,7 @@ async ([ids, views, night, spin, W, H]) => {
     const shots = [];
     for (const [a, el, r] of views) {
       cam.position.set(Math.sin(a) * r, 300 + 1.4 + el * r, Math.cos(a) * r); cam.lookAt(0, 300 + (views[0][2] < 6 ? 0.6 : 1.1), 0);
+      k.lod && k.lod(cam.position);  // gomme come in gara a questa distanza
       R.render(sc, cam); shots.push(R.domElement.toDataURL('image/png'));
     }
     out.push([id, shots]);

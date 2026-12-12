@@ -6,7 +6,7 @@ Proprietario: Endri Basha. Il gioco pubblicato vive su https://endribasha.com/gi
 
 ## Come è fatto il repository
 
-Il gioco è **un solo file HTML** di circa 18 MiB (motore three.js, codice e modelli tutti dentro). Per poterlo modificare è diviso in pezzi:
+Il gioco è **un solo file HTML** di circa 17 MiB (motore three.js, codice e modelli tutti dentro). Per poterlo modificare è diviso in pezzi:
 
 ```
 src/shell.html            la pagina (HTML + CSS, font incorporati), con i segnaposto <!--SCRIPT:n-->
@@ -18,10 +18,13 @@ src/scripts/04-game.js         il gioco (~29.000 righe: three.js + motore + pist
 src/scripts/05-sw.js
 src/manifest.json         elenco script e asset
 assets/                   file binari estratti dalle stringhe base64 (kart .glb, ritratti .webp, ...)
-tools/build.py            ricompone dist/index.html e dist/pad/index.html (controlla il limite di 25 MiB)
+tools/build.py            ricompone dist/index.html e dist/pad/ (app Xhiro Pad) e controlla il limite di 25 MiB
 tools/split.py            fa il contrario: da un HTML intero ricrea src/ e assets/
 tools/kart/               strumenti per i modelli dei kart (vedi sotto)
-tests/play.py             prova automatica con screenshot
+tools/pad/                icona dell'app Xhiro Pad (icon.svg → assets/pad/*.png con icons.py)
+tests/play.py             prova automatica con screenshot (anche studio.py, faces.py)
+tests/tv.py               prova TV + 2 telefoni (serve un server PeerJS locale)
+tests/perf.py             fluidità: avvio, shader in gara, picchi, triangoli
 docs/                     brief e note di progetto
 ```
 
@@ -29,7 +32,7 @@ Nel codice ogni file binario compare come `__ASSET__percorso__` (relativo ad `as
 
 **Flusso di lavoro**
 1. Modifica `src/scripts/04-game.js` (o gli asset).
-2. `python3 tools/build.py` → `dist/index.html` (il gioco) e `dist/pad/index.html` (pagina leggera per i telefoni-joystick, ~200 KiB).
+2. `python3 tools/build.py` → `dist/index.html` (il gioco) e `dist/pad/` (app Xhiro Pad per i telefoni-joystick: pagina ~220 KiB, manifest, service worker, icone).
 3. Prova: apri `dist/index.html` nel browser (doppio clic) oppure `python3 tests/play.py --pilot genti --track tirana --close --gpu`.
 4. Guarda gli screenshot prima di dire che una modifica grafica è fatta.
 
@@ -37,9 +40,9 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Dal 12/12/2026 `dist/index.html` è a 17,70 MiB: margine ~7,3 MiB (i nuovi kart pesano 250–540 KB l'uno e sono stati tolti 54 file non più usati). Leve se servisse spazio: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora 1063 KB, Zana, Qemali, Genti, Shote), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Dal 12/12/2026 `dist/index.html` è a 16,72 MiB: margine ~8,3 MiB (i nuovi kart pesano 250–540 KB l'uno; tolti 54 file non più usati e i kart di Hija e Shtriga). Leve se servisse spazio: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora 1063 KB, Zana, Qemali, Genti, Shote), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
-- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e `dist/pad/index.html` in `.../xhirokart/pad/index.html`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
+- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e **tutta la cartella** `dist/pad/` in `.../xhirokart/pad/` (dal 12/12/2026 non solo `index.html`: anche `manifest.webmanifest`, `sw.js` e le icone dell'app Xhiro Pad), commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
 - Generazioni a pagamento su Higgsfield: stimare i crediti e chiedere conferma prima.
 - Non aggiungere personaggi o marchi protetti.
@@ -51,9 +54,9 @@ Il codice viene da un bundle esbuild con nomi corti (minificati) più aggiunte l
 - `ZB` = elenco piloti (`id, name, profile, st{speed,accel,turn,weight}, sup{name,it,desc}, col, mapCol`); le super stanno nella funzione con lo `switch` su `def.id`.
 - `x3` = mappa dei kart `.glb`; `YY` = ritratti; `hY[id]` = kart caricato (`root`, `meta`).
 - `U3(id)` costruisce il kart per la gara. Due famiglie di kart:
-  - **kart "motion"** (dal 12/12/2026 tutti e 20): attributo di vertice `_motion` (byte 0 = tipo, 3 = ruota; byte 3 / 64 = indice ruota 0–3) e `meta.motion.wheels[{x,z,r,cy,front}]`. ChatGPT ha aggiunto le **gomme rigide** (`stationarySurface` toglie i triangoli delle gomme scansionate, `xkRigidTyre` + `xkBuildAxles` mettono 4 gomme procedurali uguali, in InstancedMesh).
+  - **kart "motion"** (dal 12/12/2026 tutti e 18): attributo di vertice `_motion` (byte 0 = tipo, 3 = ruota; byte 3 / 64 = indice ruota 0–3) e `meta.motion.wheels[{x,z,r,cy,front}]`. ChatGPT ha aggiunto le **gomme rigide** (`stationarySurface` toglie i triangoli delle gomme scansionate, `xkRigidTyre` + `xkBuildAxles` mettono 4 gomme procedurali uguali, in InstancedMesh).
   - **kart "meshypair"** (`meta.meshypair`: oggi nessuno; erano Boletini e Bukura prima dei modelli nuovi): ruote come nodi separati nel .glb (`meta.wheels[].node`). Il codice c'è ancora.
-  - Kart senza ruote: se `meta.motion.wheels` non ha 4 ruote, `xkBuildAxles` non mette gomme. Oggi Baba Tomor (slitta) e Shtriga (calderone volante, `hover: true` in `ZB`).
+  - Kart senza ruote: se `meta.motion.wheels` non ha 4 ruote, `xkBuildAxles` non mette gomme. Oggi solo Baba Tomor (slitta). Il codice per i kart che volano (`hover: true` in `ZB`) resta, anche se Shtriga non c'è più.
 - `applyTourHead` / `tourHeadFit` e la correzione testa di Genti spostano vertici per indice e riconoscono la mesh dal **numero di vertici** (es. Genti 40938). Se cambi la geometria di un kart, queste correzioni smettono di funzionare: vanno rifatte o tolte. Per i piloti in `XK_RAW` (vedi sotto) sono spente.
 - `portraitMarks[id] = [cx, occhi, mezza larghezza testa, span]` in unità dell'altezza del modello: centro della testa per l'ombreggiatura del viso (`faceProfile`) e inquadratura dei ritratti del menu (`J3`). Da rimisurare quando cambia un modello.
 - Oggetti: `go` (nomi e suggerimenti), `CY` (tabelle di estrazione per posizione), icone 2D in `Rt`, modelli 3D in `Ut()` e `XKmelon/XKvan/XKshoe`.
@@ -63,7 +66,7 @@ Il codice viene da un bundle esbuild con nomi corti (minificati) più aggiunte l
 ## Lavori fatti il 10/12/2026 (ramo `ruote-luci`)
 
 1. **Ruote uguali per tutti i 20 kart** — fatto. Una sola gomma disegnata nel codice (`xkTyre`: gomma nera a tasselli, cerchio dorato a 5 razze con una razza rossa per vedere il verso, mozzo rosso), stessa misura nel mondo per tutti: `XK_TYRE = {r: .45, w: .40}`. `xkBuildAxles(root, ws, scala, strip, f)` toglie le gomme dei modelli (`stationarySurface`, misurando nello spazio del kart anche per le mesh quantizzate) e mette 4 gomme istanziate. I kart meshypair (Isa Boletini, E Bukura e Dheut) nascondono i loro nodi ruota e usano le stesse gomme.
-   - Gomme dei modelli più grandi del dato: `XK_STRIP` allarga la zona da svuotare (raggio, larghezza); dal 12/12 solo Hija e Genti.
+   - Gomme dei modelli più grandi del dato: `XK_STRIP` allarga la zona da svuotare (raggio, larghezza); dal 12/12 solo Genti.
    - Ruote del modello fuori posto: `XK_WFIX` (dal 12/12 vuoto: le ruote dei modelli nuovi sono misurate nel .glb).
 2. **Ruote che girano bene** — fatto. Rotazione = strada / raggio, con passo massimo di 0,40 rad per fotogramma (`XK_TYRE.maxStep`, sotto metà distanza tra le razze: niente effetto diligenza all'indietro) e una "scia" (disco semitrasparente sopra le razze) che compare tra 14 e 34 m/s (`blurFrom`, `blurTo`). Sterzo sulle anteriori (0,42 × sterzo).
 3. **Luce dei kart al buio** — fatto, **da confermare con l'utente** (non ha mandato lo screenshot: "al contrario" è stato interpretato come "di notte i kart devono avere i fari davanti ed essere leggibili"). Nelle piste buie (luminanza della nebbia sotto ~0,15) ogni kart accende due fari e una pozza di luce sulla strada davanti (`xkLamps`), più una luce di riempimento dalla telecamera (`xkFill`, 0,6 × notte). Di giorno non cambia nulla. Se l'utente intendeva altro: chiedere lo screenshot e rivedere `xkLamps`/`xkFill`.
@@ -76,22 +79,53 @@ L'utente ha dato una cartella Drive ("piloti") con lo zip di una vecchia version
 
 Da dove viene ogni kart oggi (`assets/04-game/karts/`):
 - **13 dai GLB Meshy 4K** (texture rifatta con la testa più grande, vedi `tools/kart/meshy2kart/README.md`): alipasha, babatomor, boletini, bukura, drangue, jovanbregu, kostandini, kulshedra, mamica, ollga, skenderbeu, tereza, teuta.
-- **5 dalla vecchia versione** (GLB estratti dal suo `index.html`, uguali byte per byte): nora, qemali, shote, shtriga, zana.
-- **Genti e Hija**: invariati.
+- **4 dalla vecchia versione** (GLB estratti dal suo `index.html`, uguali byte per byte): nora, qemali, shote, zana (c'era anche shtriga, poi tolta).
+- **Genti**: invariato. (Hija e Shtriga sono stati tolti dai piloti più tardi lo stesso giorno, vedi sotto.)
 
 Confronto fatto in gioco (`tests/faces.py --html`): i visi attuali di allora (disegni proiettati, teste deformate) erano peggio dei vecchi; i GLB 4K sono i più puliti. Testa nella texture ×3 (`hs`) invece di ×2: occhi e bocca un po' più nitidi, stesso peso.
 
 Nel codice:
-- `XK_RAW` (insieme degli id sopra, tranne Genti e Hija): per loro niente `applyTourHead`, niente disegno del viso, niente costume, niente viso illustrato, niente scialle di Shote.
+- `XK_RAW` (insieme degli id sopra, tranne Genti): per loro niente `applyTourHead`, niente disegno del viso, niente costume, niente viso illustrato, niente scialle di Shote.
 - Svuotati (il codice resta, i dati no): `extraFaceData`, `extraFaceTex`, `xkCostume`, `costumeMaps`, `tourHeadFit`, `XK_ART_FACE`, `jovanPaintSrc`, `XK_WFIX`. Tolti 54 file non più usati (`images/src*.webp`, `other/w*.bin`, `other/asset-2..17.bin`, `asset.webp`, `asset.bin`, `bukura-viso.webp`, `teuta-viso.webp`). Le illustrazioni originali restano in `docs/arte/`.
 - `portraitMarks` rimisurati per tutti i kart nuovi (`meshy2kart/measure.py`; per i 5 vecchi: `tools/kart/unmeshopt.mjs` e poi `measure.py`).
-- Baba Tomor è una slitta e Shtriga un calderone che vola: niente ruote, come nella vecchia versione.
+- Baba Tomor è una slitta: niente ruote, come nella vecchia versione.
 
 Verifiche fatte: `faces.py` (20 visi, anche ritratti del menu), `studio.py --close` (ruote di Mamica, Ollga, Teuta, Kostandini, Shote, Nora), `play.py` (Shtriga, Baba Tomor, Teuta, Nora a Tirana): nessun errore JavaScript.
 
 Da sapere:
 - I ritratti di riserva `YY` (`images/<id>.webp`) disegnano ancora i modelli di prima (si vedono solo se un kart non si carica).
 - **Da confermare con l'utente** dopo che ha provato il gioco. Il commit precedente con la prova Blender su Teuta è superato (Teuta ora viene dal GLB 4K).
+
+## Fluidità, TV e app Xhiro Pad (12/12/2026, ramo `ruote-luci`)
+
+Richiesta dell'utente: togliere Hija e Shtriga; poi qualità grafica e soprattutto giocabilità: niente scatti, collegamento perfetto con la TV, un'app per il telefono-joystick senza ritardi.
+
+**Piloti: 18.** Tolti Hija e Shtriga (`ZB`, `x3`, `YY`, `portraitMarks`, `XK_RAW`, kart e ritratti in `assets/`). I boss che li usavano ripiegano su `XKB`. Salvataggi vecchi: con `rosterV < 2` si cancellano `xhiro-char` e `xhiro-cup3` (indici dei piloti cambiati).
+
+**Qualità automatica** (in `M3`):
+- `xkGpuLevel` sceglie il livello dalla GPU: TV (`XK_TV`, dallo user agent) e GPU deboli o software → `bassa` (niente ombre); telefoni, Mali/Adreno e Intel HD → `media`; il resto → `alta` (composer con bloom e MSAA). `?q=alta|media|bassa` lo forza (i test usano `--q alta`, altrimenti senza GPU partirebbero in bassa).
+- Risoluzione = tetto del livello × `P.scale` (`xkRes`, `A.setScale`). In gara `xkAdapt` cambia solo la scala (0,5–1) guardando gli fps: **niente cambi di livello in gara**, perché ombre e bloom ricompilano tutti gli shader (prima: secondi di blocco a metà gara). Il livello scende solo nel titolo o nella scelta del pilota, dopo due misure lente. Con lo schermo diviso `xkAdapt` è spento.
+
+**Niente shader compilati a metà gara**:
+- `xkWarm` (alla fine di `wA`, durante il volo d'inizio) compila tutta la scena con `compileAsync` (con `KHR_parallel_shader_compile` non ferma il disegno), sul bersaglio giusto (`A.sceneTarget()`: il buffer del composer in alta, lo schermo altrimenti).
+- `P.warm()` (sistema oggetti `m3`) aggiunge un gruppo nascosto con un esemplare di ogni oggetto lanciabile (bomba, aquila, occhio, macchia, bunker, pozione, neve, maledizione, goccia, bambola, melone, furgone, scarpa) e dei materiali degli scudi: `compile()` attraversa anche gli oggetti invisibili. Le varianti d'ombra si compilano solo disegnando: l'esemplare passa 0,5 s accanto al pilota in scala 1e-4.
+- `xkFill` (luce di riempimento) resta sempre accesa con intensità 0 di giorno: accenderla e spegnerla cambiava il numero di luci e ricompilava tutto (ultimo giro di Prizren).
+
+**Meno triangoli** (`tests/perf.py`, Tirana in alta: da 783 mila a 539 mila per fotogramma, ombre comprese):
+- `xkTyre` 1400 triangoli (era 2320); oltre 30 m `xkTyreLo` (~130, senza ombra) con `B.lod(cam, viste)`: con lo schermo diviso conta la telecamera più vicina.
+- Le gomme si disegnano solo se il kart è inquadrato (sfera di contenimento fatta a mano; prima `frustumCulled` era spento).
+- Cibo sulla pista: `other/f.bin` 518 triangoli e `f-2.bin` 479 (solo gli indici: `tools/kart/pickups.mjs`).
+
+**TV e telefono**: tutto in `docs/modalita-tv.md` (canale veloce senza ritrasmissioni, ping, ricollegamento, codice TV fisso, l'IA guida se il telefono si scollega). App **Xhiro Pad**: PWA costruita da `tools/build.py` in `dist/pad/` (manifest, service worker, icone in `assets/pad/` da `tools/pad/icons.py`). Scelta PWA e non app nativa: la TV è un browser e il collegamento resta WebRTC, un'app nativa non toglierebbe ritardo; se serve il Play Store si impacchetta la PWA (TWA).
+
+**Prove**:
+- `tests/tv.py --peerjs <peerjs> [--chrome /opt/pw-browsers/chromium]`: TV + 2 telefoni con un server PeerJS locale, 14 controlli (ultimo giro: tutti riusciti).
+- `tests/perf.py`: avvio, shader compilati in gara, picchi, triangoli e chiamate per fotogramma.
+- Nei contenitori senza GPU: Playwright vuole `--chrome /opt/pw-browsers/chromium`; per WebRTC `--disable-features=WebRtcHideLocalIpsWithMdns`; il server PeerJS va avviato con `--host 127.0.0.1` (niente IPv6).
+
+Immagini dei piloti nella seconda cartella Drive: sono schizzi (vista davanti, lato, dietro) degli stessi kart di oggi per Drangue, Bukura, Genti, Boletini, Jovan, Ollga e Skenderbeu; per Nora, Shote e Zana mostrano un design diverso (servirebbe un modello 3D nuovo, a pagamento). Non usate nel gioco: utili come ritratti del menu quando ci saranno per tutti i 18.
+
+Da fare: provare su TV e telefoni veri (anche 4G); caricare solo gli 8 kart della gara (avvio più veloce sulla TV); Prizren è la pista più pesante (~740 mila triangoli per fotogramma in alta).
 
 ## Visi dei piloti (11/12/2026)
 
@@ -108,7 +142,7 @@ Fatto:
 
 Resta (serve un modello o un disegno nuovo):
 - **Jovan Bregu**: il disegno del viso è girato di 3/4 mentre la testa 3D guarda avanti, e la texture del modello ha macchie scure sulla guancia. Si sistema solo con un nuovo disegno frontale allineato o un nuovo modello.
-- Da decidere con l'utente: Kostandini ha la pelle grigio-azzurra (fantasma, voluto?), Hija non ha viso (ombra, voluto?).
+- Da decidere con l'utente: Kostandini ha la pelle grigio-azzurra (fantasma, voluto?).
 - Isa Boletini ed E Bukura e Dheut (kart meshypair) non usano il disegno del viso: va bene così oggi, ma il loro stile è un po' più semplice.
 
 ### Visi dalle illustrazioni dell'utente (gratis, senza modelli nuovi)
@@ -127,7 +161,7 @@ Come aggiungere un pilota:
 3. Se il pilota aveva un vecchio disegno `extraFaceData[id]`, toglilo (con i suoi `src-*.webp` e `w-*.bin`): recupera più peso di quanto costa il viso nuovo (~17–22 KB).
 4. Controlla con `tests/faces.py --ids <id>` (anche `--track tirana`), il ritratto del menu e `tests/play.py --pilot <id> --close`.
 
-Ritratti del menu illustrati (`docs/arte/bukura/ritratto-menu-192.webp`): pronti ma **non** collegati. Si mettono solo quando ci sono tutti e 20 (un ritratto illustrato tra 19 fotografati stona); allora sostituiscono i ritratti di riserva `YY` (stesso peso) e `J3` va saltato.
+Ritratti del menu illustrati (`docs/arte/bukura/ritratto-menu-192.webp`): pronti ma **non** collegati. Si mettono solo quando ci sono tutti e 18 (un ritratto illustrato tra 17 fotografati stona); allora sostituiscono i ritratti di riserva `YY` (stesso peso) e `J3` va saltato.
 
 Prova: `python3 tests/faces.py --portraits` (testa da vicino: fronte, 3/4, profilo, + ritratto 2D di riserva); `--track tirana` per la luce di notte; `--html altro.html` per confrontare due versioni.
 
@@ -135,8 +169,8 @@ Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split
 
 ## Altri problemi noti
 
-- Caricamento lento su TV e telefono (il gioco decodifica tutti i 20 kart all'avvio): caricare solo gli 8 kart della gara.
+- Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
 - Il menu di scelta del pilota scorre in orizzontale: con 20 piloti alcuni restano fuori schermo.
 - Tasto C usato sia per la super sia per la telecamera.
-- Su 4G alcune connessioni TV–telefono possono richiedere un server TURN.
+- Su 4G alcune connessioni TV–telefono passano dal TURN gratuito di PeerJS (senza garanzie): da provare con un telefono vero in 4G.
 - iPhone: niente vibrazione sul joystick (limite del browser).
