@@ -171,7 +171,7 @@ Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split
 
 ## Musica, tasti e notte (12/12/2026)
 
-- **Musica per città** (in `04-game.js`, audio sintetizzato): `xkSongs` (1 Veriu: çifteli a tremolo e bordone; 2 Polifonia e Jugut: iso + seconda voce + voce guida con formanti; 3 Valle 9/8: zurna, tupan, basso), `xkMusic()` sequencer, `xkSongFor(id)`: Scutari/Theth/Kruja → Veriu; Argirocastro/Valona/Ksamil/Gumenica → Polifonia; Tirana/Durazzo/Prizren/Pogradec → Valle; le altre (Berat) la canzone originale 7/8. Ascolto offline: `tests/out/musica-*.mp3`.
+- **Musica per città** (in `04-game.js`, audio sintetizzato): `xkSongs` (1 Veriu: çifteli a tremolo e bordone; 2 Polifonia e Jugut: iso + seconda voce + voce guida con formanti; 3 Valle 9/8: zurna, tupan, basso; 4 Napolon: ballo cittadino in 2/4 con clarinetto, fisarmonica a contrattempo e basso um-pa, melodia originale), `xkMusic()` sequencer, `xkSongFor(id)`: Scutari/Theth → Veriu; Argirocastro/Valona/Ksamil/Gumenica → Polifonia; Prizren/Pogradec/Kruja → Valle; Tirana/Durazzo → Napolon; le altre (Berat) la canzone originale 7/8. Ascolto offline: `tests/out/musica-*.mp3`.
 - **Tasti PC**: C (o L) = super, V = cambia telecamera (prima C faceva tutte e due).
 - **Scelta del pilota**: 2 viste (Figura intera, Primo piano); tolta "Prova ruote".
 - **Notte**: in `setEnv` un fattore k dalla luminanza della nebbia abbassa emisfera (×1−0,5k) e luna (×1−0,6k) e alza un po' il bloom (`xkBloom`); `xkFill` 0,4. FOV in boost più stretto (+3,5).

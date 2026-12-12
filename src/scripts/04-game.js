@@ -28005,6 +28005,32 @@ void main(){
         j === 0 ? xkDrum(t, 2, 1) : j === 6 ? xkDrum(t, 1, 0.9) : (j === 2 || j === 4 || j === 7 || j === 8) && xkDrum(t, 0, 0.8);
         (j === 0 || j === 6) && P(r / 2 * (j ? 1.5 : 1), c * 2, "triangle", 0.13, 1, t, Q);
         (j === 2 || j === 4) && [0, 4, 7].forEach((k) => P(r * 2 ** (k / 12), c * 0.8, "square", 0.012, 1, t, Q));
+      } }, {
+      // 4 Napolon: ballo cittadino veloce in 2/4 (melodia originale): clarinetto, fisarmonica a contrattempo, basso "um-pa", def
+      name: "Napolon", dt: 0.105, len: 8, root: 110, chords: [0, 7, 0, 7, 0, 5, 7, 0], bars: [
+        [[0, 7, 1], [1, 8, 1], [2, 7, 1], [3, 5, 1], [4, 3, 2], [6, 5, 1], [7, 3, 1]], [[0, 2, 1], [1, 3, 1], [2, 5, 1], [3, 3, 1], [4, 2, 2], [6, -1, 2]],
+        [[0, 0, 1], [1, 2, 1], [2, 3, 1], [3, 5, 1], [4, 7, 1], [5, 8, 1], [6, 7, 1], [7, 5, 1]], [[0, 7, 3], [3, 8, 1], [4, 7, 2], [6, 11, 1], [7, 12, 1]],
+        [[0, 12, 2], [2, 11, 1], [3, 12, 1], [4, 14, 1], [5, 12, 1], [6, 11, 1], [7, 8, 1]], [[0, 8, 2], [2, 12, 1], [3, 8, 1], [4, 5, 1], [5, 3, 1], [6, 2, 2]],
+        [[0, 3, 1], [1, 5, 1], [2, 3, 1], [3, 2, 1], [4, -1, 1], [5, 2, 1], [6, 5, 1], [7, 2, 1]], [[0, 0, 4], [4, 7, 1], [5, 5, 1], [6, 3, 1], [7, 2, 1]]],
+      clar(fr, dur, t, vol) {
+        let x = g.ctx, o = x.createOscillator(), o2 = x.createOscillator(), lf = x.createOscillator(), lg = x.createGain(), lp = x.createBiquadFilter(), gn = x.createGain();
+        o.type = "square", o2.type = "triangle", o.frequency.value = fr, o2.frequency.value = fr, lf.frequency.value = 6.2, lg.gain.value = fr * 6e-3;
+        lf.connect(lg), lg.connect(o.frequency), lg.connect(o2.frequency), lp.type = "lowpass", lp.frequency.value = Math.min(6e3, fr * 4.5), lp.Q.value = 1.2;
+        gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + 0.015), gn.gain.setValueAtTime(vol * 0.8, t + dur * 0.85), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur);
+        o.connect(lp), o2.connect(lp), lp.connect(gn).connect(Q);
+        for (let z of [o, o2, lf]) z.start(t), z.stop(t + dur + 0.05);
+      },
+      acc(fr, dur, t, vol) {
+        let x = g.ctx, lp = x.createBiquadFilter(), gn = x.createGain();
+        lp.type = "lowpass", lp.frequency.value = 2400, gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + 0.01), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur), lp.connect(gn).connect(Q);
+        for (let dt of [-7, 7]) { let o = x.createOscillator(); o.type = "sawtooth", o.frequency.value = fr, o.detune.value = dt, o.connect(lp), o.start(t), o.stop(t + dur + 0.05); }
+      },
+      play(b, j, t, c, r, ev) {
+        let ch = this.chords[b % 8], tones = ch === 7 ? [7, 11, 14] : ch === 5 ? [5, 8, 12] : [0, 3, 7], up = Math.floor(b / 8) % 2 ? 2 : 1;
+        for (let [pos, n, d] of ev) if (pos === j) this.clar(r * 4 * up * 2 ** (n / 12), c * d * 0.97, t, 0.085);
+        (j === 0 || j === 4) && P(r / 2 * 2 ** ((ch + (j ? 7 : 0)) / 12), c * 1.6, "triangle", 0.16, 1, t, Q);
+        (j === 2 || j === 6) && tones.forEach((k) => this.acc(r * 2 * 2 ** (k / 12), c * 1.2, t, 0.022));
+        j === 0 ? xkDrum(t, 2, 1) : j === 4 ? xkDrum(t, 1, 0.8) : j === 2 || j === 6 ? xkDrum(t, 0, 0.9) : (j === 3 || j === 7) && xkDrum(t, 0, 0.4);
       } }];
     g.song = 0;
     g.songs = ["Xhiro", ...xkSongs.slice(1).map((z) => z.name)];
@@ -28758,9 +28784,10 @@ void main(){
     // musica per città: nord, sud con la polifonia, valle per le città del centro e del Kosovo; Berat tiene il brano di sempre
     function xkSongFor(id) {
       id = String(id || "");
-      if (/shkoder|theth|kruje/.test(id)) return 1;
+      if (/shkoder|theth/.test(id)) return 1;
       if (/gjirokaster|valona|ksamil|gumenica/.test(id)) return 2;
-      if (/tirana|durres|prizren|pogradec/.test(id)) return 3;
+      if (/prizren|pogradec|kruje/.test(id)) return 3;
+      if (/tirana|durres/.test(id)) return 4;
       return 0;
     }
     function xkWarm(pl) {
