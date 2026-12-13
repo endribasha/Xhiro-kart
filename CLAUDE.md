@@ -196,12 +196,12 @@ Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split
 ## Pubblicità Google AdSense (13/12/2026)
 
 Richiesta dell'utente: un annuncio a ogni gara e un banner piccolo e fisso nel menu, in Xhiro Kart e in Xhiro Mali. Tutto in `docs/pubblicita.md` (come funziona, cosa deve fare Endri su AdSense, cosa fare quando arrivano gli ID).
-- Modulo `XAD` in `src/scripts/06-ads.js` (lo stesso testo è dentro `xhiro-mali/src/index.html`: se lo cambi, cambialo in tutti e due). **Spento** finché `ADS.client` è vuoto; acceso solo su endribasha.com o con `?adtest`; spento su TV e console (`XK_TV` ripetuto nel modulo) e con `?noads`. `?adsim` = annunci finti per le prove. Non c'è nell'app Xhiro Pad.
+- Modulo `XAD` in `src/scripts/06-ads.js` (lo stesso testo è dentro `xhiro-mali/src/index.html`: se lo cambi, cambialo in tutti e due). ID editore `ca-pub-6049267091457261` già inserito, ma **spento** finché `ADS.accese` è `false` (da mettere a `true` con `ADS.menuSlot` quando Google ha approvato il sito e il messaggio di consenso è pubblicato); poi acceso solo su endribasha.com; con `?adtest` sempre; spento su TV e console (`XK_TV` ripetuto nel modulo) e con `?noads`. `?adsim` = annunci finti per le prove. Non c'è nell'app Xhiro Pad.
 - Fine gara: in `U(S)` (fabbrica della UI) lasciare `results` o `cup` chiama `XAD.brk("gara")`, tranne con i telefoni-joystick (`window.__mp.active`). Menu: `U("title")` chiama `XAD.menu(B.title, "", "rlc")` (banner 320×50 in basso a destra, lontano da pulsanti e testi; con il banner `<html>` ha la classe `xad-m` e sul telefono `#recLine.hint` sparisce).
 - Durante l'annuncio: `nw` esce subito se `XAD.hold`; `XAD.onHold` sospende l'AudioContext (`i.ctx`), assegnato nel primo `nw`. `setSfx`/`setMusic` passano l'audio a `XAD.sound`.
 - i18n: «Annunci pubblicitari» tradotto; il traduttore salta `ins`, `iframe`, `.fc-consent-root` (messaggio del consenso di Google), `.xad-over`.
 - Prova fatta: banner a 740×360, 844×390, 1366×768 (in portrait resta nascosto); gara con `?adsim&bot&speed=8&autostart`, «Rigioca» → annuncio finto, gara ferma e audio sospeso per 4 s, poi riparte; nessun errore JavaScript.
-- Sito: ramo locale `pubblicita` di `sito-endribasha` con l'informativa aggiornata e `public/ads.txt` da completare (non pubblicato).
+- Sito: ramo locale `pubblicita` di `sito-endribasha` (non pubblicato) con il tag meta di verifica AdSense in `Base.astro`, `public/ads.txt` con l'ID e l'informativa aggiornata.
 
 ## Altri problemi noti
 
