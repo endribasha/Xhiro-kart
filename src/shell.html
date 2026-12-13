@@ -255,6 +255,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 .pit-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:0}
 .pit-modes .btn{min-width:0;text-align:left;font-size:clamp(15px,1.45vw,20px);padding:10px 14px;text-transform:none;letter-spacing:.01em}
 #xkHome #mpTvBtn{margin:0}
+/* banner del menu (06-ads.js): sul telefono il suggerimento dei tasti non serve e lascia posto al banner; i record vanno a capo prima */
+.xad-m #recLine{max-width:calc(100vw - 400px)}
+@media (pointer:coarse){.xad-m #recLine.hint{display:none}}
 .pit-menu .row:not(.pit-modes){justify-content:flex-start}
 .pit-menu .pit-options{margin:0}
 .btn,.ico,#pauseBtn,#camBtn,.card,.city,.panel,.info,.cc{border:var(--rim);border-radius:var(--curve);box-shadow:var(--lift)}
@@ -319,5 +322,6 @@ body #mpLobby button.go{background:var(--sun);color:var(--pit);box-shadow:var(--
 <script><!--SCRIPT:3--></script>
 <script><!--SCRIPT:4--></script>
 <script><!--SCRIPT:5--></script>
+<script><!--SCRIPT:6--></script>
 </body>
 </html>

@@ -331,6 +331,7 @@ var XK_I18N = {
   "Nuovo record!": ["New record!", "Rekord i ri!", "Neuer Rekord!"],
   "Giro più veloce di sempre!": ["Fastest lap ever!", "Xhiroja më e shpejtë ndonjëherë!", "Schnellste Runde aller Zeiten!"],
   "Rigioca": ["Play again", "Luaj përsëri", "Nochmal"],
+  "Annunci pubblicitari": ["Advertisements", "Reklama", "Anzeigen"],
   "Cambia pilota": ["Change driver", "Ndrysho pilotin", "Fahrer wechseln"],
   "Classifica": ["Standings", "Renditja", "Wertung"],
   "Classifica finale": ["Final standings", "Renditja përfundimtare", "Endwertung"],
@@ -508,9 +509,13 @@ var XK_RULES = [
     el[key + "_last"] = out;
     if (out !== cur) el.setAttribute(a, out);
   }
+  /* Le pubblicità (annunci di Google, finestra del consenso, annuncio finto di ?adsim) non si traducono. */
+  var NOTR = "ins,iframe,.fc-consent-root,.xad-over";
+  function skip(el) { return el.tagName === "INS" || el.tagName === "IFRAME" || !!(el.matches && el.matches(".fc-consent-root,.xad-over")); }
+  function inAd(n) { var e = n.nodeType === 1 ? n : n.parentElement; return !!(e && e.closest && e.closest(NOTR)); }
   function walk(root) {
-    if (root.nodeType === 3) { doText(root); return; }
-    if (root.nodeType !== 1 || root.tagName === "SCRIPT" || root.tagName === "STYLE" || root.tagName === "CANVAS") return;
+    if (root.nodeType === 3) { if (!inAd(root)) doText(root); return; }
+    if (root.nodeType !== 1 || root.tagName === "SCRIPT" || root.tagName === "STYLE" || root.tagName === "CANVAS" || skip(root) || inAd(root)) return;
     for (var i = 0; i < ATTRS.length; i++) if (root.hasAttribute(ATTRS[i])) doAttr(root, ATTRS[i]);
     for (var c = root.firstChild; c; c = c.nextSibling) walk(c);
   }
@@ -520,7 +525,7 @@ var XK_RULES = [
         var o = orig.has(n) && last.get(n) === n.data ? orig.get(n) : n.data;
         orig.set(n, o); var out = tr(o); last.set(n, out); if (out !== n.data) n.data = out; return;
       }
-      if (n.nodeType !== 1 || n.tagName === "SCRIPT" || n.tagName === "STYLE" || n.tagName === "CANVAS") return;
+      if (n.nodeType !== 1 || n.tagName === "SCRIPT" || n.tagName === "STYLE" || n.tagName === "CANVAS" || skip(n)) return;
       for (var i = 0; i < ATTRS.length; i++) {
         var a = ATTRS[i], k = "__xk_" + a;
         if (!n.hasAttribute(a)) continue;
@@ -533,6 +538,7 @@ var XK_RULES = [
   var mo = new MutationObserver(function (list) {
     for (var i = 0; i < list.length; i++) {
       var m = list[i];
+      if (inAd(m.target)) continue;
       if (m.type === "characterData") doText(m.target);
       else if (m.type === "attributes") doAttr(m.target, m.attributeName);
       else for (var j = 0; j < m.addedNodes.length; j++) walk(m.addedNodes[j]);

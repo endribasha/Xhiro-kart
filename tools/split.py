@@ -8,7 +8,7 @@ Uso: python3 tools/split.py gioco.html
 """
 import re, sys, os, base64, json, hashlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAMES = {0: 'shell-i18n', 1: 'peerjs', 2: 'qrcode', 3: 'multiplayer', 4: 'game', 5: 'sw'}
+NAMES = {0: 'shell-i18n', 1: 'peerjs', 2: 'qrcode', 3: 'multiplayer', 4: 'game', 5: 'sw', 6: 'ads'}
 MAGIC = [(b'glTF', 'glb'), (b'RIFF', 'webp'), (b'\x89PNG', 'png'), (b'\xff\xd8', 'jpg'), (b'OggS', 'ogg'), (b'ID3', 'mp3'), (b'wOF2', 'woff2'), (b'wOFF', 'woff')]
 def ext_of(b):
     for m, e in MAGIC:

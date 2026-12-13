@@ -28059,9 +28059,9 @@ void main(){
     }, g.stopMusic = () => {
       g.playing = false;
     }, g.setSfx = (n) => {
-      g.sfxOn = n, B && (B.gain.value = n ? 1 : 0);
+      g.sfxOn = n, B && (B.gain.value = n ? 1 : 0), window.XAD && XAD.sound(g.sfxOn || g.musicOn);
     }, g.setMusic = (n) => {
-      g.musicOn = n, Q && (Q.gain.value = n ? 0.55 : 0);
+      g.musicOn = n, Q && (Q.gain.value = n ? 0.55 : 0), window.XAD && XAD.sound(g.sfxOn || g.musicOn);
     }, g.tick = (n) => {
       g.comboT > 0 && (g.comboT -= n), g.music();
     }, g.suspend = (n) => {
@@ -28200,7 +28200,7 @@ void main(){
     })), h(P);
     let i = [], e = "berat", n = { cup: null, bests: [{}, {}, {}], opens: [false, false, false] }, c = 0, F = 0, x = (S) => XK.locked(ZB[S].id) || o === "boss" && S === XKB[F].ch, v = (S) => ({ race: yB.get("bestrace" + S.recSuffix, 0), lap: yB.get("bestlap" + S.recSuffix, 0) }), G = () => {
       let S = i.find((PA) => PA.id === e), p = S ? v(S) : { race: 0, lap: 0 }, CA = yB.get("wins", 0), EA = n.bests.map((b2) => b2[P]).filter(Boolean).sort((a2, b2) => a2.pos - b2.pos || b2.pts - a2.pts)[0], HA = [p.race ? `Record gara ${WQ(p.race)}` : "", p.lap ? `Giro migliore a tempo ${WQ(p.lap)}` : "", CA ? `Vittorie ${CA}` : "", EA ? `Coppa ${dD[P].name}: ${EA.pos}\xB0 con ${EA.pts} punti` : ""].filter(Boolean);
-      PB("#recLine").innerHTML = HA.length ? (S ? S.name + ": " : "") + HA.join(" \xB7 ") : "Telefono in orizzontale \xB7 su PC frecce, Spazio, X, C super, V camera";
+      PB("#recLine").innerHTML = HA.length ? (S ? S.name + ": " : "") + HA.join(" \xB7 ") : "Telefono in orizzontale \xB7 su PC frecce, Spazio, X, C super, V camera"; PB("#recLine").classList.toggle("hint", !HA.length);
     };
     function J(S, p) {
       i = S, e = p;
@@ -28228,8 +28228,14 @@ void main(){
         p.classList.toggle("on", CA), p.setAttribute("aria-selected", CA);
       });
     }
+    let xkScr = null, xkAdTry = 0;
     let U = (S) => {
+      const was = xkScr; xkScr = S;
       for (const p of ["title","select","city","pause","results","cupMenu","cup","podium","boss"]) { B[p].classList.toggle("off", p !== S); B[p].inert = p !== S; }
+      // pubblicità (06-ads.js): una a schermo intero quando si lascia la fine di una gara (risultati o classifica della coppa),
+      // mai con i telefoni-joystick (sulla TV nessuno potrebbe chiuderla); banner piccolo nel menu
+      if ((was === "results" || was === "cup") && S !== was && window.XAD && !(window.__mp && window.__mp.active)) XAD.brk("gara");
+      if (S === "title") { xkAdTry = 0; const m = () => { if (xkScr !== "title") return; window.XAD ? XAD.menu(B.title, "", "rlc") : ++xkAdTry < 20 && setTimeout(m, 500); }; m(); }
     };
     PB("#bRace", B.title).onclick = () => {
       g.click(), o = "gara", fA();
@@ -29258,7 +29264,9 @@ void main(){
     }
     const activeDrivers = new Set();
     function nw(iA) {
-      if (Y || document.hidden) {
+      const XD = window.XAD;
+      if (XD && !XD.onHold) XD.onHold = (v) => { try { i.ctx && (v ? i.ctx.suspend() : i.ctx.resume()); } catch (e) {} }, XD.sound(i.sfxOn || i.musicOn);
+      if (Y || document.hidden || XD && XD.hold) {
         lB = iA, requestAnimationFrame(nw);
         return;
       }

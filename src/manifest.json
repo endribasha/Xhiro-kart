@@ -5,7 +5,8 @@
   "02-qrcode",
   "03-multiplayer",
   "04-game",
-  "05-sw"
+  "05-sw",
+  "06-ads"
  ],
  "assets": {
   "00-shell-i18n/other/LOGO.bin": {

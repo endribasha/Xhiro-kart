@@ -384,6 +384,7 @@
 
   /* ---------- ganci chiamati dal gioco ---------- */
   window.__mp = {
+    get active() { return mp.active; },   // partita con i telefoni-joystick: niente pubblicità a schermo intero
     ready: function (c) {
       core = c;
       var bTT = document.getElementById('bTT');
