@@ -203,6 +203,10 @@ Richiesta dell'utente: un annuncio a ogni gara e un banner piccolo e fisso nel m
 - Prova fatta: banner a 740×360, 844×390, 1366×768 (in portrait resta nascosto); gara con `?adsim&bot&speed=8&autostart`, «Rigioca» → annuncio finto, gara ferma e audio sospeso per 4 s, poi riparte; nessun errore JavaScript.
 - Sito (pubblicato il 13/12/2026, commit bee3b9a di `sito-endribasha`): tag meta di verifica AdSense in `src/layouts/Base.astro`, `public/ads.txt` con l'ID, informativa aggiornata. Xhiro Kart sul sito non ha ancora il modulo (ultima versione pubblicata prima di questo ramo).
 
+## Xhiro Pad anche per Xhiro Mali (13/12/2026)
+
+La modalità TV di Xhiro Mali usa questa stessa app Xhiro Pad (stesso protocollo e stesso codice TV). Se la lobby ha `g:'mali'`, il Pad mette la classe `g-mali`: spariscono sterzo, SALTA, OGGETTO, SUPER e il tasto dei modi, e restano due pedali grandi (`.mbrk` = FRENO, bit 1; `.mgas` = GAS, bit 2 come SALTA). Con `m.txt` nel messaggio `st` il Pad mostra quel testo in alto (Mali non ha giri). **Per giocare a Mali in TV va pubblicato anche `dist/pad/` di Kart**: il Pad oggi sul sito mostrerebbe i tasti di Kart (SALTA farebbe da gas).
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

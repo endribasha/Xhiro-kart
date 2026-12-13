@@ -41,3 +41,7 @@
 - Prova vera con la TV e i telefoni (stessa Wi-Fi e telefono in 4G).
 - Fluidità con 3–4 riquadri sulle smart TV; caricamento lento sulla TV (decodifica di tutti i kart).
 - Dopo: coppe in multiplayer, gamepad Bluetooth, telecomando della TV per la lobby.
+
+## Xhiro Mali (13/12/2026)
+
+Anche Xhiro Mali (2D) fa da TV con questo protocollo: stesso prefisso `xhirokart-tv-`, stesso codice salvato `xhiro-tvcode`, stessa app Xhiro Pad (il QR di Mali punta a `../xhirokart/pad/`). Differenze: la lobby ha `g:'mali'` (il Pad mostra solo FRENO e GAS: bit 1 e bit 2 del byte 4), le città sono le 14 di Mali, i messaggi `st` hanno `txt` (es. «2° di 4 · mancano 310 m»). Prova: `xhiro-mali/tests/tv.py`.

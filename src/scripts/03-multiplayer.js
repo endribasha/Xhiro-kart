@@ -523,12 +523,15 @@
       '#pad .qrv.xon{display:grid}#pad .qrv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}',
       '#pad .qrv .qrf{position:relative;width:min(62vmin,320px);aspect-ratio:1;border:4px solid #ffc93c;border-radius:22px;box-shadow:0 0 0 100vmax #0008}',
       '#pad .qrv .qrx{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);margin:0}',
+      // Xhiro Mali (la TV manda g:'mali'): solo due pedali grandi, FRENO a sinistra e GAS a destra
+      '#pad .mali{display:none}#pad.g-mali .ctl .lft,#pad.g-mali .ctl .rgt,#pad.g-mali .mode{display:none!important}#pad.g-mali .mali{display:contents}',
+      '#pad .k.mgas,#pad .k.mbrk{font-size:clamp(30px,10vmin,60px)}#pad .k.mgas{background:#5dd39e33}#pad .k.mbrk{background:#e41e2033}#pad .k.mgas.dn,#pad .k.mbrk.dn{background:var(--me);color:#1a1a1a}',
       '#pad .haptic{position:fixed;left:-200px;top:0;opacity:0;pointer-events:none!important}'
     ].join('\n'));
     var root = el('div'); root.id = 'pad'; document.body.appendChild(root);
     root.innerHTML = '<div class="mbar"><span class="dot"></span><span class="ttl">Xhiro Kart · joystick</span><span class="minfo"></span><span class="net" title="Ritardo tra telefono e TV"></span><button class="mode" type="button">◀▶ Tasti</button></div>' +
       '<div class="scr conn xon"><div class="busy"><div class="spin"></div><h2 class="bt">Collegamento…</h2><div class="msg bm"></div><button class="big sec chg" type="button">Cambia codice</button></div>' +
-      '<div class="form"><h2>Collega il telefono alla TV</h2><div class="msg">Sulla TV apri Xhiro Kart e premi <b>📺 Gioca in TV</b>: compare un codice di 4 lettere. Telefono e TV collegati a internet (meglio la stessa Wi-Fi).</div><div class="err" role="alert"></div>' +
+      '<div class="form"><h2>Collega il telefono alla TV</h2><div class="msg">Sulla TV apri Xhiro Kart o Xhiro Mali e premi <b>📺 Gioca in TV</b>: compare un codice di 4 lettere. Telefono e TV collegati a internet (meglio la stessa Wi-Fi).</div><div class="err" role="alert"></div>' +
       '<form class="crow"><input class="cin" maxlength="4" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="ABCD" aria-label="Codice della TV"><button class="big cgo">Collega</button></form>' +
       '<div class="crow"><button class="big sec scan" type="button" style="display:none">📷 Inquadra il QR</button><button class="big sec last" type="button" style="display:none"></button></div>' +
       '<div class="crow"><button class="big sec inst-b" type="button" style="display:none">📲 Installa l\'app</button></div><div class="inst"></div></div></div>' +
@@ -537,7 +540,8 @@
       '<div class="ctl"><div class="lft"><button class="k l" aria-label="Sinistra">◀</button><button class="k r" aria-label="Destra">▶</button>' +
       '<div class="drag"><div class="rail"></div><i class="kn"></i><span>Appoggia il pollice e scorri a destra o a sinistra</span></div>' +
       '<div class="tilt"><i></i><span>Inclina il telefono come un volante · <u class="ctr">centra</u></span></div></div>' +
-      '<div class="rgt"><button class="k hop">SALTA<small>tieni: derapata</small></button><button class="k item">OGGETTO</button><button class="k msup">SUPER</button><button class="k brk">FRENO</button></div></div>' +
+      '<div class="rgt"><button class="k hop">SALTA<small>tieni: derapata</small></button><button class="k item">OGGETTO</button><button class="k msup">SUPER</button><button class="k brk">FRENO</button></div>' +
+      '<div class="mali"><button class="k mbrk">FRENO<small>in aria: muso giù</small></button><button class="k mgas">GAS<small>in aria: muso su</small></button></div></div>' +
       '<div class="rot">Gira il telefono in orizzontale per guidare</div>' +
       '<div class="reconn" role="status"><div class="spin"></div><span class="rt">Ricollegamento…</span></div>' +
       '<div class="qrv"><video playsinline muted></video><div class="qrf"></div><button class="big qrx" type="button">Chiudi</button></div>';
@@ -659,7 +663,7 @@
       if (m.t === 'full') { failed('full'); return; }
       if (m.t === 'pics') { pics = m.p || []; if (lobby) drawLobby(); return; }
       if (m.t === 'lobby') {
-        onLinked(); lobby = m; me = m.me; color = m.color; root.style.setProperty('--me', color); $('.dot').style.background = color;
+        onLinked(); lobby = m; me = m.me; root.classList.toggle('g-mali', m.g === 'mali'); color = m.color; root.style.setProperty('--me', color); $('.dot').style.background = color;
         $('.ttl').textContent = 'Giocatore ' + (me + 1) + (m.cap === me ? ' · capo' : '');
         drawLobby(); if (!ctlOn() || st.ph === 'title') show('lobby'); return;
       }
@@ -667,7 +671,7 @@
       if (m.t === 'res') { show('mres'); drawRes(); return; }
       if (m.t === 'st') {
         st = m; var on = m.ph === 'race' || m.ph === 'finish' || m.ph === 'intro';
-        $('.minfo').textContent = on ? m.r + '° di ' + m.n + ' · giro ' + m.l + '/' + m.L : '';
+        $('.minfo').textContent = m.txt != null ? m.txt : on ? m.r + '° di ' + m.n + ' · giro ' + m.l + '/' + m.L : '';
         var by = Math.min(10, m.by || 0), su = $('.msup');
         su.innerHTML = by >= 10 ? 'SUPER!<small>pronta</small>' : 'SUPER<small>byrek ' + by + '/10</small>'; su.style.setProperty('--p', by / 10); su.classList.toggle('ready', by >= 10);
         var it = $('.item'); it.innerHTML = m.it ? esc(m.it.toUpperCase()) + (m.itn > 1 ? '<small>×' + m.itn + '</small>' : '') : 'OGGETTO<small>nessuno</small>'; it.classList.toggle('has', !!m.it);
@@ -708,10 +712,10 @@
     }
 
     // ---------- comandi: tasti, scorrimento, inclinazione ----------
-    var KEYS = ['l', 'r', 'hop', 'item', 'msup', 'brk'], held = {}, ptrs = {};
+    var KEYS = ['l', 'r', 'hop', 'item', 'msup', 'brk', 'mbrk', 'mgas'], held = {}, ptrs = {};
     function hold(name, on) {
       var b = $('.' + name); if (b) b.classList.toggle('dn', on);
-      if (name === 'l') keys.l = on; else if (name === 'r') keys.r = on; else if (name === 'brk') keys.b = on;
+      if (name === 'l') keys.l = on; else if (name === 'r') keys.r = on; else if (name === 'brk' || name === 'mbrk') keys.b = on; else if (name === 'mgas') S.h = on;
       else if (name === 'hop') { S.h = on; if (on) S.hc++; }
       else if (on && name === 'item') S.ic++; else if (on && name === 'msup') S.uc++;
       if (on) buzz(name === 'hop' ? 12 : 8);
