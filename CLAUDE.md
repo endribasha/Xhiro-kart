@@ -201,7 +201,7 @@ Richiesta dell'utente: un annuncio a ogni gara e un banner piccolo e fisso nel m
 - Durante l'annuncio: `nw` esce subito se `XAD.hold`; `XAD.onHold` sospende l'AudioContext (`i.ctx`), assegnato nel primo `nw`. `setSfx`/`setMusic` passano l'audio a `XAD.sound`.
 - i18n: «Annunci pubblicitari» tradotto; il traduttore salta `ins`, `iframe`, `.fc-consent-root` (messaggio del consenso di Google), `.xad-over`.
 - Prova fatta: banner a 740×360, 844×390, 1366×768 (in portrait resta nascosto); gara con `?adsim&bot&speed=8&autostart`, «Rigioca» → annuncio finto, gara ferma e audio sospeso per 4 s, poi riparte; nessun errore JavaScript.
-- Sito (pubblicato il 13/12/2026, commit bee3b9a di `sito-endribasha`): tag meta di verifica AdSense in `src/layouts/Base.astro`, `public/ads.txt` con l'ID, informativa aggiornata. Xhiro Kart sul sito non ha ancora il modulo (ultima versione pubblicata prima di questo ramo).
+- Sito (pubblicato il 13/12/2026, commit bee3b9a di `sito-endribasha`): tag meta di verifica AdSense in `src/layouts/Base.astro`, `public/ads.txt` con l'ID, informativa aggiornata. Dal 13/12/2026 (commit 876eb99 del sito) Xhiro Kart sul sito è la versione del ramo `ruote-luci`, con il modulo spento, il Pad con i pedali per Mali e il blocco «solo online».
 
 ## Xhiro Pad anche per Xhiro Mali (13/12/2026)
 

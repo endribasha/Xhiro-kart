@@ -57,6 +57,8 @@
     '#mpLobby h1{font:400 clamp(28px,5vw,64px)/1 "Luckiest Guy",Fredoka,sans-serif;margin:0 0 1vh;color:#ffc93c;text-shadow:0 4px 0 #8a2a1a}',
     '#mpLobby .qrbox{background:#fff;border-radius:22px;padding:2.2vh;box-shadow:0 10px 0 rgba(0,0,0,.25);text-align:center;color:#1a1a1a}',
     '#mpLobby .qrbox svg{width:100%;height:auto;display:block}',
+    '#mpLobby .qwait{width:min(34vh,30vw);aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;font:700 2.6vh Fredoka,sans-serif;color:#1a1a1a99}',
+    '#mpLobby .qwait i{width:6vh;height:6vh;border-radius:50%;border:.8vh solid #1a1a1a22;border-top-color:#ffc93c;animation:xkspin .8s linear infinite}@keyframes xkspin{to{transform:rotate(360deg)}}',
     '#mpLobby .code{font:400 clamp(30px,5vw,60px)/1 "Luckiest Guy",Fredoka;letter-spacing:.18em;margin-top:1.2vh;color:#e41e20}',
     '#mpLobby .url{font:600 clamp(11px,1.2vw,15px) Fredoka;opacity:.65;word-break:break-all;margin-top:.6vh}',
     '#mpLobby .how{font:600 clamp(14px,1.6vw,22px)/1.35 Fredoka;margin:1.5vh 0;opacity:.92}',
@@ -133,22 +135,23 @@
   }
 
   // ---------- servizio di collegamento (serve solo ai telefoni nuovi: quelli già collegati giocano anche se cade) ----------
-  var retryT = 0, retryN = 0;
+  // il codice e il QR compaiono solo quando la TV è davvero registrata sul servizio (ready): prima un telefono troverebbe «la TV non risponde»
+  var retryT = 0, retryN = 0, ready = false, noRtc = '';
   function openPeer() {
     if (peer && !peer.destroyed) return;
-    if (!window.Peer) { setStatus('Connessione non disponibile in questo browser.'); return; }
+    if (!window.Peer || !window.RTCPeerConnection) { noRtc = 'Il browser di questa TV non permette il collegamento con i telefoni. Apri il gioco con Chrome (Android TV, Fire TV) o da un PC collegato alla TV.'; setStatus(noRtc); renderLobby(true); return; }
     code = code || savedCode() || newCode(); setStatus('Collegamento al servizio…');
     var me = peer = new window.Peer(PREFIX + code, peerOpts());
-    me.on('open', function () { if (peer !== me) return; retryN = 0; keepCode(code); setStatus('Pronto: inquadra il QR con il telefono'); renderLobby(true); pushLobby(); });
+    me.on('open', function () { if (peer !== me) return; retryN = 0; ready = true; keepCode(code); setStatus('Pronto: inquadra il QR con il telefono'); renderLobby(true); pushLobby(); });
     me.on('error', function (e) {
       if (peer !== me) return;
       var t = e && e.type;
       if (t === 'unavailable-id') { try { me.destroy(); } catch (x) { } peer = null; code = newCode(); openPeer(); return; }
       if (t === 'peer-unavailable') return;
-      if (t === 'browser-incompatible') { setStatus('Questo browser non può fare da TV: prova Chrome, Edge o Firefox.'); return; }
-      setStatus('Servizio di collegamento non raggiungibile: riprovo…'); retryPeer();
+      if (t === 'browser-incompatible') { noRtc = 'Il browser di questa TV non permette il collegamento con i telefoni. Apri il gioco con Chrome (Android TV, Fire TV) o da un PC collegato alla TV.'; ready = false; setStatus(noRtc); renderLobby(true); return; }
+      ready = false; setStatus('Servizio di collegamento non raggiungibile: riprovo…'); renderLobby(true); retryPeer();
     });
-    me.on('disconnected', function () { if (peer === me) retryPeer(); });
+    me.on('disconnected', function () { if (peer === me) { ready = false; setStatus('Collegamento al servizio perso: riprovo…'); renderLobby(true); retryPeer(); } });
     me.on('connection', onConn);
   }
   function retryPeer() {
@@ -267,7 +270,10 @@
 
   function renderLobby(qrToo) {
     if (!lobbyEl) return;
-    if (qrToo || !lobbyEl.querySelector('.qr svg')) {
+    if (!ready) {
+      lobbyEl.querySelector('.qr').innerHTML = '<div class="qwait">' + (noRtc ? '⚠️' : '<i></i>Collegamento…') + '</div>';
+      lobbyEl.querySelector('.code').textContent = '····'; lobbyEl.querySelector('.url').textContent = '';
+    } else if (qrToo || !lobbyEl.querySelector('.qr svg')) {
       try { var q = window.qrcode(0, 'M'); q.addData(padURL()); q.make(); lobbyEl.querySelector('.qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { }
       lobbyEl.querySelector('.code').textContent = code; lobbyEl.querySelector('.url').textContent = padURL();
     }
