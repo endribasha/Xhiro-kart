@@ -182,7 +182,7 @@ var XK_I18N = {
   "Peso": ["Weight", "Peshë", "Gewicht"],
   "Invincibile e velocissimo per 3 secondi: travolge chi tocca.": ["Invincible and super fast for 3 seconds: runs over anyone he touches.", "I pathyeshëm dhe shumë i shpejtë për 3 sekonda: rrëzon këdo që prek.", "3 Sekunden unbesiegbar und blitzschnell: überrollt alle, die er berührt."],
   "Ruba l'oggetto al kart più vicino.": ["Steals the item from the nearest kart.", "Vjedh objektin e kartit më të afërt.", "Stiehlt dem nächsten Kart sein Item."],
-  "Semina dietro di sé un ventaglio di pozioni.": ["Drops a fan of potions behind her.", "Lë pas vetes një varg ilaçesh.", "Verteilt einen Fächer aus Tränken hinter sich."],
+  "Semina dietro di sé un ventaglio di pozioni.": ["Drops a fan of potions behind him.", "Lë pas vetes një varg ilaçesh.", "Verteilt einen Fächer aus Tränken hinter sich."],
   "Fa sbandare tutti quelli che gli stanno vicino.": ["Makes everyone close to him skid.", "I bën të rrëshqasin të gjithë ata që i rrinë afër.", "Lässt alle in seiner Nähe ins Schleudern geraten."],
   "Tre teste sputano fuoco su chi sta davanti.": ["Three heads breathe fire on whoever is ahead.", "Tre koka nxjerrin zjarr mbi ata përpara.", "Drei Köpfe speien Feuer auf alle vor ihr."],
   "Vola per 3 secondi sopra ostacoli e trappole.": ["Flies for 3 seconds over obstacles and traps.", "Fluturon për 3 sekonda mbi pengesa dhe kurthe.", "Fliegt 3 Sekunden über Hindernisse und Fallen."],
