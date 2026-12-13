@@ -2,7 +2,8 @@
 
 Stato al 13/12/2026: **codice pronto e provato, pubblicità spenta**. L'ID editore c'è (`ca-pub-6049267091457261`, pubblico:
 compare anche in ads.txt), ma `ADS.accese` resta `false` finché Google non approva il sito e non è pubblicato il messaggio di
-consenso per l'Europa. Manca ancora l'ID del banner (`ADS.menuSlot`). Niente è pubblicato sul sito.
+consenso per l'Europa. Manca ancora l'ID del banner (`ADS.menuSlot`). Sul sito (13/12/2026, commit bee3b9a) sono pubblicati
+il tag meta di verifica, `ads.txt` e l'informativa aggiornata; Xhiro Mali sul sito ha già il modulo, spento.
 
 ## Come funziona
 
@@ -34,8 +35,8 @@ serve l'ID), `?noads`.
    `endribasha.com`.
 2. Verifica del sito: in AdSense scegliere il metodo **«Tag meta»** (non lo snippet di codice: caricherebbe lo script
    pubblicitario in tutte le pagine del sito, mentre gli annunci sono solo nei giochi, che lo caricano da soli). Il tag
-   `<meta name="google-adsense-account" content="ca-pub-6049267091457261">` e `ads.txt` sono pronti nel ramo `pubblicita` del
-   sito: vanno pubblicati, poi in AdSense si preme «Verifica».
+   `<meta name="google-adsense-account" content="ca-pub-6049267091457261">` (in `src/layouts/Base.astro`) e `ads.txt` sono
+   pubblicati dal 13/12/2026: in AdSense si preme «Verifica».
 3. Aspettare che Google approvi il sito (di solito da qualche giorno a qualche settimana).
 4. **Privacy e messaggi → Normative europee (GDPR)**: creare e pubblicare il messaggio di consenso per `endribasha.com`, in italiano.
    È la piattaforma di consenso di Google, già certificata: senza, in Europa gli annunci sono molto limitati.
@@ -54,13 +55,11 @@ Per provare si usa `?adtest`.
 1. `ADS.menuSlot` e `ADS.accese: true` in `src/scripts/06-ads.js` e in `xhiro-mali/src/index.html`, poi build dei due giochi.
 2. Prova sul sito con `?adtest`. Controllo dove compare il link «Impostazioni privacy e cookie» di Google: non deve coprire i
    pedali di Mali o i comandi di Kart.
-3. Sito, ramo locale `pubblicita`: tag meta, `public/ads.txt` (con l'ID vero) e informativa aggiornata. Se si pubblica in un
-   giorno diverso dal 13/12/2026, aggiornare la data dell'informativa e `PRIVACY_VERSION` (`worker/index.js`).
+3. Sito: tag meta, `public/ads.txt` e informativa sono già pubblicati (13/12/2026). Se l'informativa cambia ancora, aggiornare
+   la data e `PRIVACY_VERSION` (`worker/index.js`).
 4. Pubblico giochi e sito solo con l'ok di Endri.
 
-Se il ramo `pubblicita` del sito non c'è più (il contenitore di lavoro è temporaneo): il tag meta va nel `<head>` di
-`src/layouts/Base.astro`, e il testo dell'informativa da aggiungere è qui sotto: va prima della sezione «Cookie» di
-`src/pages/privacy.astro`, che a sua volta va riscritta come indicato.
+Il testo dell'informativa pubblicato (sezioni «Pubblicità nei giochi» e «Cookie» di `src/pages/privacy.astro`):
 
 ```html
       <h2>Pubblicità nei giochi (Google AdSense)</h2>
