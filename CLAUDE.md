@@ -207,6 +207,10 @@ Richiesta dell'utente: un annuncio a ogni gara e un banner piccolo e fisso nel m
 
 La modalità TV di Xhiro Mali usa questa stessa app Xhiro Pad (stesso protocollo e stesso codice TV). Se la lobby ha `g:'mali'`, il Pad mette la classe `g-mali`: spariscono sterzo, SALTA, OGGETTO, SUPER e il tasto dei modi, e restano due pedali grandi (`.mbrk` = FRENO, bit 1; `.mgas` = GAS, bit 2 come SALTA). Con `m.txt` nel messaggio `st` il Pad mostra quel testo in alto (Mali non ha giri). **Per giocare a Mali in TV va pubblicato anche `dist/pad/` di Kart**: il Pad oggi sul sito mostrerebbe i tasti di Kart (SALTA farebbe da gas).
 
+## Solo online (13/12/2026)
+
+Richiesta dell'utente: niente gioco scaricato senza pubblicità, solo gioco connesso. In cima a `05-sw.js` (solo nel gioco, non nel Pad) il gioco si blocca se non è aperto da endribasha.com (o localhost, 127.0.0.1, test con `navigator.webdriver`): una copia salvata (file://) o su un altro sito mostra solo «Apri il gioco» con il link al sito. Il service worker (`GAME_SW` in `tools/build.py`) non salva più la pagina: l'app installata senza rete mostra «Serve la connessione a internet» con «Riprova». Il doppio clic su `dist/index.html` non basta più per provarlo: server locale o test. Stesso testo in `xhiro-mali/src/index.html`.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

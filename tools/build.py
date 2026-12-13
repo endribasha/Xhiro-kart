@@ -83,19 +83,21 @@ GAME_MANIFEST = {
     "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
               {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
               {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
-# service worker del gioco: prima la rete; la pagina (17 MiB) si salva solo dopo averla scaricata, per aprirla anche senza rete.
-# Non tocca la cartella pad/ (ha il suo service worker).
-GAME_SW = """// Xhiro Kart: prima la rete, la copia salvata solo se manca la rete. Generato da tools/build.py
+# service worker del gioco (13/12/2026): solo online. La pagina non si salva più: senza rete compare un avviso,
+# così si gioca sempre dal sito (con le pubblicità). Restano salvate solo le icone. Non tocca pad/ (ha il suo service worker).
+GAME_SW = """// Xhiro Kart: solo online; senza rete un avviso. Generato da tools/build.py
 var C = 'xhirokart-%s';
+var OFF = '<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Xhiro Kart</title></head>' +
+  '<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#141833;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px">' +
+  '<div><h1 style="color:#ffc93c;margin:0 0 10px">Xhiro Kart</h1><p style="font-size:19px">Serve la connessione a internet per giocare.</p>' +
+  '<button onclick="location.reload()" style="font:700 19px system-ui,sans-serif;background:#ffc93c;color:#1a1a1a;border:0;border-radius:999px;padding:14px 28px;margin-top:10px">Riprova</button></div></body></html>';
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(C).then(function (c) { return c.addAll(['manifest.json', 'icon-192.png', 'icon-512.png']); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== C && k.indexOf('xhirokart-') === 0; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });
 self.addEventListener('fetch', function (e) {
   var r = e.request, u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin || u.pathname.indexOf('/pad/') >= 0 || u.pathname.indexOf('/scarica/') >= 0) return;
-  e.respondWith(fetch(r).then(function (res) {
-    if (res.ok && r.mode === 'navigate') { var cp = res.clone(); caches.open(C).then(function (c) { c.put('./', cp); }); }
-    return res;
-  }).catch(function () { return caches.match(r, { ignoreSearch: true }).then(function (m) { return m || caches.match('./'); }); }));
+  if (r.mode === 'navigate') { e.respondWith(fetch(r).catch(function () { return new Response(OFF, { headers: { 'Content-Type': 'text/html; charset=utf-8' } }); })); return; }
+  e.respondWith(fetch(r).catch(function () { return caches.match(r, { ignoreSearch: true }); }));
 });
 """
 def build_app_files(shell_html):
