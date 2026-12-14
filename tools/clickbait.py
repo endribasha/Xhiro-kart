@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Video brevi della campagna social di Xhiro Kart (promo/clickbait/, ignorata da git), ripresi dal gioco vero.
-1080x1920, 30 fps, senza audio (la musica si sceglie nell'app). Gancio in alto (albanese grande, italiano sotto),
+1080x1920, 30 fps, senza audio (la musica si sceglie nell'app). Gancio in alto, solo in albanese,
 gioco al centro (1080x920), «LUAJ FALAS · LINK NË BIO» e lo stemma in basso.
 Il gioco gira senza GPU (swiftshader): ogni fotogramma si riprende con un orologio virtuale (~0,6 s l'uno), niente scatti.
 Uso: python3 tools/build.py && python3 tools/clickbait.py [1 2 3 4 5]   (senza numeri: tutti; serve ffmpeg)
@@ -45,9 +45,9 @@ async def png(b, body, w, h, name, bg='transparent'):
     await pg.set_content(f'<html><head><style>{CSS}body{{width:{w}px;height:{h}px;background:{bg}}}</style></head><body>{body}</body></html>')
     await pg.wait_for_timeout(400); p = os.path.join(TMP, name + '.png'); await pg.screenshot(path=p, omit_background=bg == 'transparent'); await pg.close(); return p
 
-def hook(sq, it, size=118, top=250):
+def hook(sq, sub='', size=118, top=250):
     return (f'<div class="ab H" style="left:30px;right:30px;top:{top}px;font-size:{size}px">{sq}</div>'
-            f'<div class="ab I" style="left:40px;right:40px;bottom:34px;font-size:50px">{it}</div>')
+            + (f'<div class="ab I" style="left:40px;right:40px;bottom:34px;font-size:54px">{sub}</div>' if sub else ''))
 
 class Game:
     """una pagina del gioco: si apre una volta e si fanno partire più gare"""
@@ -98,9 +98,9 @@ def join(parts, out):
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', '-movflags', '+faststart', os.path.join(OUT, out)], check=True)
     print('  ->', out, flush=True)
 
-def endcard(title_sq, title_it, extra=''):
+def endcard(title_sq, sub, extra=''):
     return f'''{extra}<div class="ab H" style="left:40px;right:40px;top:700px;font-size:112px">{title_sq}</div>
-        <div class="ab I" style="left:40px;right:40px;top:1010px;font-size:56px">{title_it}</div>
+        <div class="ab I" style="left:40px;right:40px;top:1010px;font-size:56px">{sub}</div>
         <div class="pill" style="left:50%;transform:translateX(-50%);top:1180px;font-size:46px">LUAJ FALAS · LINK NË BIO</div>
         <img src="{BADGE}" style="position:absolute;left:50%;top:1330px;width:260px;transform:translateX(-50%) rotate(-6deg)">'''
 
@@ -121,14 +121,13 @@ async def main():
             pids = ['genti', 'shote', 'nora', 'skenderbeu', 'ollga', 'teuta', 'kostandini', 'babatomor', 'qemali', 'alipasha', 'zana', 'drangue']
             for k, ((tid, nm), pid) in enumerate(zip(TRACKS, pids)):
                 await g.race(pid, tid); v, _ = await g.rec(.8, f'q{k}', skip=2.0)
-                top = await png(b, hook('Qyteti yt është<br>në lojë?', 'La tua città è nel gioco?', 104, 120)
+                top = await png(b, hook('Qyteti yt është<br>në lojë?', '', 104, 120)
                                 + f'<div class="tag" style="left:50%;transform:translateX(-50%) rotate(-3deg);top:345px;font-size:76px;background:#fff;color:{INK}">{nm}</div>'
                                 + f'<div class="ab I" style="right:40px;top:40px;font-size:40px">{k + 1}/12</div>', 1080, 600, f'tq{k}')
                 parts.append(clip(v, 0, .8, top, bot, f'q{k}')); print('  ', nm, flush=True)
             end = await png(b, f'''<div class="ab H" style="left:40px;right:40px;top:380px;font-size:150px">NUK E<br>GJETE?</div>
-                <div class="ab I" style="left:40px;right:40px;top:740px;font-size:64px">Non l'hai trovata?</div>
                 <div class="ab H" style="left:40px;right:40px;top:930px;font-size:120px;color:#fff">SHKRUAJE<br>👇</div>
-                <div class="ab I" style="left:40px;right:40px;top:1240px;font-size:54px">Scrivila nei commenti</div>
+                <div class="ab I" style="left:40px;right:40px;top:1240px;font-size:54px">Shkruaje në komente</div>
                 <img src="{BADGE}" style="position:absolute;left:50%;top:1420px;width:240px;transform:translateX(-50%) rotate(-6deg)">''', 1080, 1920, 'end1', SUN)
             parts.append(clip(None, 0, 2.2, None, None, 'q-end', still=end)); join(parts, '1-qyteti-yt.mp4')
 
@@ -139,11 +138,11 @@ async def main():
             await gm.pg.close()
             used = next((i for i, s in enumerate(st) if i > 40 and s < 10), None); print('  Zjarr! al fotogramma', used, flush=True)
             a = max(0, (used or 30) - round(1.2 * FPS))
-            t1 = await png(b, hook('KUÇEDRA ËSHTË<br>E PADREJTË', 'Kuçedra è ingiusta', 116, 160), 1080, 600, 'tk1')
-            t2 = await png(b, hook('ZJARR!', 'tre teste di fuoco su chi sta davanti', 170, 230), 1080, 600, 'tk2')
+            t1 = await png(b, hook('KUÇEDRA ËSHTË<br>E PADREJTË', '', 116, 160), 1080, 600, 'tk1')
+            t2 = await png(b, hook('ZJARR!', '', 170, 230), 1080, 600, 'tk2')
             u = used or 30
             parts = [clip(v, a / FPS, (u - a) / FPS, t1, bot, 'k1'), clip(v, u / FPS, (min(len(st), u + round(3.2 * FPS)) - u) / FPS, t2, bot, 'k2')]
-            end = await png(b, endcard('NDRYSHO<br>MENDJE.', 'Cambia idea: chi la batte? 👇',
+            end = await png(b, endcard('NDRYSHO<br>MENDJE.', 'Kush e mund? 👇',
                                        f'<img src="{POR("kulshedra")}" style="position:absolute;left:50%;top:250px;width:400px;height:400px;transform:translateX(-50%) rotate(-4deg);border-radius:50%;border:12px solid {INK}">'), 1080, 1920, 'end2', '#FFE9A8')
             parts.append(clip(None, 0, 2.2, None, None, 'k-end', still=end)); join(parts, '2-kucedra-e-padrejte.mp4')
 
@@ -154,14 +153,14 @@ async def main():
                 v, st = await g.rec(7.0, f's{k}', skip=.5, at={30: 'window.__game.race.player.byrek=10'}, probe='window.__game.race.player.byrek')
                 used = next((i for i, s in enumerate(st) if i > 30 and s < 10), None); print(f'  {nm}: {sup} al fotogramma {used}', flush=True)
                 u = used if used is not None else 30; a = max(0, u - round(.5 * FPS)); e = min(len(st), u + round(2.4 * FPS))
-                top = await png(b, hook('CILA ËSHTË<br>MË E FORTA?', 'Quale superpotere è il più forte?', 108, 120)
+                top = await png(b, hook('CILA ËSHTË<br>MË E FORTA?', '', 108, 120)
                                 + f'<div class="tag" style="left:50%;transform:translateX(-50%) rotate(-3deg);top:330px;font-size:64px;background:{SUN};color:{INK}">{k + 1}. {nm} · {sup}</div>', 1080, 600, f'ts{k}')
                 parts.append(clip(v, a / FPS, (e - a) / FPS, top, bot, f's{k}'))
             cells = ''.join(f'''<div style="position:absolute;left:{90 + (k % 2) * 470}px;top:{260 + (k // 2) * 360}px;width:430px;text-align:center">
                 <img src="{POR(pid)}" style="width:230px;height:230px;border-radius:50%;border:10px solid {INK};background:#fff">
                 <div class="tag" style="position:relative;display:inline-block;font-size:44px;background:{SUN};color:{INK};margin-top:-10px">{k + 1}. {sup if len(sup) < 12 else 'ULËRIMA!'}</div></div>''' for k, (pid, nm, sup, tr) in enumerate(SUPERS))
             end = await png(b, cells + f'''<div class="ab H" style="left:40px;right:40px;top:1040px;font-size:104px">1, 2, 3 APO 4?</div>
-                <div class="ab I" style="left:40px;right:40px;top:1170px;font-size:56px">Scrivi il numero nei commenti 👇</div>
+                <div class="ab I" style="left:40px;right:40px;top:1170px;font-size:56px">Shkruaj numrin në komente 👇</div>
                 <div class="pill" style="left:50%;transform:translateX(-50%);top:1300px;font-size:46px">LUAJ FALAS · LINK NË BIO</div>
                 <img src="{BADGE}" style="position:absolute;left:50%;top:1440px;width:230px;transform:translateX(-50%) rotate(-6deg)">''', 1080, 1920, 'end3', '#FFE9A8')
             parts.append(clip(None, 0, 2.6, None, None, 's-end', still=end)); join(parts, '3-cila-superfuqi.mp4'); await g.pg.close(); g = None
@@ -171,10 +170,10 @@ async def main():
             g4 = Game(b, '&mptest=4&city=durres'); await g4.open()
             await g4.wait_go()
             v, _ = await g4.rec(6.0, 't', skip=1.5, hide='#bPause,#bShot,.pbtn{visibility:hidden!important}')
-            t1 = await png(b, hook('4 VETË · 1 TV<br>0 KONSOL', '4 persone, 1 TV, nessuna console', 112, 160), 1080, 600, 'tt1')
-            t2 = await png(b, hook('TELEFONI<br>= TIMON', 'il telefono è il volante', 128, 160), 1080, 600, 'tt2')
+            t1 = await png(b, hook('4 VETË · 1 TV<br>0 KONSOL', '', 112, 160), 1080, 600, 'tt1')
+            t2 = await png(b, hook('TELEFONI<br>= TIMON', '', 128, 160), 1080, 600, 'tt2')
             parts = [clip(v, 0, 3.0, t1, bot, 't1'), clip(v, 3.0, 3.0, t2, bot, 't2')]
-            end = await png(b, endcard('ME KË DO<br>TË LUAJE?', 'Con chi giocheresti? Taggalo 👇',
+            end = await png(b, endcard('ME KË DO<br>TË LUAJE?', 'Tagoje 👇',
                                        '<div class="ab H" style="left:40px;right:40px;top:300px;font-size:200px">📺</div>'), 1080, 1920, 'end4', SUN)
             parts.append(clip(None, 0, 2.2, None, None, 't-end', still=end)); join(parts, '4-nje-tv-kater-veta.mp4')
             await g4.pg.close()
@@ -183,7 +182,6 @@ async def main():
             print('5 heronjte', flush=True); g = await Game(b, ql='media').open(); parts = []
             for k, (pid, nm) in enumerate(PIL):
                 c = await png(b, f'''<div class="ab H" style="left:30px;right:30px;top:230px;font-size:104px">BËRA NJË LOJË<br>ME HERONJTË TANË</div>
-                    <div class="ab I" style="left:40px;right:40px;top:500px;font-size:50px">Ho fatto un gioco con i nostri eroi</div>
                     <img src="{POR(pid)}" style="position:absolute;left:50%;top:680px;width:540px;height:540px;transform:translateX(-50%) rotate({(-4, 3, -2, 4)[k % 4]}deg);border-radius:50%;border:12px solid {INK};box-shadow:0 14px 0 {INK};background:#fff">
                     <div class="tag" style="left:50%;transform:translateX(-50%) rotate(-3deg);top:1250px;font-size:72px;background:{SUN};color:{INK}">{nm}</div>
                     <div class="ab I" style="right:40px;top:60px;font-size:40px">{k + 1}/18</div>''', 1080, 1920, f'p{k}', '#FFE9A8')
@@ -191,10 +189,9 @@ async def main():
             for k, (pid, tr, sq, it) in enumerate([('teuta', 'durres', '12 PISTA', '12 piste delle nostre città'), ('kulshedra', 'berat', 'GARA ME 8', 'gare a 8 piloti, 3 giri')]):
                 await g.race(pid, tr)
                 v, _ = await g.rec(2.0, f'h{k}', skip=1.5)
-                parts.append(clip(v, 0, 2.0, await png(b, hook(sq, it, 128, 230), 1080, 600, f'th{k}'), bot, f'h{k}'))
+                parts.append(clip(v, 0, 2.0, await png(b, hook(sq, '', 128, 230), 1080, 600, f'th{k}'), bot, f'h{k}'))
             end = await png(b, f'''<img src="{BADGE}" style="position:absolute;left:50%;top:330px;width:620px;transform:translateX(-50%) rotate(-6deg)">
                 <div class="ab H" style="left:40px;right:40px;top:1020px;font-size:112px">FALAS.<br>EDHE NË TV.</div>
-                <div class="ab I" style="left:40px;right:40px;top:1290px;font-size:54px">Gratis. Anche sulla TV.</div>
                 <div class="pill" style="left:50%;transform:translateX(-50%);top:1420px;font-size:46px">LINK NË BIO</div>''', 1080, 1920, 'end5', SUN)
             parts.append(clip(None, 0, 2.4, None, None, 'h-end', still=end)); join(parts, '5-bera-nje-loje.mp4')
         await b.close()
