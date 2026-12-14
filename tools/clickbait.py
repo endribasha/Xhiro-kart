@@ -53,7 +53,7 @@ class Game:
     """una pagina del gioco: si apre una volta e si fanno partire più gare"""
     def __init__(self, b, q='', ql='alta'): self.b, self.q, self.ql = b, q, ql  # ql: qualità grafica (con «media» niente bagliore: i superpoteri non sbiancano lo schermo)
     async def open(self, w=1080, h=920):
-        self.pg = await self.b.new_page(viewport={'width': w, 'height': h}); self.errs = []
+        self.pg = await self.b.new_page(viewport={'width': w, 'height': h}, locale='sq-AL'); self.errs = []
         self.pg.on('pageerror', lambda e: self.errs.append(str(e)[:200]))
         await self.pg.goto(GAME + '&q=' + self.ql + self.q); await self.pg.wait_for_function('window.__game && window.__xkCore', timeout=600000)
         self.ids = await self.pg.evaluate('window.__xkCore.ZB.map(c=>c.id)'); return self
