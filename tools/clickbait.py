@@ -188,10 +188,9 @@ async def main():
                     <div class="tag" style="left:50%;transform:translateX(-50%) rotate(-3deg);top:1250px;font-size:72px;background:{SUN};color:{INK}">{nm}</div>
                     <div class="ab I" style="right:40px;top:60px;font-size:40px">{k + 1}/18</div>''', 1080, 1920, f'p{k}', '#FFE9A8')
                 parts.append(clip(None, 0, .2 if k else .7, None, None, f'p{k}', still=c))
-            for k, (pid, tr, sq, it) in enumerate([('teuta', 'durres', '12 PISTA', '12 piste delle nostre città'), ('kulshedra', 'berat', 'SUPERFUQI', 'ogni eroe ha il suo superpotere')]):
+            for k, (pid, tr, sq, it) in enumerate([('teuta', 'durres', '12 PISTA', '12 piste delle nostre città'), ('kulshedra', 'berat', 'GARA ME 8', 'gare a 8 piloti, 3 giri')]):
                 await g.race(pid, tr)
-                at = {0: 'window.__game.race.player.byrek=10'} if k == 1 else None
-                v, _ = await g.rec(2.0, f'h{k}', skip=1.5, at=at)
+                v, _ = await g.rec(2.0, f'h{k}', skip=1.5)
                 parts.append(clip(v, 0, 2.0, await png(b, hook(sq, it, 128, 230), 1080, 600, f'th{k}'), bot, f'h{k}'))
             end = await png(b, f'''<img src="{BADGE}" style="position:absolute;left:50%;top:330px;width:620px;transform:translateX(-50%) rotate(-6deg)">
                 <div class="ab H" style="left:40px;right:40px;top:1020px;font-size:112px">FALAS.<br>EDHE NË TV.</div>
