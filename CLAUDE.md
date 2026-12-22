@@ -258,6 +258,14 @@ Richiesta: «senza più meshy o chatgpt... solo una pista intanto, Berat». Vale
 
 **Pubblicato sul sito il 22/12/2026** (ok di Endri): Berat e Argirocastro in Blender, 18 ritratti, Berat a mezzanotte e Pogradec nella burrasca. In attesa della sua prova su telefono e TV.
 
+## Kart a terra, finestre e altre città (22/12/2026)
+
+- **Case accese intere**: `patchHouse` ora esce subito (illuminava tutta la facciata al passaggio); al passaggio si accende circa una finestra su tre.
+- **Sospensioni** `xkSosp` (chiamata da `sync`, solo grafica: la fisica di gara non cambia). Ogni ruota legge la strada disegnata (`xkStrada`), il piano delle quattro ruote inclina il kart, il telaio (`glb.corpo`) si muove su tre molle (altezza, beccheggio, rollio). Ombre di contatto: `ax.ombra` (4 ruote + scocca). Prova: `tests/assetto.py --track <id> [--foto cartella]`: distanza ruote-strada, deve dare 0% staccate o dentro (prima, ad Argirocastro, 16% e 23%).
+- **Le altre città**: `xkCostruisci` accende `XKBZ.auto` per gli id in `xkCittaBz` (luce `rim`, `strada`, `sole`, `cielo`, finestre `luci`, `neve`). `GA()` → `xkEstrai` riconosce «scatola + tetto a piramide» e mette le case di Berat (tetti rossi) o di Argirocastro (tetti grigi); `Qg(xkA("tipo", ...))` mette gli alberi di Blender (`tools/blender/alberi/`, 76 KB); `xkVille` per Durazzo e Valona; `xkRupe` è la parete della cascata di Theth.
+- **Da fare**: i palazzi di Tirana, Durazzo, Valona e Ksamil sono ancora quelli vecchi; moschee e torri di Prizren, Pogradec e Durazzo anche.
+- `tests/piste.py vecchio.html nuovo.html id,id`: tracciato, numero di ostacoli e isola devono restare UGUALI (lo sono su tutte e 14). Senza GPU, in media: triangoli da -1% a -18%, tempo per fotogramma da +7% a +35% (Theth il peggiore).
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
