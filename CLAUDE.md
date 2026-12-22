@@ -256,6 +256,8 @@ Richiesta: «senza più meshy o chatgpt... solo una pista intanto, Berat». Vale
 - Pista, ostacoli e isola identici. Senza GPU: triangoli in alta 529 → 568 mila, tempo per fotogramma +10% in alta e +20% in media.
 - Per una pista nuova: accendere `XKBZ.att` all'inizio di `build`, spegnerlo dopo `Wg(...)` e rimettere `KA.flat`.
 
+**Pubblicato sul sito il 22/12/2026** (ok di Endri): Berat e Argirocastro in Blender, 18 ritratti, Berat a mezzanotte e Pogradec nella burrasca. In attesa della sua prova su telefono e TV.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
