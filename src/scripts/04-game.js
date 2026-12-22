@@ -15368,7 +15368,31 @@ void main() {
     return C.name = g.name, Q || (C.gpuType = g.gpuType), C;
   }
   var b4 = new gB(), q4 = new sB(), _4 = new eg(), $4 = new V(), An = new V(), EM = new l(), uQ = { film: false, segK: 1 };
+  // inclinazione della strada in un punto: la pozza di luce segue salite e curve sopraelevate
+  function xkTilt(g, s, d) {
+    let a = {}, b0 = {}, c = {}, e = {};
+    g.pointAt(s + 5, d, a), g.pointAt(s - 5, d, b0), g.pointAt(s, d + 2, c), g.pointAt(s, d - 2, e);
+    let u = new V(a.x - b0.x, a.y - b0.y, a.z - b0.z), v = new V(c.x - e.x, c.y - e.y, c.z - e.z), n = u.cross(v).normalize();
+    return n.y < 0 && n.negate(), new sB().setFromUnitVectors(new V(0, 1, 0), n.y > 0.7 ? n : new V(0, 1, 0));
+  }
+  // Le finestre delle case erano scatole scure: qui ricevono cornice, croce e davanzale (riconosciute da misura e colore)
+  function xkWindow(g, A, B, Q) {
+    let p = g.parameters;
+    if (!XKDT.on || Q.win || !p || p.depth === undefined || p.widthSegments !== 1) return null;
+    let sw = p.width <= 0.16 && p.depth >= 0.5, w = sw ? p.depth : p.width, d = sw ? p.width : p.depth, h = p.height;
+    if (d < 0.06 || d > 0.2 || w < 0.5 || w > 2.1 || h < 0.7 || h > 2.4 || h / w < 0.6) return null;
+    let c = new l(A), lu = c.r * 0.3 + c.g * 0.59 + c.b * 0.11;
+    if (lu > 0.075 && !(c.b > c.r * 1.6 && lu < 0.2)) return null;
+    let T = Q.jitter === undefined ? { jitter: 0.02, win: 1 } : { ...Q, win: 1 }, P = [t(g, lu > 0.075 ? A : "#26303c", B, T)], fr = "#d8cfbd";
+    for (let z of [1, -1]) {
+      let q = (W, H0, x, y, off, col) => { let G = new GB(W, H0); z < 0 && G.rotateY(Math.PI), G.translate(x, y, z * (d / 2 + off)), sw && G.rotateY(Math.PI / 2), P.push(t(G, col, B, T)); };
+      q(w + 0.26, h + 0.26, 0, 0, -0.03, fr), q(0.07, h, 0, 0, 0.02, fr), q(w, 0.07, 0, h * 0.12, 0.02, fr), q(w + 0.36, 0.13, 0, -h / 2 - 0.1, 0.03, "#b9ae9b");
+    }
+    return GA(P);
+  }
   function t(g, A, B = {}, Q = {}) {
+    let win = xkWindow(g, A, B, Q);
+    if (win) return win;
     let E = g.index ? g.toNonIndexed() : g.clone();
     for (let I of Object.keys(E.attributes)) I !== "position" && I !== "normal" && E.deleteAttribute(I);
     _4.set(B.rx || 0, B.ry || 0, B.rz || 0, B.order || "XYZ"), q4.setFromEuler(_4);
@@ -15415,9 +15439,94 @@ void main() {
 #include <opaque_fragment>`)), A && A(B);
     };
   }
+  // ===== Dettaglio dei materiali delle piste (22/12/2026) =====
+  // Un solo pezzo di shader per tutta la scenografia: dal colore e dall'inclinazione riconosce pietra (blocchi e malta), tetti (tegole),
+  // legno (venature), foglie (ciuffi e normali mosse) e intonaco (macchie leggere). Le coordinate sono quelle dell'oggetto × la sua scala,
+  // quindi il disegno non scivola quando l'oggetto si muove. Spento in qualità bassa (TV e GPU deboli).
+  // mode: 0 niente, 1 tutto, 2 solo intonaco (palazzi con finestre disegnate dallo shader), 3 tetto sicuro, 4 roccia
+  const XKDT = { on: true, tex: null };
+  const xkDetTex = () => XKDT.tex || (XKDT.tex = FU());
+  const XK_NODET = new Set(["char", "glossy", "atlas", "pflag", "bunting", "tire", "flower", "nodet"]);
+  const xkDetMode = (n) => XK_NODET.has(n) ? 0 : n === "block" ? 2 : n === "roof" ? 3 : n === "rock" ? 4 : n === "autumn" ? 5 : 1;
+  function xkDetail(B, mode) {
+    if (!mode || !XKDT.on) return;
+    B.uniforms.uDet = { value: xkDetTex() };
+    B.vertexShader = B.vertexShader.replace("#include <common>", `#include <common>
+varying vec3 vXp; varying vec3 vXn;`).replace("#include <begin_vertex>", `#include <begin_vertex>
+{ vec3 xs = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
+#ifdef USE_INSTANCING
+  xs *= vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+#endif
+  vXp = position * xs; vXn = normal / max(xs, vec3(1e-4)); }`);
+    B.fragmentShader = B.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vXp; varying vec3 vXn; uniform sampler2D uDet; float xkLf = 0.0; vec3 xkLn = vec3(0.0);
+float xkH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`).replace("#include <color_fragment>", `#include <color_fragment>
+{
+  vec3 P = vXp, N = normalize(vXn), A = abs(N), C = diffuseColor.rgb;
+  float dist = length(vViewPosition), fd = 1.0 - smoothstep(70.0, 210.0, dist);
+  vec2 q = A.y > 0.75 ? P.xz : vec2(A.x > A.z ? P.z : P.x, P.y);
+  vec3 n1 = texture2D(uDet, q * 0.09).rgb, n2 = texture2D(uDet, q * 0.47 + 0.31).rgb;
+  float noise = n1.b * 0.55 + n2.g * 0.45;
+  vec3 K = vec3(0.80 + 0.40 * noise);
+  float pw = length(fwidth(P)), near = fd * (1.0 - smoothstep(0.10, 0.34, pw));
+${mode === 2 ? "" : `  float mx = max(C.r, max(C.g, C.b)), mn = min(C.r, min(C.g, C.b)), sat = (mx - mn) / max(mx, 1e-3), L = dot(C, vec3(0.3, 0.55, 0.15)), gr = C.g / max(C.r, 1e-3);
+  float leaf = ${mode === 5 ? "smoothstep(0.76, 0.88, sat)" : mode >= 3 ? "0.0" : "smoothstep(1.08, 1.25, gr) * smoothstep(1.15, 1.45, C.g / max(C.b, 1e-3))"};
+  float slope = smoothstep(0.16, 0.26, N.y) * (1.0 - smoothstep(0.93, 0.975, N.y));
+  float roof = ${mode === 3 ? "slope" : mode === 4 ? "0.0" : "slope * (1.0 - smoothstep(0.40, 0.50, gr)) * smoothstep(0.10, 0.2, C.r) * step(C.b, C.g * 1.05)"};
+  float warm = step(C.b, C.r + 0.015) * (1.0 - leaf) * (1.0 - roof);
+  float stone = ${mode === 4 ? "0.0" : "warm * (1.0 - smoothstep(0.55, 0.78, A.y)) * (1.0 - smoothstep(0.52, 0.64, L)) * smoothstep(0.015, 0.05, L) * (1.0 - smoothstep(0.50, 0.62, sat))"};
+  float wood = warm * smoothstep(0.56, 0.66, sat) * smoothstep(0.38, 0.46, gr) * (1.0 - smoothstep(0.26, 0.36, L));
+  if (stone > 0.01 && near > 0.01) {
+    vec2 b = vec2(q.x / 0.96, q.y / 0.44); float row = floor(b.y); b.x = b.x * (0.82 + 0.42 * xkH(vec2(row, 9.0))) + xkH(vec2(row, 3.0));
+    vec2 f = fract(b), ce = floor(b); float d = min(min(f.x, 1.0 - f.x) * 0.96, min(f.y, 1.0 - f.y) * 0.44) + (n2.r - 0.5) * 0.03;
+    float m = 1.0 - smoothstep(0.012, 0.034 + pw, d), h = xkH(ce);
+    vec3 tint = mix(vec3(1.05, 1.0, 0.92), vec3(0.93, 0.98, 1.05), xkH(ce + 7.0));
+    K *= mix(vec3(1.0), tint * (0.80 + 0.36 * h) * (1.0 - 0.36 * m) * (1.0 + 0.16 * smoothstep(0.55, 0.9, f.y) * (1.0 - m)), stone * near);
+  }
+  if (roof > 0.01 && near > 0.01) {
+    vec2 t = normalize(vec2(N.z, -N.x) + 1e-4); float u = dot(P.xz, t) / 0.36, v = P.y / max(0.25, sqrt(1.0 - N.y * N.y)) / 0.62;
+    float row = floor(v), fv = fract(v), fu = fract(u); float arc = sqrt(max(0.0, 1.0 - pow(fu * 2.0 - 1.0, 2.0)));
+    K *= mix(1.0, (0.62 + 0.48 * arc) * (0.74 + 0.32 * smoothstep(0.0, 0.22, fv)) * (0.86 + 0.26 * xkH(vec2(floor(u), row))), roof * near);
+  }
+  if (wood > 0.01) {
+    float gv = texture2D(uDet, A.y > 0.75 ? q.yx * vec2(0.5, 0.045) : q * vec2(0.5, 0.045)).r, pl = fract(q.x / 0.34);
+    K *= mix(1.0, (0.72 + 0.52 * gv) * (1.0 - 0.35 * near * (1.0 - smoothstep(0.02, 0.07 + pw, min(pl, 1.0 - pl))) * (1.0 - step(0.75, A.y))), wood);
+  }
+  if (leaf > 0.01) {
+    vec3 a = texture2D(uDet, P.xy * 0.11 + 0.13).rgb, b = texture2D(uDet, P.zy * 0.11 + 0.57).rgb, c = texture2D(uDet, P.xz * 0.27).rgb;
+    float w = smoothstep(0.40, 0.58, a.b * A.z + b.b * A.x + c.b * A.y + (c.r - 0.5) * 0.35 + (a.r - 0.5) * 0.2);
+    float fl = leaf * (1.0 - smoothstep(180.0, 420.0, dist));
+    K *= mix(vec3(1.0), mix(vec3(0.52, 0.60, 0.60), vec3(1.32, 1.20, 0.84), w), fl);
+    xkLf = fl * (1.0 - smoothstep(0.86, 0.97, A.y)); xkLn = vec3(a.r - 0.5, w - 0.5, b.r - 0.5);
+  }`}
+  diffuseColor.rgb = C * mix(vec3(1.0), K, 0.25 + 0.75 * fd);
+}`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+normal = normalize(normal + (viewMatrix * vec4(xkLn, 0.0)).xyz * xkLf * 1.5);`);
+  }
+  // Facciate dei palazzi: finestre con cornice, davanzale, vetro sfumato, persiane e tende, tutto con filtro (niente sfarfallio da lontano)
+  const XK_FACADE = `
+float xkPb(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x) - a, 0.0, b - a); }
+float xkPu(float x, float a, float b, float w) { w = max(w, 1e-3); return (xkPb(x + 0.5 * w, a, b) - xkPb(x - 0.5 * w, a, b)) / w; }
+vec3 xkFacade(inout vec3 C, vec2 g, float seed, float shut) { // ritorna: x vetro, y tenda, z lontananza
+  vec2 fw = fwidth(g); float far = smoothstep(0.3, 0.75, max(fw.x, fw.y)), nr = 1.0 - far;
+  float h = fract(sin(dot(floor(g) + seed, vec2(39.35, 11.13))) * 43758.5453);
+  float win = xkPu(g.x, 0.27, 0.73, fw.x) * xkPu(g.y, 0.25, 0.78, fw.y);
+  float frame = max(0.0, xkPu(g.x, 0.225, 0.775, fw.x) * xkPu(g.y, 0.19, 0.83, fw.y) - win);
+  float bars = (xkPu(g.x, 0.486, 0.514, fw.x) + xkPu(g.y, 0.60, 0.628, fw.y)) * win * nr;
+  float under = xkPu(g.x, 0.24, 0.76, fw.x) * xkPu(g.y, 0.05, 0.19, fw.y);
+  C *= 1.0 - 0.20 * under * nr; C *= 1.0 + 0.16 * xkPu(g.y, 0.965, 1.0, fw.y) - 0.20 * xkPu(g.y, 0.925, 0.965, fw.y);
+  if (shut > 0.5) { float sh = (xkPu(g.x, 0.11, 0.225, fw.x) + xkPu(g.x, 0.775, 0.89, fw.x)) * xkPu(g.y, 0.23, 0.80, fw.y) * step(0.35, fract(seed * 0.173)) * nr;
+    vec3 sc = fract(seed * 0.37) > 0.5 ? vec3(0.10, 0.22, 0.17) : vec3(0.26, 0.12, 0.06); C = mix(C, sc * (0.8 + 0.5 * step(0.5, fract(g.y * 22.0)) * nr), sh * 0.9); }
+  C = mix(C, min(C * 0.5 + vec3(0.42, 0.40, 0.36), vec3(1.0)), clamp(frame, 0.0, 1.0) * 0.8);
+  vec3 gl = mix(vec3(0.05, 0.07, 0.11), vec3(0.26, 0.36, 0.48), smoothstep(0.2, 0.9, fract(g.y) * 0.7 + fract(g.x) * 0.45)); gl *= 1.0 - 0.45 * xkPu(g.y, 0.70, 0.78, fw.y) * nr;
+  C = mix(C, mix(gl, vec3(0.10, 0.13, 0.19), far), win * 0.94);
+  C = mix(C, vec3(0.62, 0.60, 0.55), clamp(bars, 0.0, 1.0) * 0.85);
+  float cur = (h > 0.4 ? xkPu(g.x, 0.27, 0.36, fw.x) + xkPu(g.x, 0.64, 0.73, fw.x) : h > 0.2 ? xkPu(g.y, 0.55, 0.78, fw.y) : 0.0) * nr;
+  return vec3(win * (1.0 - clamp(bars, 0.0, 1.0)), cur, far);
+}`;
   function IB(g = {}, A = 0, B = "") {
-    let Q = new iE({ vertexColors: true, ...g });
-    return Q.onBeforeCompile = PC(A), Q.customProgramCacheKey = () => "toon" + A, Q;
+    let Q = new iE({ vertexColors: true, ...g }), mode = A >= 0.2 ? 0 : xkDetMode(B);
+    return Q.onBeforeCompile = PC(A, (S) => xkDetail(S, mode)), Q.customProgramCacheKey = () => "toon" + A + "d" + (XKDT.on ? mode : 0), Q;
   }
   var bi = /* @__PURE__ */ new Map();
   function Bn(g, A = "#22181c") {
@@ -15511,13 +15620,30 @@ void main() {
     let C = new PQ(A);
     return C.wrapS = C.wrapT = yQ, C.anisotropy = 4, C.needsUpdate = true, C;
   }
+  // tessera d'erba: ciuffi di fili chiari su fondo scuro (canale rosso), direzione dei fili nel verde
+  function xkGrassTex() {
+    if (XKDT.grass) return XKDT.grass;
+    let t0 = VB(512, 512, (g, A, B) => {
+      g.fillStyle = "rgb(70,128,0)", g.fillRect(0, 0, A, B);
+      let r = $A(77);
+      for (let i = 0; i < 5200; i++) {
+        let x = r() * A, y = r() * B, h = 9 + r() * 17, lean = (r() - 0.5) * 13, v = 60 + i / 5200 * 95 + r() * 75;
+        g.strokeStyle = `rgb(${v | 0},${128 + lean * 9 | 0},0)`, g.lineWidth = 1.1 + r() * 1.7;
+        for (let ox of [-A, 0, A]) for (let oy of [-B, 0, B]) {
+          if (x + ox < -30 || x + ox > A + 30 || y + oy < -30 || y + oy > B + 30) continue;
+          g.beginPath(), g.moveTo(x + ox, y + oy), g.quadraticCurveTo(x + ox + lean * 0.2, y + oy - h * 0.6, x + ox + lean, y + oy - h), g.stroke();
+        }
+      }
+    }, { repeat: true, aniso: 8 });
+    return t0.colorSpace = TE, XKDT.grass = t0;
+  }
   function cU() {
     let g = new iE({ vertexColors: true }), A = FU();
     return g.onBeforeCompile = PC(0, (B) => {
       B.uniforms.uDetail = { value: A }, B.vertexShader = B.vertexShader.replace("#include <common>", `#include <common>
-varying vec3 vWp;`).replace("#include <project_vertex>", `#include <project_vertex>
-vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;`), B.fragmentShader = B.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment>", `#include <color_fragment>
+varying vec3 vWp; varying vec3 vWn;`).replace("#include <project_vertex>", `#include <project_vertex>
+vWn = mat3(modelMatrix) * normal; vWp = (modelMatrix * vec4(transformed, 1.0)).xyz;`), B.fragmentShader = B.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D uGrass; vec3 xkTn = vec3(0.0);`).replace("#include <color_fragment>", `#include <color_fragment>
         float dCam = length(vWp - cameraPosition);
         float fine = smoothstep(0.28, 0.72, texture2D(uDetail, vWp.xz * 0.12).r);
         float mid = smoothstep(0.3, 0.7, texture2D(uDetail, vWp.xz * 0.031).b);
@@ -15525,8 +15651,32 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
         float fade = 1.0 - smoothstep(40.0, 220.0, dCam);
         float det = mix(1.0, 0.78 + 0.4 * fine, fade) * (0.84 + 0.3 * mid) * (0.88 + 0.24 * big);
         diffuseColor.rgb *= det;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.03, 0.82), big * 0.5);`);
-    }), g.customProgramCacheKey = () => "terrainDetail", g;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.08, 1.03, 0.82), big * 0.5);
+        #ifdef XKDET
+        {
+          vec3 C = diffuseColor.rgb; float ny = normalize(vWn).y;
+          float gk = smoothstep(1.05, 1.3, C.g / max(C.r, 1e-3)) * smoothstep(0.72, 0.86, ny);
+          // erba: fili disegnati da vicino, zolle chiare e scure a mezza distanza
+          float nr = 1.0 - smoothstep(14.0, 60.0, dCam);
+          vec3 gA = texture2D(uGrass, vWp.xz * 0.21).rgb, gB = texture2D(uGrass, vWp.zx * 0.083 + 0.37).rgb;
+          float bl = mix(gB.r, gA.r * 0.65 + gB.r * 0.35, nr);
+          vec3 gc = C * mix(vec3(0.62, 0.70, 0.62), vec3(1.32, 1.22, 0.92), bl);
+          gc = mix(gc, gc * vec3(1.22, 1.06, 0.70), smoothstep(0.55, 0.8, mid) * 0.45);
+          gc = mix(gc, vec3(dot(gc, vec3(0.3, 0.55, 0.15))) * vec3(1.02, 1.04, 0.80), 0.24);
+          diffuseColor.rgb = mix(C, gc, gk * (1.0 - 0.65 * smoothstep(120.0, 420.0, dCam)));
+          // roccia: strati e crepe dove il terreno è ripido
+          float rk = (1.0 - smoothstep(0.62, 0.84, ny)) * (1.0 - 0.9 * smoothstep(0.62, 0.8, min(C.r, min(C.g, C.b))));
+          vec2 rq = vec2(vWp.x + vWp.z, vWp.y);
+          float st = texture2D(uDetail, rq * vec2(0.010, 0.045)).b, cr = texture2D(uDetail, rq * vec2(0.055, 0.021) + 0.4).r;
+          diffuseColor.rgb *= mix(1.0, (0.62 + 0.72 * smoothstep(0.32, 0.66, st)) * (0.80 + 0.38 * smoothstep(0.25, 0.6, cr)), rk * 0.8);
+          xkTn = vec3(cr - 0.5, st - 0.5, fine - 0.5) * rk * 0.9 + vec3(gA.r - 0.5, 0.0, gA.g - 0.5) * gk * nr * 0.55;
+        }
+        #endif`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        #ifdef XKDET
+        normal = normalize(normal + (viewMatrix * vec4(xkTn, 0.0)).xyz);
+        #endif`);
+      XKDT.on && (B.uniforms.uGrass = { value: xkGrassTex() }, B.fragmentShader = "#define XKDET\n" + B.fragmentShader);
+    }), g.customProgramCacheKey = () => "terrainDetail" + (XKDT.on ? 1 : 0), g;
   }
   function VB(g, A, B, Q = {}) {
     let E = document.createElement("canvas");
@@ -15535,6 +15685,14 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
     B(D, g, A);
     let I = new PQ(E);
     return I.colorSpace = gg, I.anisotropy = Q.aniso ?? 4, Q.repeat && (I.wrapS = I.wrapT = yQ), Q.nearest && (I.magFilter = _g), I.needsUpdate = true, I;
+  }
+  // alone di lampione: sfuma fino a zero senza bordo (con HQ il centro largo diventava un disco)
+  function xkHalo() {
+    return VB(128, 128, (B, Q) => {
+      let E = B.createRadialGradient(Q / 2, Q / 2, 0, Q / 2, Q / 2, Q / 2);
+      for (let i = 0; i <= 12; i++) { let r = i / 12; E.addColorStop(r, `rgba(255,255,255,${(Math.pow(1 - r, 3.2) * 0.62).toFixed(4)})`); }
+      B.fillStyle = E, B.fillRect(0, 0, Q, Q);
+    }, { aniso: 1 });
   }
   function HQ(g = 64, A = 0) {
     return VB(g, g, (B, Q) => {
@@ -15645,19 +15803,23 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
     let A = new NA();
     A.name = "mountains";
     let B = zB(91), Q = (E, D, I, C, f, w, P) => {
-      let o = [], M = [], Y = new l(C), h = new l(f), i = new l("#f2f6fb");
-      for (let F = 0; F <= 120; F++) {
-        let x = F / 120 * Math.PI * 2, v = B(Math.cos(x) * 3 + w, Math.sin(x) * 3 + w) * 0.6 + B(Math.cos(x) * 9 + w, Math.sin(x) * 9) * 0.4, G = D + (I - D) * Math.max(0, v * 0.5 + 0.5) ** 1.4;
-        typeof P == "function" ? G *= P(x) : P && Math.abs((x - P + Math.PI * 3) % (Math.PI * 2) - Math.PI) < 0.25 && (G *= 0.35);
-        let J = (g.cx ?? -30) + Math.cos(x) * E, d = (g.cz ?? -80) + Math.sin(x) * E;
-        o.push(J, -40, d, J * 1, G, d);
-        let U = G > I * 0.72 && !g.noSnow ? i : h;
-        M.push(Y.r, Y.g, Y.b, U.r, U.g, U.b);
+      // 22/12/2026: 9 file di vertici invece di 2, con creste, canaloni e neve che comincia a una quota (prima la neve sfumava fino a terra come una tenda)
+      let o = [], M = [], Y = new l(C), h = new l(f), i = new l("#f2f6fb"), S = 240, K = 8, T = new l();
+      for (let F = 0; F <= S; F++) {
+        let x = F / S * Math.PI * 2, c = Math.cos(x), q = Math.sin(x), v = B(c * 3 + w, q * 3 + w) * 0.6 + B(c * 9 + w, q * 9) * 0.4, G = D + (I - D) * Math.max(0, v * 0.5 + 0.5) ** 1.4;
+        G *= 1 + 0.10 * B(c * 26 + w, q * 26) + 0.05 * B(c * 61, q * 61 + w), typeof P == "function" ? G *= P(x) : P && Math.abs((x - P + Math.PI * 3) % (Math.PI * 2) - Math.PI) < 0.25 && (G *= 0.35);
+        for (let k = 0; k <= K; k++) {
+          let t0 = k / K, r = E * (1 - 0.09 * (1 - t0)), H = -40 + (G + 40) * t0, rd = 1 - 2 * Math.abs(B(c * 9 + t0 * 2.2 + w, q * 9 - t0 * 1.8)), g2 = B(c * 20 + t0 * 5, q * 20 + w - t0 * 4);
+          o.push((g.cx ?? -30) + c * r, H, (g.cz ?? -80) + q * r);
+          T.copy(Y).lerp(h, t0).multiplyScalar(0.90 + 0.11 * rd * (0.3 + t0) + 0.07 * g2);
+          g.noSnow || T.lerp(i, 0.92 * cA(0.54, 0.68, H / I + 0.10 * rd + 0.05 * g2)).multiplyScalar(0.96 + 0.05 * rd);
+          M.push(Math.min(1, T.r), Math.min(1, T.g), Math.min(1, T.b));
+        }
       }
-      let e = [];
-      for (let F = 0; F < 120; F++) {
-        let x = F * 2;
-        e.push(x, x + 2, x + 1, x + 1, x + 2, x + 3);
+      let e = [], J = K + 1;
+      for (let F = 0; F < S; F++) for (let k = 0; k < K; k++) {
+        let x = F * J + k;
+        e.push(x, x + J, x + 1, x + 1, x + J, x + J + 1);
       }
       let n = new DB();
       n.setAttribute("position", new pA(o, 3)), n.setAttribute("color", new pA(M, 3)), n.setIndex(e);
@@ -15693,32 +15855,50 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
     }, C;
   }
   function Og(g = {}) {
-    let A = new RB({ side: iQ, depthWrite: false, fog: false, uniforms: { top: { value: new l(g.top || GU) }, hor: { value: new l(g.hor || S8) }, sun: { value: (g.sun || a8).clone() }, tint: { value: 0 }, band: { value: new l(g.band || S8) }, bandK: { value: g.bandK ?? 0 }, sunCol: { value: new l(g.sunCol || "#fff0b8") }, sunSize: { value: g.sunSize ?? 900 }, haloK: { value: g.haloK ?? 0.28 }, below: { value: new l(g.below || g.hor || S8) } }, vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }", fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 sun; uniform float tint; uniform vec3 band; uniform float bandK; uniform vec3 sunCol; uniform float sunSize; uniform float haloK; uniform vec3 below; varying vec3 vD;
+    let A = new RB({ side: iQ, depthWrite: false, fog: false, uniforms: { top: { value: new l(g.top || GU) }, hor: { value: new l(g.hor || S8) }, sun: { value: (g.sun || a8).clone() }, tint: { value: 0 }, band: { value: new l(g.band || S8) }, bandK: { value: g.bandK ?? 0 }, sunCol: { value: new l(g.sunCol || "#fff0b8") }, sunSize: { value: g.sunSize ?? 900 }, haloK: { value: g.haloK ?? 0.28 }, below: { value: new l(g.below || g.hor || S8) }, uDet: { value: xkDetTex() }, uCl: { value: XKDT.on ? g.cirri ?? 0.62 : 0 } }, vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }", fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 sun; uniform float tint; uniform vec3 band; uniform float bandK; uniform vec3 sunCol; uniform float sunSize; uniform float haloK; uniform vec3 below; uniform sampler2D uDet; uniform float uCl; varying vec3 vD;
       void main(){ float h = clamp(vD.y, -0.2, 1.0);
         vec3 c = mix(hor, top, pow(clamp(h*1.25,0.,1.), 0.62 - bandK * 0.14));
         vec3 d = normalize(vD); float s = max(dot(d, normalize(sun)), 0.);
         float az = max(dot(normalize(d.xz + 1e-4), normalize(sun.xz + 1e-4)), 0.);
         c = mix(c, band, bandK * exp(-abs(h) * 9.0) * (0.45 + 0.55 * az));
         if (h < 0.0) c = mix(c, below, smoothstep(0.0, -0.08, h));
+        if (uCl > 0.0 && h > 0.015) { // cirri a pennellate, come nei dipinti delle città
+          vec2 q = d.xz / (d.y + 0.16); q = vec2(q.x * 0.83 + q.y * 0.55, q.y * 0.83 - q.x * 0.55);
+          float a = texture2D(uDet, q * vec2(0.020, 0.085)).b, b = texture2D(uDet, q * vec2(0.055, 0.31) + 0.37).r, e = texture2D(uDet, q * vec2(0.013, 0.021) + 0.7).g;
+          float m = smoothstep(0.50, 0.70, a * 0.70 + b * 0.30) * smoothstep(0.38, 0.62, e) * smoothstep(0.07, 0.30, h);
+          float lu = dot(hor, vec3(0.3, 0.55, 0.15)); vec3 cc = mix(hor * 1.12, vec3(1.0), 0.62 * smoothstep(0.12, 0.6, lu)) + sunCol * pow(s, 5.0) * 0.18 * haloK;
+          c = mix(c, cc, m * uCl); }
         c += sunCol*(pow(s, sunSize)*3.0 + pow(s, 24.)*haloK + pow(s,4.)*0.06*(1.0 + haloK*3.0));
         c = mix(c, vec3(0.78,0.86,0.95), tint*0.5);
         gl_FragColor = vec4(c,1.); }` }), B = new hA(new lA(2600, 32, 16), A);
     return B.renderOrder = -10, B.frustumCulled = false, B.name = "sky", B;
   }
+  function xkCloudTex() {
+    return VB(1024, 512, (c, A, B) => {
+      let r = $A(19), puff = (x, y, R, col, al) => { let q = c.createRadialGradient(x, y, 0, x, y, R); q.addColorStop(0, `rgba(${col},${al})`), q.addColorStop(0.62, `rgba(${col},${al * 0.86})`), q.addColorStop(1, `rgba(${col},0)`), c.fillStyle = q, c.fillRect(x - R, y - R, R * 2, R * 2); };
+      for (let k = 0; k < 4; k++) {
+        let ox = k % 2 * 512, oy = Math.floor(k / 2) * 256, base = oy + 196, P = [];
+        c.save(), c.beginPath(), c.rect(ox + 2, oy + 2, 508, 252), c.clip();
+        for (let i = 0; i < 30; i++) { let u = r() * 2 - 1, R = 24 + (1 - u * u) * (26 + r() * 34); P.push([ox + 256 + u * 178, base - R * 0.55 - (1 - Math.abs(u)) ** 1.3 * r() * 88, R]); }
+        P.sort((a, b) => a[1] - b[1]);
+        for (let [x, y, R] of P) puff(x, y + 7, R, "176,190,212", 0.5);
+        for (let [x, y, R] of P) puff(x - R * 0.12, y - R * 0.16, R * 0.86, "255,255,255", 0.62);
+        for (let i = 0; i < 9; i++) puff(ox + 90 + r() * 332, base + 6, 34 + r() * 26, "188,200,220", 0.34);
+        c.globalCompositeOperation = "destination-out"; let q = c.createLinearGradient(0, base + 4, 0, base + 50); q.addColorStop(0, "rgba(0,0,0,0)"), q.addColorStop(1, "rgba(0,0,0,1)"), c.fillStyle = q, c.fillRect(ox, base + 4, 512, 60), c.restore();
+      }
+    }, { aniso: 1 });
+  }
   function rg(g = {}) {
+    // nuvole disegnate su lastre rivolte al centro della pista (prima erano palle 3D): tinta = colore del materiale, come prima
     let A = $A(g.seed || 11), B = [];
     for (let D = 0; D < (g.n || 13); D++) {
-      let I = [], C = 4 + Math.floor(A() * 4);
-      for (let Y = 0; Y < C; Y++) {
-        let h = 34 + A() * 38;
-        I.push(t(new Ag(h, 1), g.color || "#ffffff", { x: (Y - C / 2) * 42 + A() * 20, y: A() * 18, z: A() * 30, sy: 0.62 }, { jitter: 0.02, shadeY: [-30, 25, 0.22] }));
-      }
-      let f = (g.arc ? g.arc[0] + (g.arc[1] - g.arc[0]) * (D / (g.n || 13)) : D / 13 * Math.PI * 2) + A() * 0.3, w = 1500 + A() * 650, P = GA(I), H = g.cx ?? -30, o = g.cz ?? -80, M = new tg();
-      M.position.set(Math.cos(f) * w + H, (g.y0 ?? 330) + A() * (g.dy ?? 220), Math.sin(f) * w + o), M.lookAt(H, M.position.y, o), M.updateMatrix(), P.applyMatrix4(M.matrix), B.push(P);
+      let f = (g.arc ? g.arc[0] + (g.arc[1] - g.arc[0]) * (D / (g.n || 13)) : D / (g.n || 13) * Math.PI * 2) + A() * 0.3, w = 1500 + A() * 650, H = g.cx ?? -30, o = g.cz ?? -80, k = Math.floor(A() * 4), W = 330 + A() * 330, P = new GB(W, W * 0.5), M = new tg(), T = P.attributes.uv, fl = A() < 0.5;
+      for (let i = 0; i < 4; i++) T.setXY(i, (k % 2 + (fl ? 1 - T.getX(i) : T.getX(i))) / 2, (Math.floor(k / 2) + T.getY(i)) / 2);
+      M.position.set(Math.cos(f) * w + H, (g.y0 ?? 330) + A() * (g.dy ?? 220), Math.sin(f) * w + o), M.lookAt(H, M.position.y * 0.4, o), M.updateMatrix(), P.applyMatrix4(M.matrix), B.push(P);
     }
     let Q = new NA();
     Q.name = "clouds";
-    let E = new hA(GA(B), new EB({ vertexColors: true, fog: false, color: g.tint || "#ffffff" }));
+    let E = new hA(GA(B), new EB({ map: xkCloudTex(), fog: false, color: g.tint || "#ffffff", transparent: true, depthWrite: false }));
     return E.renderOrder = -4, E.frustumCulled = false, Q.userData.mat = E.material, Q.add(E), Q.userData.tick = (D) => {
       Q.rotation.y = D * 4e-3;
     }, Q;
@@ -15776,7 +15956,7 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
       }
     }, A.userData.setOpen(0), A;
   }
-  var JU = 8;
+  var JU = 16;
   function xU() {
     return VB(256, 256, (g, A, B) => {
       g.fillStyle = "#7a7472", g.fillRect(0, 0, A, B);
@@ -16105,8 +16285,8 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
       return a ? [[-k.W[O], k.W[O], a]] : [];
     }), D = {}, I = (k) => {
       if (D[k]) return D[k];
-      let O = D[k] = new mB({ map: k === "asphalt" ? XKT("asphalt", 2, XKStripes) : k === "cobble" ? XKT("cobble", 4) : k === "slab" ? XKT("slab", 4) : k === "sand" ? XKT("sand") : k === "arena" ? XKT("arena") : k === "tiles" ? XKT("tiles") : k === "mosaic" ? XKT("mosaic") : k === "steps" ? XKT("steps") : k === "bazaar" ? XKT("bazaar") : k === "planks" ? XKT("planks", 6) : XKT("concrete") });
-      return B.roadPatch && B.roadPatch(O, k), O;
+      let O = D[k] = new mB({ map: k === "asphalt" ? xkAsphalt() : k === "cobble" ? XKT("cobble", 4, xkTone("cobble")) : k === "slab" ? XKT("slab", 4, xkTone("slab")) : k === "sand" ? XKT("sand", 1, xkTone("sand")) : k === "arena" ? XKT("arena", 1, xkTone("arena")) : k === "tiles" ? XKT("tiles", 1, xkTone("tiles")) : k === "mosaic" ? XKT("mosaic", 1, xkTone("mosaic")) : k === "steps" ? XKT("steps", 1, xkTone("steps")) : k === "bazaar" ? XKT("bazaar", 1, xkTone("bazaar")) : k === "planks" ? XKT("planks", 6, xkTone("planks")) : XKT("concrete") });
+      return B.roadPatch && B.roadPatch(O, k), xkRoadDet(O, k), O;
     }, C = g.N, f = [];
     for (let k = 0; k < C; k++) f.push(E(g, k));
     let w = (k) => f[k].map((O) => O[2]).join("|");
@@ -16137,6 +16317,10 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
     let P = [], H = [], o = new l("#e41e20"), M = new l("#f6f1e7"), Y = (k, O, a, Z, gA, fA, W) => {
       k.push(...a, ...Z, ...gA, ...Z, ...fA, ...gA);
       for (let X = 0; X < 6; X++) O.push(W.r, W.g, W.b);
+    }, Yg = (k, O, p, W, lo) => {
+      // come Y, ma i punti "lo" (alla base) sono più scuri: ombra di contatto del muro
+      let [a, Z, gA, fA] = p;
+      for (let q of [a, Z, gA, Z, fA, gA]) { k.push(...q); let m = lo.includes(q) ? 0.58 : 1.06; O.push(W.r * m, W.g * m, W.b * m); }
     }, h = (k, O, a = 0) => {
       let Z = -g.TZ[k], gA = g.TX[k];
       return [g.PX[k] + Z * O, g.groundY(k, k, 0, O, k * g.ds, g.FL[k]) + a, g.PZ[k] + gA * O];
@@ -16171,7 +16355,7 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
         let fA = g.W[k], W = g.W[O], X = fA + g.SH[k], K = W + g.SH[O], T = B.shoulderColor && B.shoulderColor(g, k, a) || (g.FL[k] & (b.CASTLE | b.ISLAND) ? y : k % 7 < 3 ? U : d), m = h(k, a * fA, 0), s = h(k, a * X, -0.03), L = h(O, a * W, 0), QA = h(O, a * K, -0.03);
         a > 0 ? Y(x, v, m, s, L, QA, T) : Y(x, v, s, m, QA, L, T);
         let z = c[Z], DA = z.h, oA = 0.7, BA = h(k, a * X)[1], S = h(O, a * K)[1], p = h(k, a * X), CA = h(O, a * K), EA = h(k, a * (X + oA)), HA = h(O, a * (K + oA)), PA = [p[0], BA - 0.4, p[2]], wA = [p[0], BA + DA, p[2]], YA = [CA[0], S - 0.4, CA[2]], JA = [CA[0], S + DA, CA[2]], q = [EA[0], BA + DA, EA[2]], xA = [HA[0], S + DA, HA[2]], sA = [EA[0], BA - 3, EA[2]], hB = [HA[0], S - 3, HA[2]];
-        R.set(z.inner), N.set(z.top), j.set(z.outer), z.stripes && Math.floor(k * g.ds / 2.2) % 2 && R.set(z.stripeCol || "#f6f1e7"), a > 0 ? (Y(G, J, PA, wA, YA, JA, R), Y(G, J, wA, q, JA, xA, N), Y(G, J, sA, hB, q, xA, j)) : (Y(G, J, PA, YA, wA, JA, R), Y(G, J, q, wA, xA, JA, N), Y(G, J, sA, q, hB, xA, j));
+        R.set(z.inner), N.set(z.top), j.set(z.outer), z.stripes && Math.floor(k * g.ds / 2.2) % 2 && R.set(z.stripeCol || "#f6f1e7"), a > 0 ? (Yg(G, J, [PA, wA, YA, JA], R, [PA, YA]), Y(G, J, wA, q, JA, xA, N), Y(G, J, sA, hB, q, xA, j)) : (Yg(G, J, [PA, YA, wA, JA], R, [PA, YA]), Y(G, J, q, wA, xA, JA, N), Y(G, J, sA, q, hB, xA, j));
       }
     }
     let r = (k, O, a) => {
@@ -16462,6 +16646,22 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
     let i = Math.atan2(-w, f), e = new hA(t(h, "#c7b598", { x: Q, y: 0, z: E, ry: i }, { shadeY: [-3, 3, 0.25] }), KA.flat);
     return e.castShadow = true, e.receiveShadow = true, uA(e, 0.1), e;
   }
+  // chioma d'albero: una palla irregolare (n = 1) o più palle raccolte (n > 1), con le normali della chioma intera: niente facce piatte
+  function xkCrown(r, n = 1, amp = 0.14, seed = 1) {
+    let q = $A(seed * 97 + 5), parts = [];
+    for (let i = 0; i < n; i++) {
+      let a = i * 2.4 + q(), k = n === 1 ? 1 : i ? 0.56 + q() * 0.14 : 0.78, d = i ? r * 0.52 : 0, o = new Ag(r * k, 1), p = o.attributes.position;
+      let cx = Math.cos(a) * d, cz = Math.sin(a) * d, cy = i ? (i % 2 ? 0.28 : -0.12) * r : 0;
+      for (let j = 0; j < p.count; j++) {
+        let x = p.getX(j), y = p.getY(j), z = p.getZ(j), h = Math.abs(Math.sin(Math.round(x * 50) * 12.9 + Math.round(y * 50) * 78.2 + Math.round(z * 50) * 37.7 + i) * 43758.5) % 1, m = 1 + (h - 0.45) * 2 * amp;
+        p.setXYZ(j, x * m + cx, (y < 0 ? y * 0.78 : y) * m + cy, z * m + cz);
+      }
+      o.deleteAttribute("uv"), parts.push(o);
+    }
+    let g = GA(parts), P = g.attributes.position, N = g.attributes.normal;
+    for (let j = 0; j < P.count; j++) { let i = Math.floor(j / 240), a = parts[Math.min(i, n - 1)].boundingSphere || (parts[Math.min(i, n - 1)].computeBoundingSphere(), parts[Math.min(i, n - 1)].boundingSphere), c = a.center, v = new V(P.getX(j) - c.x, P.getY(j) - c.y, P.getZ(j) - c.z).normalize().multiplyScalar(0.7).add(new V(P.getX(j), P.getY(j), P.getZ(j)).normalize().multiplyScalar(0.5)).normalize(); N.setXYZ(j, v.x, v.y, v.z); }
+    return g.userData.crown = true, g;
+  }
   function zU(g, A, B, Q) {
     let E = new NA(), D = { cypress: { n: 0, list: [] }, olive: { n: 0, list: [] }, plane: { n: 0, list: [] } }, I = (Y, h, i = 4) => {
       let [e, n] = A.near(Y, h);
@@ -16481,13 +16681,13 @@ varying vec3 vWp; uniform sampler2D uDetail;`).replace("#include <color_fragment
     for (let Y = g.sOf(g.CP.length - 1, 10); Y < g.L + g.sOf(3, -20); Y += 15) g.pointAt(Y, g.W[g.idx(Y)] + g.SH[g.idx(Y)] + 4.5, C), I(C.x, C.z, 2) && D.plane.list.push([C.x, A.height(C.x, C.z), C.z, 0.95 + B() * 0.3]);
     let f = new gB(), w = new sB(), P = new V(), H = new V(), o = new l(), M = (Y, h, i, e, n) => {
       let c = new MB(new MA(0.22, 0.32, e, 5).translate(0, e / 2, 0), IB({ vertexColors: false, color: "#7a5a3e" }, 0, "trunk"), Y.length), F = h.index ? h.toNonIndexed() : h;
-      F.computeVertexNormals();
+      h.userData.crown || F.computeVertexNormals();
       let x = new MB(F, IB({ vertexColors: false, color: "#ffffff" }, 0, "crown"), Y.length);
       Y.forEach(([v, G, J, d], U) => {
         w.setFromAxisAngle(new V(0, 1, 0), B() * 6), f.compose(H.set(v, G - 0.3, J), w, P.set(d, d, d)), c.setMatrixAt(U, f), f.compose(H.set(v, G - 0.3 + n * d, J), w, P.set(d * (0.9 + B() * 0.2), d * (0.9 + B() * 0.25), d * (0.9 + B() * 0.2))), x.setMatrixAt(U, f), x.setColorAt(U, o.set(i[Math.floor(B() * i.length)]));
       }), c.castShadow = x.castShadow = true, x.receiveShadow = true, E.add(c, x), uA(x, 0.09);
     };
-    return M(D.cypress.list, new bA(1.25, 9, 7).translate(0, 4.5, 0), ["#2f7a45", "#2a6b3c", "#378550"], 1.4, 0.9), M(D.olive.list, new Ag(2.3, 1), ["#8fbf63", "#7eb05a", "#a3c972", "#86b862"], 2.2, 3.2), M(D.plane.list, new Ag(3.6, 1), ["#4fae4c", "#62bd55", "#4aa247"], 3.2, 5.6), E;
+    return M(D.cypress.list, new bA(1.25, 9, 7).translate(0, 4.5, 0), ["#2f7a45", "#2a6b3c", "#378550"], 1.4, 0.9), M(D.olive.list, xkCrown(2.3, 1, 0.16, 3), ["#8fbf63", "#7eb05a", "#a3c972", "#86b862"], 2.2, 3.2), M(D.plane.list, xkCrown(3.6, 5, 0.12, 4), ["#4fae4c", "#62bd55", "#4aa247"], 3.2, 5.6), E;
   }
   function OU(g, A) {
     let B = [], Q = {};
@@ -16769,6 +16969,21 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
       HA.count = oA.length, oA.forEach(([PA, wA, YA, JA], q) => {
         w.setFromAxisAngle(o, E() * 6), C.compose(H.set(PA, wA - 0.05, YA), w, P.set(JA, JA, JA)), HA.setMatrixAt(q, C);
       }), HA.receiveShadow = true, D.add(HA);
+      // ciuffi d'erba veri lungo i bordi (22/12/2026): 5 fili per ciuffo, niente contorno e niente ombra propria
+      if (XKDT.on && m.tufts !== 0 && !/shkoder|tirana/.test(XK.city || "")) {
+        let R0 = $A(911), L0 = [], gb = [], cb = [];
+        for (let PA = 0; PA < g.N && L0.length < 1500; PA++) for (let wA of [-1, 1]) for (let k = 0; k < 2; k++) {
+          if (g.FL[PA] & (b.BRIDGE | b.AIR | b.CASTLE | b.TUNNEL) || m.skip && m.skip(PA, wA)) continue;
+          g.pointAt((PA + R0()) * g.ds, wA * (g.W[PA] + g.SH[PA] + 0.95 + R0() * R0() * 7), I);
+          if (!Y(I.x, I.z, 0.5) || !h(I.x, I.z, 0.75) || !i(I.x, I.z)) continue;
+          L0.push([I.x, A.height(I.x, I.z), I.z, 0.7 + R0() * 0.8]);
+        }
+        for (let k = 0; k < 6; k++) { let an = k * 1.05 + 0.3, c0 = Math.cos(an), s0 = Math.sin(an), wd = 0.055, h0 = 0.34 + k % 3 * 0.11, ln = 0.12 + k % 2 * 0.10, bx = c0 * 0.09, bz = s0 * 0.09; gb.push(bx - s0 * wd, 0, bz + c0 * wd, bx + s0 * wd, 0, bz - c0 * wd, bx + c0 * ln, h0, bz + s0 * ln); cb.push(0.42, 0.50, 0.45, 0.42, 0.50, 0.45, 1.25, 1.2, 0.9); }
+        let G0 = new DB(); G0.setAttribute("position", new pA(gb, 3)), G0.setAttribute("color", new pA(cb, 3)), G0.setAttribute("normal", new pA(gb.map((_, k) => k % 3 === 1 ? 1 : 0), 3));
+        let T0 = new MB(G0, IB({ side: SB }, 0, "nodet"), Math.max(1, L0.length)), pal = m.bushColors || ["#4f9d45", "#5cad4e", "#468f3f", "#6bb85a"];
+        T0.count = L0.length, L0.forEach(([x, y, z, k], q) => { w.setFromAxisAngle(o, R0() * 6), C.compose(H.set(x, y - 0.06, z), w, P.set(k * 1.25, k, k * 1.25)), T0.setMatrixAt(q, C), T0.setColorAt(q, M.set(pal[q % pal.length])); });
+        T0.receiveShadow = true, T0.name = "ciuffi", L0.length && D.add(T0);
+      }
     }
     return { group: D, people: e, signMats: T, tick(m, s, L) {
       XS ? (XS.tick(m), s && s.length && (XS.uniforms.uWaves.value = s), XS.party(L || 0)) : c && X(m, s, L), K.mesh && (K.mesh.position.y = 0.12 + Math.sin(m * 1.3) * 0.05);
@@ -18499,13 +18714,13 @@ totalEmissiveRadiance += vColor.rgb * uGlow;`);
     E.forEach((F, x) => {
       sf.set(F.c2 || "#ffffff"), Y[x * 4] = F.pat, Y[x * 4 + 1] = sf.r, Y[x * 4 + 2] = sf.g, Y[x * 4 + 3] = sf.b;
     }), o.setAttribute("aPat", new lg(Y, 4));
-    let h = IB({ vertexColors: true }, 0), i = { uNightW: { value: 1 }, uPaintGlow: { value: 1 } }, e = h.onBeforeCompile;
+    let h = IB({ vertexColors: true }, 0, "block"), i = { uNightW: { value: 1 }, uPaintGlow: { value: 1 } }, e = h.onBeforeCompile;
     h.onBeforeCompile = (F, x) => {
       e(F, x), F.uniforms.uNightW = i.uNightW, F.uniforms.uPaintGlow = i.uPaintGlow, F.vertexShader = F.vertexShader.replace("#include <common>", `#include <common>
 attribute vec4 aPat; varying vec4 vPat; varying vec3 vBox; varying vec3 vBN; varying vec3 vInst;`).replace("#include <begin_vertex>", `#include <begin_vertex>
         vec3 bsc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vBox = position * bsc; vBN = normal; vInst = instanceMatrix[3].xyz; vPat = aPat;`), F.fragmentShader = F.fragmentShader.replace("#include <common>", `#include <common>
-      varying vec4 vPat; varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW; uniform float uPaintGlow;
+      varying vec4 vPat; varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW; uniform float uPaintGlow;${XK_FACADE}
       // impulso [a,b) ripetuto, filtrato con un box di larghezza w (integrale esatto): bordi morbidi e media corretta da lontano
       float boxP(float x, float a, float b) { return floor(x) * (b - a) + clamp(fract(x) - a, 0.0, b - a); }
       float pulseF(float x, float a, float b, float w) { w = max(w, 1e-3); return (boxP(x + 0.5 * w, a, b) - boxP(x - 0.5 * w, a, b)) / w; }`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
@@ -18519,13 +18734,11 @@ attribute vec4 aPat; varying vec4 vPat; varying vec3 vBox; varying vec3 vBN; var
           else if (p > 3.5) m = pulseF((u + vBox.y) / 7.0, 0.5, 1.0, fd7);
           diffuseColor.rgb = mix(diffuseColor.rgb, c2, m * 0.85);
           vec2 gq = vec2(u / 3.2, (vBox.y - 1.0) / 3.0), fw = fwidth(gq);
-          vec2 cell = floor(gq);
-          float win = pulseF(gq.x, 0.28, 0.72, fw.x) * pulseF(gq.y, 0.25, 0.75, fw.y);
-          float far = smoothstep(0.3, 0.75, max(fw.x, fw.y));
+          vec2 cell = floor(gq); vec3 fc = xkFacade(diffuseColor.rgb, gq, floor(vInst.x + vInst.z * 1.7 + 0.5), 0.0);
+          float win = fc.x * (1.0 - 0.38 * fc.y), far = fc.z;
           float hsh = fract(sin(dot(cell + floor(vInst.xz + 0.5) * 0.37, vec2(12.9898, 78.233))) * 43758.5453); // posizione arrotondata: stessa per tutta la finestra
           float lit = mix(step(0.38, hsh), 0.62, far), cool = mix(step(0.8, hsh), 0.2, far);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.15, 0.24), win * 0.9);
-          totalEmissiveRadiance += mix(vec3(1.0, 0.75, 0.42), vec3(0.75, 0.88, 1.0), cool) * win * uNightW * lit * 1.1;
+          totalEmissiveRadiance += mix(vec3(1.0, 0.75, 0.42), vec3(0.75, 0.88, 1.0), cool) * win * uNightW * lit * (0.75 + 0.45 * fract(gq.y));
           totalEmissiveRadiance += diffuseColor.rgb * 0.22 * uPaintGlow * step(0.5, p);
         }`);
     }, h.customProgramCacheKey = () => "tiranaBlocks";
@@ -18606,17 +18819,17 @@ attribute vec4 aPat; varying vec4 vPat; varying vec3 vBox; varying vec3 vBN; var
         let h = E.x - E.rx * Y * 1.7, i = E.z - E.rz * Y * 1.7;
         B.push([h, E.y + 6.05, i]);
         let e = {};
-        g.pointAt(H + (Y > 0 ? 0 : 13), Y * (g.W[o] - 2.5), e), Q.push([e.x, e.y + 0.07, e.z]);
+        g.pointAt(H + (Y > 0 ? 0 : 13), Y * (g.W[o] - 2.5), e), Q.push([e.x, e.y + 0.07, e.z, xkTilt(g, H + (Y > 0 ? 0 : 13), Y * (g.W[o] - 2.5))]);
       }
     }
     let D = $D(GA(A), KA.flat), I = new hA(GA(B.map(([H, o, M]) => t(new lA(0.42, 8, 6), "#ffe9b0", { x: H, y: o, z: M }, { flat: false }))), new EB({ vertexColors: true, toneMapped: false, color: new l(2.2, 2, 1.6) })), C = VB(128, 128, (H, o, M) => {
       let Y = H.createRadialGradient(o / 2, M / 2, 0, o / 2, M / 2, o / 2);
-      Y.addColorStop(0, "rgba(255,255,255,1)"), Y.addColorStop(0.45, "rgba(255,255,255,.45)"), Y.addColorStop(1, "rgba(255,255,255,0)"), H.fillStyle = Y, H.fillRect(0, 0, o, M);
-    }), f = new EB({ map: C, color: new l("#ffb85a").multiplyScalar(0.55), transparent: true, depthWrite: false, blending: Dg, polygonOffset: true, polygonOffsetFactor: -3 }), w = new GB(13, 13);
+      [[0, .8], [.2, .62], [.4, .38], [.6, .18], [.8, .05], [1, 0]].forEach(([q, w]) => Y.addColorStop(q, `rgba(255,255,255,${w})`)), H.fillStyle = Y, H.fillRect(0, 0, o, M);
+    }), f = new EB({ map: C, color: new l("#ffb85a").multiplyScalar(0.55), transparent: true, depthWrite: false, blending: Dg, polygonOffset: true, polygonOffsetFactor: -3 }), w = new GB(17, 17);
     w.rotateX(-Math.PI / 2);
     let P = new MB(w, f, Q.length);
-    return Q.forEach(([H, o, M], Y) => {
-      eD.makeTranslation(H, o, M), P.setMatrixAt(Y, eD);
+    return Q.forEach(([H, o, M, q], Y) => {
+      eD.makeRotationFromQuaternion(q), eD.setPosition(H, o, M), P.setMatrixAt(Y, eD);
     }), P.frustumCulled = false, P.renderOrder = 2, { posts: D, bulbs: I, pools: P, poolMat: f, points: B };
   }
   function zn(g) {
@@ -19023,7 +19236,7 @@ ${B}`);
     return uA(M, 0.06), { mesh: M, trees: I };
   }
   function $n() {
-    return GA([t(new MA(0.32, 0.45, 4.6, 6), "#6f6152", { y: 2.3 }), t(new Ag(1, 1), "#4f7044", { y: 6.2, sx: 3.6, sy: 2.8, sz: 3.4 }, { flat: false }), t(new Ag(1, 1), "#5a7c4c", { x: 1.6, y: 7.3, sx: 2.2, sy: 1.8, sz: 2.2 }, { flat: false })]);
+    return GA([t(new MA(0.32, 0.45, 4.6, 6), "#6f6152", { y: 2.3 }), t(xkCrown(1, 1, 0.15, 1), "#4f7044", { y: 6.2, sx: 3.6, sy: 2.8, sz: 3.4 }, { flat: false }), t(xkCrown(1, 1, 0.15, 2), "#5a7c4c", { x: 1.6, y: 7.3, sx: 2.2, sy: 1.8, sz: 2.2 }, { flat: false })]);
   }
   function Ae() {
     let g = VB(256, 256, (Q, E, D) => {
@@ -19498,20 +19711,19 @@ ${B}`);
       i[R * 3] = i[R * 3 + 1] = i[R * 3 + 2] = N;
     }
     h.setAttribute("color", new UB(i, 3));
-    let e = IB({ vertexColors: true }, 0), n = { uNightW: { value: 0 } }, c = e.onBeforeCompile;
+    let e = IB({ vertexColors: true }, 0, "block"), n = { uNightW: { value: 0 } }, c = e.onBeforeCompile;
     e.onBeforeCompile = (R, N) => {
       c(R, N), R.uniforms.uNightW = n.uNightW, R.vertexShader = R.vertexShader.replace("#include <common>", `#include <common>
 varying vec3 vBox; varying vec3 vBN; varying vec3 vInst;`).replace("#include <begin_vertex>", `#include <begin_vertex>
         vec3 bsc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vBox = position * bsc; vBN = normal; vInst = instanceMatrix[3].xyz;`), R.fragmentShader = R.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;${XK_FACADE}`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         if (abs(vBN.y) < 0.5 && vBox.y > 1.2) {
           float u = abs(vBN.x) > 0.5 ? vBox.z : vBox.x;
           vec2 cell = vec2(floor(u / 3.4), floor((vBox.y - 1.2) / 3.0));
           vec2 f = vec2(fract(u / 3.4), fract((vBox.y - 1.2) / 3.0));
-          float win = step(0.24, f.x) * step(f.x, 0.76) * step(0.22, f.y) * step(f.y, 0.78);
+          vec3 fc = xkFacade(diffuseColor.rgb, vec2(u / 3.4, (vBox.y - 1.2) / 3.0), floor(vInst.x + vInst.z * 1.7 + 0.5), 1.0); float win = fc.x * (1.0 - 0.38 * fc.y);
           float hsh = fract(sin(dot(cell + floor(vInst.xz + 0.5) * 0.37, vec2(12.9898, 78.233))) * 43758.5453); // posizione arrotondata: stessa per tutta la finestra
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.27, 0.4), win * 0.85);
           totalEmissiveRadiance += vec3(1.0, 0.72, 0.36) * win * uNightW * step(0.45, hsh) * 0.9;
         }`);
     }, e.customProgramCacheKey = () => "durresBlocks";
@@ -19660,7 +19872,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`
   }
   function RI() {
     let g = new Ag(1, 1);
-    return g.deleteAttribute("normal"), g.deleteAttribute("uv"), GA([t(new MA(0.28, 0.4, 5.4, 6), "#7a5a3e", { y: 2.7, rz: 0.08 }), t(new Ag(1, 1), "#3f7f3a", { x: 0.3, y: 6, sx: 4.2, sy: 1.5, sz: 4 }, { flat: false })]);
+    return g.deleteAttribute("normal"), g.deleteAttribute("uv"), GA([t(new MA(0.28, 0.4, 5.4, 6), "#7a5a3e", { y: 2.7, rz: 0.08 }), t(xkCrown(1, 1, 0.15, 3), "#3f7f3a", { x: 0.3, y: 6, sx: 4.2, sy: 1.5, sz: 4 }, { flat: false })]);
   }
   function Of() {
     return GA([t(new MA(0.2, 0.3, 1.4, 5), "#6b4a3a", { y: 0.7 }), t(new bA(1.3, 8.5, 7), "#2f6b3a", { y: 5.4 })]);
@@ -19682,7 +19894,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`
     });
     let D = new DB();
     D.setAttribute("position", new UB(E, 3));
-    let I = { map: { value: HQ(64) }, uScale: { value: 400 }, uSize: { value: B }, uCol: { value: new l(A) }, uOn: { value: 0 } }, C = new RB({ uniforms: I, transparent: true, depthWrite: false, blending: Dg, vertexShader: "uniform float uScale; uniform float uSize; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform vec3 uCol; uniform float uOn; void main(){ gl_FragColor = vec4(uCol * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), f = new oQ(D, C);
+    let I = { map: { value: xkHalo() }, uScale: { value: 400 }, uSize: { value: B }, uCol: { value: new l(A) }, uOn: { value: 0 } }, C = new RB({ uniforms: I, transparent: true, depthWrite: false, blending: Dg, vertexShader: "uniform float uScale; uniform float uSize; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform vec3 uCol; uniform float uOn; void main(){ gl_FragColor = vec4(uCol * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), f = new oQ(D, C);
     return f.frustumCulled = false, f.renderOrder = 6, { pts: f, u: I };
   }
   function Je(g) {
@@ -20095,7 +20307,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`
     });
     let C = new DB();
     C.setAttribute("position", new UB(E, 3)), C.setAttribute("aCol", new UB(D, 3));
-    let f = { map: { value: HQ(64) }, uScale: { value: 400 }, uSize: { value: A }, uOn: { value: B } }, w = new RB({ uniforms: f, transparent: true, depthWrite: false, blending: Dg, vertexShader: "attribute vec3 aCol; varying vec3 vC; uniform float uScale; uniform float uSize; void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform float uOn; varying vec3 vC; void main(){ gl_FragColor = vec4(vC * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), P = new oQ(C, w);
+    let f = { map: { value: xkHalo() }, uScale: { value: 400 }, uSize: { value: A }, uOn: { value: B } }, w = new RB({ uniforms: f, transparent: true, depthWrite: false, blending: Dg, vertexShader: "attribute vec3 aCol; varying vec3 vC; uniform float uScale; uniform float uSize; void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform float uOn; varying vec3 vC; void main(){ gl_FragColor = vec4(vC * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), P = new oQ(C, w);
     return P.frustumCulled = false, P.renderOrder = 6, { pts: P, u: f, pos: E, geo: C };
   }
   var de = { id: "tirana", name: "Tirana", tag: "La capitale di notte", desc: "Viale illuminato, giro di piazza Skanderbeg, vicoli del Blloku, traffico agli incroci e salto dalla Piramide.", win: "Tirana accende la notte", recSuffix: "_tirana", track: vn, items: Un, poster(g, A, B) {
@@ -20240,7 +20452,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`
     });
     let I = new DB();
     I.setAttribute("position", new UB(Q, 3)), I.setAttribute("aCol", new UB(E, 3));
-    let C = { map: { value: HQ(64) }, uScale: { value: 400 }, uSize: { value: A }, uOn: { value: 1 } }, f = new RB({ uniforms: C, transparent: true, depthWrite: false, blending: Dg, vertexShader: "attribute vec3 aCol; varying vec3 vC; uniform float uScale; uniform float uSize; void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform float uOn; varying vec3 vC; void main(){ gl_FragColor = vec4(vC * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), w = new oQ(I, f);
+    let C = { map: { value: xkHalo() }, uScale: { value: 400 }, uSize: { value: A }, uOn: { value: 1 } }, f = new RB({ uniforms: C, transparent: true, depthWrite: false, blending: Dg, vertexShader: "attribute vec3 aCol; varying vec3 vC; uniform float uScale; uniform float uSize; void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform float uOn; varying vec3 vC; void main(){ gl_FragColor = vec4(vC * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), w = new oQ(I, f);
     return w.frustumCulled = false, w.renderOrder = 6, { pts: w, u: C };
   }
   var ye = { id: "gjirokaster", name: "Gjirokast\xEBr", tag: "La citt\xE0 di pietra sotto la pioggia", desc: "Salita tra le case-torre, galleria del castello tra cannoni e carri armati, terrazza sotto l'ala dell'aereo, scalinata del bazar e pozzanghere.", win: "Gjirokast\xEBr dopo il temporale", recSuffix: "_gjirokaster", track: N9, items: rn, poster(g, A, B) {
@@ -21010,7 +21222,7 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
     return GA([t(new MA(0.22, 0.32, 1.8, 5), "#5c4536", { y: 0.9 }), t(new bA(2.2, 3.2, 7), "#2f5a45", { y: 3 }), t(new bA(1.7, 2.8, 7), "#356650", { y: 4.8 }), t(new bA(1, 2.2, 7), "#3a6d55", { y: 6.4 })]);
   }
   function fF() {
-    return GA([t(new MA(0.3, 0.45, 3, 6), "#5c4536", { y: 1.5 }), t(new Ag(2.6, 1), "#5f7d43", { y: 4.4, sx: 1.1, sy: 0.85 }, { flat: false }), t(new Ag(1.7, 1), "#6f8c4c", { x: 1.2, y: 5.4, z: 0.6 }, { flat: false })]);
+    return GA([t(new MA(0.3, 0.45, 3, 6), "#5c4536", { y: 1.5 }), t(xkCrown(2.6, 1, 0.15, 4), "#5f7d43", { y: 4.4, sx: 1.1, sy: 0.85 }, { flat: false }), t(xkCrown(1.7, 1, 0.15, 5), "#6f8c4c", { x: 1.2, y: 5.4, z: 0.6 }, { flat: false })]);
   }
   function wF() {
     let g = VB(256, 256, (E, D, I) => {
@@ -21375,20 +21587,19 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
       h[R * 3] = h[R * 3 + 1] = h[R * 3 + 2] = N;
     }
     Y.setAttribute("color", new UB(h, 3));
-    let i = IB({ vertexColors: true }, 0), e = { uNightW: { value: 1 } }, n = i.onBeforeCompile;
+    let i = IB({ vertexColors: true }, 0, "block"), e = { uNightW: { value: 1 } }, n = i.onBeforeCompile;
     i.onBeforeCompile = (R, N) => {
       n(R, N), R.uniforms.uNightW = e.uNightW, R.vertexShader = R.vertexShader.replace("#include <common>", `#include <common>
 varying vec3 vBox; varying vec3 vBN; varying vec3 vInst;`).replace("#include <begin_vertex>", `#include <begin_vertex>
         vec3 bsc = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
         vBox = position * bsc; vBN = normal; vInst = instanceMatrix[3].xyz;`), R.fragmentShader = R.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;${XK_FACADE}`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         if (abs(vBN.y) < 0.5 && vBox.y > 1.2) {
           float u = abs(vBN.x) > 0.5 ? vBox.z : vBox.x;
           vec2 cell = vec2(floor(u / 3.4), floor((vBox.y - 1.2) / 3.0));
           vec2 f = vec2(fract(u / 3.4), fract((vBox.y - 1.2) / 3.0));
-          float win = step(0.24, f.x) * step(f.x, 0.76) * step(0.22, f.y) * step(f.y, 0.78);
+          vec3 fc = xkFacade(diffuseColor.rgb, vec2(u / 3.4, (vBox.y - 1.2) / 3.0), floor(vInst.x + vInst.z * 1.7 + 0.5), 1.0); float win = fc.x * (1.0 - 0.38 * fc.y);
           float hsh = fract(sin(dot(cell + floor(vInst.xz + 0.5) * 0.37, vec2(12.9898, 78.233))) * 43758.5453);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.15, 0.25), win * 0.85);
           vec3 wc = hsh > 0.86 ? vec3(0.55, 0.75, 1.0) : hsh > 0.78 ? vec3(1.0, 0.35, 0.3) : vec3(1.0, 0.72, 0.36);
           totalEmissiveRadiance += wc * win * uNightW * step(0.4, hsh) * 1.1;
         }`);
@@ -21571,16 +21782,16 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`
     let B = [], Q = [], E = [], D = {}, I = {};
     for (let M = 4; M < g.L; M += 24) {
       let Y = g.idx(M), h = g.FL[Y];
-      if (!(h & A)) for (let i of [1, -1]) h & BI && i < 0 || (g.pointAt(M + (i > 0 ? 0 : 12), i * (g.W[Y] + g.SH[Y] + 0.9), D), B.push(t(new MA(0.12, 0.18, 6.2, 6), "#262b38", { x: D.x, y: D.y + 3.1, z: D.z })), B.push(t(new AA(0.14, 0.14, 1.8), "#262b38", { x: D.x - D.rx * i * 0.8, y: D.y + 6.1, z: D.z - D.rz * i * 0.8, ry: D.heading + Math.PI / 2 })), Q.push([D.x - D.rx * i * 1.6, D.y + 5.85, D.z - D.rz * i * 1.6]), g.pointAt(M + (i > 0 ? 0 : 12), i * (g.W[Y] - 2.5), I), E.push([I.x, I.y + 0.07, I.z]));
+      if (!(h & A)) for (let i of [1, -1]) h & BI && i < 0 || (g.pointAt(M + (i > 0 ? 0 : 12), i * (g.W[Y] + g.SH[Y] + 0.9), D), B.push(t(new MA(0.12, 0.18, 6.2, 6), "#262b38", { x: D.x, y: D.y + 3.1, z: D.z })), B.push(t(new AA(0.14, 0.14, 1.8), "#262b38", { x: D.x - D.rx * i * 0.8, y: D.y + 6.1, z: D.z - D.rz * i * 0.8, ry: D.heading + Math.PI / 2 })), Q.push([D.x - D.rx * i * 1.6, D.y + 5.85, D.z - D.rz * i * 1.6]), g.pointAt(M + (i > 0 ? 0 : 12), i * (g.W[Y] - 2.5), I), E.push([I.x, I.y + 0.07, I.z, xkTilt(g, M + (i > 0 ? 0 : 12), i * (g.W[Y] - 2.5))]));
     }
     let C = JC(GA(B), KA.flat), f = new hA(GA(Q.map(([M, Y, h]) => t(new lA(0.4, 8, 6), "#ffe9b0", { x: M, y: Y, z: h }, { flat: false }))), new EB({ vertexColors: true, toneMapped: false, color: new l(2.1, 1.9, 1.5) })), w = VB(128, 128, (M, Y, h) => {
       let i = M.createRadialGradient(Y / 2, h / 2, 0, Y / 2, h / 2, Y / 2);
-      i.addColorStop(0, "rgba(255,255,255,1)"), i.addColorStop(0.45, "rgba(255,255,255,.45)"), i.addColorStop(1, "rgba(255,255,255,0)"), M.fillStyle = i, M.fillRect(0, 0, Y, h);
-    }), P = new EB({ map: w, color: new l("#ffb85a").multiplyScalar(0.5), transparent: true, depthWrite: false, blending: Dg, polygonOffset: true, polygonOffsetFactor: -3 }), H = new GB(13, 13);
+      [[0, .8], [.2, .62], [.4, .38], [.6, .18], [.8, .05], [1, 0]].forEach(([q, w]) => i.addColorStop(q, `rgba(255,255,255,${w})`)), M.fillStyle = i, M.fillRect(0, 0, Y, h);
+    }), P = new EB({ map: w, color: new l("#ffb85a").multiplyScalar(0.5), transparent: true, depthWrite: false, blending: Dg, polygonOffset: true, polygonOffsetFactor: -3 }), H = new GB(17, 17);
     H.rotateX(-Math.PI / 2);
     let o = new MB(H, P, E.length);
-    return E.forEach(([M, Y, h], i) => {
-      _E.makeTranslation(M, Y, h), o.setMatrixAt(i, _E);
+    return E.forEach(([M, Y, h, q], i) => {
+      _E.makeRotationFromQuaternion(q), _E.setPosition(M, Y, h), o.setMatrixAt(i, _E);
     }), o.frustumCulled = false, o.renderOrder = 2, { posts: C, bulbs: f, pools: o, points: Q };
   }
   function xC(g, A) {
@@ -21590,7 +21801,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;`
     });
     let I = new DB();
     I.setAttribute("position", new UB(Q, 3)), I.setAttribute("aCol", new UB(E, 3));
-    let C = { map: { value: HQ(64) }, uScale: { value: 400 }, uSize: { value: A }, uOn: { value: 1 } }, f = new RB({ uniforms: C, transparent: true, depthWrite: false, blending: Dg, vertexShader: "attribute vec3 aCol; varying vec3 vC; uniform float uScale; uniform float uSize; void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform float uOn; varying vec3 vC; void main(){ gl_FragColor = vec4(vC * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), w = new oQ(I, f);
+    let C = { map: { value: xkHalo() }, uScale: { value: 400 }, uSize: { value: A }, uOn: { value: 1 } }, f = new RB({ uniforms: C, transparent: true, depthWrite: false, blending: Dg, vertexShader: "attribute vec3 aCol; varying vec3 vC; uniform float uScale; uniform float uSize; void main(){ vC = aCol; vec4 mv = modelViewMatrix * vec4(position, 1.); gl_PointSize = uSize * uScale / max(.5, -mv.z); gl_Position = projectionMatrix * mv; }", fragmentShader: "uniform sampler2D map; uniform float uOn; varying vec3 vC; void main(){ gl_FragColor = vec4(vC * uOn, texture2D(map, gl_PointCoord).a * uOn); }" }), w = new oQ(I, f);
     return w.frustumCulled = false, w.renderOrder = 6, { pts: w, u: C };
   }
   function VX() {
@@ -22003,10 +22214,10 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }, Q.customProgramCacheKey = () => B, Q;
   }
   function pF() {
-    return GA([t(new MA(0.16, 0.3, 3, 6), "#6b5a44", { y: 1.5 }), t(new Ag(1, 1), "#5f8f3c", { y: 7.2, sx: 1.35, sy: 5.2, sz: 1.35 }, { flat: false }), t(new Ag(1, 1), "#79a64a", { y: 9.4, x: 0.25, sx: 0.9, sy: 2.6, sz: 0.9 }, { flat: false })]);
+    return GA([t(new MA(0.16, 0.3, 3, 6), "#6b5a44", { y: 1.5 }), t(xkCrown(1, 1, 0.15, 6), "#5f8f3c", { y: 7.2, sx: 1.35, sy: 5.2, sz: 1.35 }, { flat: false }), t(xkCrown(1, 1, 0.15, 7), "#79a64a", { y: 9.4, x: 0.25, sx: 0.9, sy: 2.6, sz: 0.9 }, { flat: false })]);
   }
   function ZF() {
-    let g = [t(new MA(0.3, 0.5, 3.4, 6), "#6d5a44", { y: 1.7, rz: 0.08 }), t(new Ag(2.6, 1), "#9cbf57", { y: 4.8, sx: 1.2, sy: 0.7, sz: 1.2 }, { flat: false })];
+    let g = [t(new MA(0.3, 0.5, 3.4, 6), "#6d5a44", { y: 1.7, rz: 0.08 }), t(xkCrown(2.6, 1, 0.15, 8), "#9cbf57", { y: 4.8, sx: 1.2, sy: 0.7, sz: 1.2 }, { flat: false })];
     for (let A = 0; A < 9; A++) {
       let B = A / 9 * Math.PI * 2;
       g.push(t(new bA(0.9, 3.4, 5), A % 2 ? "#a9c862" : "#8fb44f", { x: Math.cos(B) * 2.3, y: 3.4, z: Math.sin(B) * 2.3, rx: Math.PI, rz: Math.cos(B) * 0.15 }, { flat: false }));
@@ -22014,7 +22225,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     return GA(g);
   }
   function aM() {
-    return GA([t(new MA(0.28, 0.42, 3.6, 6), "#8a8270", { y: 1.8 }), t(new Ag(2.4, 1), "#6e9a45", { y: 5.2, sx: 1.2, sy: 0.9, sz: 1.2 }, { flat: false }), t(new Ag(1.6, 1), "#80aa52", { x: 1.3, y: 6.1, z: -0.5 }, { flat: false })]);
+    return GA([t(new MA(0.28, 0.42, 3.6, 6), "#8a8270", { y: 1.8 }), t(xkCrown(2.4, 1, 0.15, 9), "#6e9a45", { y: 5.2, sx: 1.2, sy: 0.9, sz: 1.2 }, { flat: false }), t(xkCrown(1.6, 1, 0.15, 10), "#80aa52", { x: 1.3, y: 6.1, z: -0.5 }, { flat: false })]);
   }
   function WF(g, A) {
     let B = r8(g), Q = [], E = [], D = [], I = [], C = 2.3;
@@ -22810,7 +23021,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     return T8(GA(B), KA.flat, false, true);
   }
   function nc() {
-    return GA([t(new MA(0.3, 0.45, 4, 6), "#8f8676", { y: 2 }), t(new Ag(2.8, 1), "#4f8f3a", { y: 6.2, sx: 1.05, sy: 1.25, sz: 1.05 }, { flat: false }), t(new Ag(1.9, 1), "#5fa045", { x: 1.1, y: 7.8, z: 0.4 }, { flat: false })]);
+    return GA([t(new MA(0.3, 0.45, 4, 6), "#8f8676", { y: 2 }), t(xkCrown(2.8, 1, 0.15, 11), "#4f8f3a", { y: 6.2, sx: 1.05, sy: 1.25, sz: 1.05 }, { flat: false }), t(xkCrown(1.9, 1, 0.15, 12), "#5fa045", { x: 1.1, y: 7.8, z: 0.4 }, { flat: false })]);
   }
   function ec() {
     return GA([t(new MA(0.2, 0.3, 1.6, 5), "#5c4536", { y: 0.8 }), t(new bA(2, 3.4, 7), "#2f5d3e", { y: 2.8 }), t(new bA(1.5, 3, 7), "#356a47", { y: 4.8 }), t(new bA(0.9, 2.4, 7), "#3b744f", { y: 6.6 })]);
@@ -23050,7 +23261,8 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       let I = A(E, D);
       if (I < 0) return -0.35 - Math.min(9, Math.pow(-I, 1.1) * 0.12) + B(E * 0.05, D * 0.05) * 0.15;
       let C = VA(0.4, 2.6, cA(0, 10, I)) + B(E * 0.03, D * 0.03) * 0.3;
-      return C += WA((E - 40) * 0.14, 0, 40) * (0.7 + 0.3 * Q(E * 0.01, D * 0.01)), C += WA((E - 300) * 0.4, 0, 200) + WA((D - 380) * 0.3, 0, 160), E < -40 && D > 120 && D < 240 && (C += cA(4, 22, I) * 5), C;
+      let hA0 = WA((E - 40) * 0.14, 0, 40), sh = cA(0, 160, I);
+      return C += (Math.min(hA0, 11) + Math.max(0, hA0 - 11) * sh) * (0.7 + 0.3 * Q(E * 0.01, D * 0.01)), C += (WA((E - 300) * 0.4, 0, 200) + WA((D - 380) * 0.3, 0, 160)) * sh, E < -40 && D > 120 && D < 240 && (C += cA(4, 22, I) * 5), C;
     };
   }
   var Uc = (g) => !!(g & b.AIR);
@@ -23174,10 +23386,10 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     return Rc(GA(A), KA.flat);
   }
   function OM() {
-    return GA([t(new MA(0.28, 0.5, 2.2, 6), "#7a6a58", { y: 1, rz: 0.2 }), t(new MA(0.2, 0.3, 1.4, 5), "#7a6a58", { x: 0.5, y: 2.2, rz: -0.5 }), t(new Ag(1.9, 1), "#8a9e6a", { y: 3.2, sx: 1.25, sy: 0.75, sz: 1.15 }, { flat: false }), t(new Ag(1.2, 1), "#9aae78", { x: 1.2, y: 3.6, z: 0.4 }, { flat: false })]);
+    return GA([t(new MA(0.28, 0.5, 2.2, 6), "#7a6a58", { y: 1, rz: 0.2 }), t(new MA(0.2, 0.3, 1.4, 5), "#7a6a58", { x: 0.5, y: 2.2, rz: -0.5 }), t(xkCrown(1.9, 1, 0.15, 13), "#8a9e6a", { y: 3.2, sx: 1.25, sy: 0.75, sz: 1.15 }, { flat: false }), t(xkCrown(1.2, 1, 0.15, 14), "#9aae78", { x: 1.2, y: 3.6, z: 0.4 }, { flat: false })]);
   }
   function kM() {
-    return GA([t(new MA(0.25, 0.4, 6.5, 6), "#7a5a42", { y: 3.2, rz: 0.06 }), t(new Ag(3.4, 1), "#3f6e3a", { y: 7.2, sx: 1.2, sy: 0.45, sz: 1.2 }, { flat: false })]);
+    return GA([t(new MA(0.25, 0.4, 6.5, 6), "#7a5a42", { y: 3.2, rz: 0.06 }), t(xkCrown(3.4, 1, 0.15, 15), "#3f6e3a", { y: 7.2, sx: 1.2, sy: 0.45, sz: 1.2 }, { flat: false })]);
   }
   function VM() {
     return GA([t(new Ag(1.4, 0), "#4f6f34", { y: 0.7, sy: 0.7 }), t(new Ag(1, 0), "#5f7f3e", { x: 1.1, y: 0.6, sy: 0.7 })]);
@@ -23584,13 +23796,13 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     return { mesh: x, win: J, winMat: G, lamps: C, minarets: i, fort: F, cafe: c, leagueFlags: n };
   }
   function Tc() {
-    return GA([t(new MA(0.35, 0.55, 4.2, 6), "#9a8e7a", { y: 2.1 }), t(new Ag(3, 1), "#d9a43a", { y: 6.6, sx: 1.15, sy: 0.9, sz: 1.1 }, { flat: false }), t(new Ag(2, 1), "#c8862e", { x: 1.6, y: 7.4, z: 0.6 }, { flat: false }), t(new Ag(1.7, 1), "#b9a13e", { x: -1.4, y: 7, z: -0.8 }, { flat: false })]);
+    return GA([t(new MA(0.35, 0.55, 4.2, 6), "#9a8e7a", { y: 2.1 }), t(xkCrown(3, 1, 0.15, 16), "#d9a43a", { y: 6.6, sx: 1.15, sy: 0.9, sz: 1.1 }, { flat: false }), t(xkCrown(2, 1, 0.15, 17), "#c8862e", { x: 1.6, y: 7.4, z: 0.6 }, { flat: false }), t(xkCrown(1.7, 1, 0.15, 18), "#b9a13e", { x: -1.4, y: 7, z: -0.8 }, { flat: false })]);
   }
   function mc() {
-    return GA([t(new MA(0.3, 0.45, 3, 6), "#6b5240", { y: 1.5 }), t(new Ag(2.4, 1), "#b8692e", { y: 4.6, sy: 1.1 }, { flat: false }), t(new Ag(1.5, 1), "#9e7a2e", { x: 1.1, y: 5.4 }, { flat: false })]);
+    return GA([t(new MA(0.3, 0.45, 3, 6), "#6b5240", { y: 1.5 }), t(xkCrown(2.4, 1, 0.15, 19), "#b8692e", { y: 4.6, sy: 1.1 }, { flat: false }), t(xkCrown(1.5, 1, 0.15, 20), "#9e7a2e", { x: 1.1, y: 5.4 }, { flat: false })]);
   }
   function TM() {
-    return GA([t(new MA(0.15, 0.22, 1.4, 5), "#5a4636", { y: 0.7 }), t(new Ag(1, 1), "#3e5a34", { y: 4.4, sx: 0.95, sy: 3.8, sz: 0.95 }, { flat: false })]);
+    return GA([t(new MA(0.15, 0.22, 1.4, 5), "#5a4636", { y: 0.7 }), t(xkCrown(1, 1, 0.15, 21), "#3e5a34", { y: 4.4, sx: 0.95, sy: 3.8, sz: 0.95 }, { flat: false })]);
   }
   var pc = new V(-0.78, 0.3, 0.55).normalize(), RD = { sunDir: pc, sunColor: "#ffc27a", sunInt: 1.55, hemiSky: "#c9c4d8", hemiGround: "#7a6848", hemiInt: 1.35, fogColor: "#e6c9a4", fogNear: 200, fogFar: 1500, exposure: 1.08 }, fI = { sunColor: "#6a78b8", sunInt: 0.22, hemiSky: "#3a4672", hemiGround: "#1e1c26", hemiInt: 1.15, fogColor: "#2c3352", fogNear: 120, fogFar: 1e3, exposure: 1.2 }, Cw = { gold: ["#5d7fbf", "#f3c58a"], night: ["#0e1530", "#3e4a7a"] }, Zc = { id: "prizren", name: "Prizren", tag: "Sera d'autunno sulla Bistrica", desc: "Piazza Shad\xEBrvan, il ponte di pietra stretto a schiena d'asino, la moschea di Sinan Pasha, salita alla fortezza e discesa in picchiata a tornanti. All'ultimo giro la citt\xE0 si accende.", win: "Prizren accende le lanterne per te", recSuffix: "_prizren", track: jc, items: Sc, poster(g, A, B) {
     let Q = g.createLinearGradient(0, 0, 0, B);
@@ -23634,7 +23846,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       let s = T[0] + eA(-8, 8), L = T[2] + eA(-8, 8);
       !n(s, L, 2) && c(s, L, 1.5) && F(s, L) && e.push([s, I.height(s, L) - 0.2, L, 0.9 + M() * 0.3, 0]);
     }
-    B.add(Qg(Tc(), h, IB({}, 0.1), 0.05), Qg(mc(), i, IB({}, 0.08), 0.05), Qg(TM(), e, IB({}, 0), 0.04));
+    B.add(Qg(Tc(), h, IB({}, 0.1, "autumn"), 0.05), Qg(mc(), i, IB({}, 0.08, "autumn"), 0.05), Qg(TM(), e, IB({}, 0), 0.04));
     let x = [...o.leagueFlags];
     for (let T of [-14, 14]) for (let m of [-1, 1]) {
       let s = E("start", T + 40), L = g.idx(s);
@@ -24575,6 +24787,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     let w = C.shadow.camera;
     w.left = -70, w.right = 70, w.top = 70, w.bottom = -70, w.near = 10, w.far = 420, Q.add(I, C, C.target);
     let P = { level: A || xkGpuLevel(B), composer: null, bloom: null, scale: 1 };
+    XKDT.on = P.level !== "bassa";
     // risoluzione: tetto del livello × scala (la scala cambia in gara senza toccare gli shader)
     function xkRes() {
       let c = P.level, F = Math.max(0.5, Math.min(devicePixelRatio || 1, c === "alta" ? 2 : c === "media" ? 1.75 : 1.5) * P.scale);
@@ -24590,6 +24803,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     function H() {
       let c = P.level, F = xkRes();
+      XKDT.on = c !== "bassa";
       B.shadowMap.enabled = c !== "bassa";
       let x = c === "alta" ? 2048 : 1024;
       if (C.shadow.mapSize.x !== x && (C.shadow.mapSize.set(x, x), C.shadow.map && (C.shadow.map.dispose(), C.shadow.map = null)), c === "alta") {
@@ -25405,13 +25619,16 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     // (una rossa, per vedere il verso di rotazione), mozzo rosso e nero.
     const ring=[[-.50,.60],[-.50,.80],[-.46,.93],[-.36,1],[.36,1],[.46,.93],[.50,.80],[.50,.60]],
       shades=["#2a2d33","#24272c","#1e2125","#1b1d21","#1e2125","#24272c","#2a2d33"],
-      pos=[],cols=[],colour=new l(),seg=28;
+      pos=[],cols=[],nor=[],colour=new l(),seg=36;
+    // 22/12/2026: normali calcolate sul profilo (gomma tonda, non più a facce) e spalla morbida
+    const slope=ring.slice(1).map((p,j)=>{const dx=p[0]-ring[j][0],dr=p[1]-ring[j][1],n=Math.hypot(dx,dr);return [-dr/n,dx/n];}),
+      soft=ring.map((_,j)=>{const a=slope[Math.max(0,j-1)],b=slope[Math.min(slope.length-1,j)],x=a[0]+b[0],y=a[1]+b[1],n=Math.hypot(x,y)||1;return [x/n,y/n];});
     const v=(j,i)=>{const a=i*2*Math.PI/seg,lug=(j===3&&(i>>1)%2===0)?1.025:1;return [ring[j][0],ring[j][1]*Math.cos(a)*lug,ring[j][1]*Math.sin(a)*lug];};
     for(let j=0;j<ring.length-1;j++)for(let i=0;i<seg;i++){
-      colour.set(j===3?((i>>1)%2===0?"#26292e":"#141518"):shades[j]);
-      for(const [k,h] of [[j,i],[j,i+1],[j+1,i],[j,i+1],[j+1,i+1],[j+1,i]]){pos.push(...v(k,h));cols.push(colour.r,colour.g,colour.b);}
+      colour.set(j===3||j===2||j===4?((i>>1)%2===0?"#33373d":"#121316"):shades[j]);
+      for(const [k,h] of [[j,i],[j,i+1],[j+1,i],[j,i+1],[j+1,i+1],[j+1,i]]){pos.push(...v(k,h));const q=j===3?[0,1]:soft[k],an=h*2*Math.PI/seg;nor.push(q[0],q[1]*Math.cos(an),q[1]*Math.sin(an));cols.push(colour.r,colour.g,colour.b);}
     }
-    const shell=new DB();shell.setAttribute("position",new pA(pos,3));shell.setAttribute("color",new pA(cols,3));shell.computeVertexNormals();
+    const shell=new DB();shell.setAttribute("position",new pA(pos,3));shell.setAttribute("color",new pA(cols,3));shell.setAttribute("normal",new pA(nor,3));
     // 12/12/2026: meno triangoli (2320 → ~1000), stesso aspetto da vicino
     const gold="#d8a73c",dark="#3a3f47",parts=[shell,t(new MA(.60,.60,.94,18),dark,{rz:Math.PI/2},{jitter:0})];
     for(const side of [-1,1]){
@@ -26539,6 +26756,8 @@ void main(){
       t(new AA(2.6, 0.32, 0.22), "#3a3a3e", { y: 0.58, z: 2.56 }), t(new AA(2.6, 0.32, 0.22), "#3a3a3e", { y: 0.58, z: -2.56 }),
       t(new AA(0.44, 0.24, 0.06), "#fff4c4", { x: 0.85, y: 1.2, z: 2.57 }), t(new AA(0.44, 0.24, 0.06), "#fff4c4", { x: -0.85, y: 1.2, z: 2.57 }),
       t(new AA(0.3, 0.4, 0.06), "#e0262b", { x: 1.05, y: 1.25, z: -2.57 }), t(new AA(0.3, 0.4, 0.06), "#e0262b", { x: -1.05, y: 1.25, z: -2.57 }),
+      ...[-2.05, -1.05, -0.05].map((z) => t(new AA(2.49, 0.66, 0.1), W, { y: 2.36, z })), ...[1.65, -1.65].map((z) => t(new MA(0.64, 0.64, 2.52, 20), "#1d1f23", { y: 0.5, z, rz: Math.PI / 2 })),
+      t(new AA(2.53, 0.9, 0.03), "#9aa0a6", { y: 1.1, z: 0.62 }), ...[1, -1].flatMap((k) => [t(new AA(0.16, 0.34, 0.2), "#25313b", { x: k * 1.36, y: 2.05, z: 1.55 }), t(new AA(0.05, 0.06, 0.24), "#55585e", { x: k * 1.27, y: 1.62, z: 0.8 })]),
       t(new AA(1.3, 0.3, 0.05), "#ffc93c", { y: 0.95, z: 2.58 }), t(new AA(1.9, 0.55, 0.05), D, { y: 2.4, z: -2.56 }),
       t(new AA(2.1, 0.08, 3), "#55585e", { y: 2.88, z: -0.7 }), t(new AA(0.95, 0.55, 0.85), "#8a5a2b", { x: -0.45, y: 3.18, z: -1.3 }), t(new AA(0.8, 0.45, 0.7), "#c2333a", { x: 0.55, y: 3.13, z: -0.2 }), t(new AA(0.7, 0.35, 0.9), "#2f6b3a", { x: -0.4, y: 3.08, z: 0.4 }),
       ...[[1.2, 1.65], [-1.2, 1.65], [1.2, -1.65], [-1.2, -1.65]].flatMap(([x, z]) => [t(new MA(0.5, 0.5, 0.38, 14), "#1b1b1d", { x, y: 0.5, z, rz: Math.PI / 2 }), t(new MA(0.22, 0.22, 0.4, 10), "#a9abb0", { x: x * 1.02, y: 0.5, z, rz: Math.PI / 2 })])
@@ -26547,15 +26766,15 @@ void main(){
   }
   function XKshoe() {
     let L = "#9a5a34", L2 = "#b06e40", K = "#4a2814", D = "#2e1a0e", R = "#5e321a", C = "#f1e4c3", W1 = "#2a1c12", W2 = "#4f3621", p = [];
-    p.push(t(new lA(0.42, 14, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), K, { y: 0.1, sx: 0.78, sy: 0.28, sz: 1.42 }));
-    p.push(t(new lA(0.4, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), L, { y: 0.1, sx: 0.8, sy: 0.72, sz: 1.42 }));
-    p.push(t(new lA(0.3, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), D, { y: 0.3, z: -0.16, sx: 0.78, sy: 0.14, sz: 1.55 }));
-    p.push(t(new og(0.3, 0.045, 6, 22), R, { y: 0.33, z: -0.16, rx: Math.PI / 2, sx: 0.8, sy: 1.55 }));
-    for (let [z, y, r, c] of [[0.5, 0.16, 0.2, L], [0.64, 0.22, 0.17, L], [0.76, 0.32, 0.14, L2], [0.83, 0.45, 0.12, L], [0.84, 0.58, 0.1, L2]]) p.push(t(new lA(r, 10, 8), c, { y, z, sx: 1.25 }));
+    p.push(t(new lA(0.42, 24, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), K, { y: 0.1, sx: 0.78, sy: 0.28, sz: 1.42 }, { flat: false, jitter: 0 }));
+    p.push(t(new lA(0.4, 26, 12, 0, Math.PI * 2, 0, Math.PI / 2), L, { y: 0.1, sx: 0.8, sy: 0.72, sz: 1.42 }, { flat: false, jitter: 0 }));
+    p.push(t(new lA(0.3, 22, 8, 0, Math.PI * 2, 0, Math.PI / 2), D, { y: 0.3, z: -0.16, sx: 0.78, sy: 0.14, sz: 1.55 }, { flat: false, jitter: 0 }));
+    p.push(t(new og(0.3, 0.045, 6, 22), R, { y: 0.33, z: -0.16, rx: Math.PI / 2, sx: 0.8, sy: 1.55 }, { flat: false, jitter: 0 }));
+    for (let [z, y, r, c] of [[0.5, 0.16, 0.2, L], [0.64, 0.22, 0.17, L], [0.76, 0.32, 0.14, L2], [0.83, 0.45, 0.12, L], [0.84, 0.58, 0.1, L2]]) p.push(t(new lA(r, 18, 12), c, { y, z, sx: 1.25 }, { flat: false, jitter: 0 }));
     for (let x of [-0.3, 0.3]) p.push(t(new AA(0.02, 0.025, 0.95), C, { x, y: 0.16, z: 0.02 }));
     p.push(t(new AA(0.7, 0.05, 0.12), R, { y: 0.33, z: 0.3, rx: -0.55 }));
-    for (let x of [-0.28, -0.1, 0.1, 0.28]) p.push(t(new lA(0.03, 5, 4), C, { x, y: 0.36, z: 0.3 }));
-    for (let [x, z] of [[0.31, -0.45], [0.33, -0.2], [0.32, 0.05], [-0.31, -0.45], [-0.33, -0.2], [-0.32, 0.05]]) p.push(t(new lA(0.03, 5, 4), C, { x, y: 0.3, z }));
+    for (let x of [-0.28, -0.1, 0.1, 0.28]) p.push(t(new lA(0.03, 5, 4), C, { x, y: 0.36, z: 0.3 }, { flat: false, jitter: 0 }));
+    for (let [x, z] of [[0.31, -0.45], [0.33, -0.2], [0.32, 0.05], [-0.31, -0.45], [-0.33, -0.2], [-0.32, 0.05]]) p.push(t(new lA(0.03, 5, 4), C, { x, y: 0.3, z }, { flat: false, jitter: 0 }));
     for (let [x, y, z, r, c] of [[0, 0.78, 0.86, 0.15, W1], [0.1, 0.74, 0.9, 0.1, W2], [-0.1, 0.75, 0.88, 0.1, W2], [0, 0.88, 0.82, 0.1, W2], [0, 0.72, 0.98, 0.1, W1], [0.07, 0.86, 0.94, 0.08, W2], [-0.08, 0.84, 0.78, 0.08, W1], [0, 0.66, 0.8, 0.09, W2]]) p.push(t(new lA(r, 8, 6), c, { x, y, z }, { jitter: 0.12 }));
     let g = GA(p), m = new hA(g, KA.std), G = new NA();
     return m.castShadow = true, m.scale.setScalar(1.35), G.add(m), G;
@@ -26563,20 +26782,20 @@ void main(){
   function Ut() {
     let g = {}, A = (I, C = {}) => new ag({ color: I, roughness: 0.45, ...C });
     g.bomb = () => {
-      let I = new NA(), C = new hA(new lA(0.6, 16, 12), A("#2a2a30", { roughness: 0.3, metalness: 0.2 })), f = new hA(new MA(0.2, 0.22, 0.25, 8), A("#1a1a1a"));
+      let I = new NA(), C = new hA(new lA(0.6, 30, 20), A("#23242b", { roughness: 0.28, metalness: 0.2 })), f = new hA(new MA(0.2, 0.22, 0.25, 18), A("#b98a34", { metalness: 0.3 }));
       f.position.y = 0.62;
       let w = new hA(new MA(0.04, 0.04, 0.4, 5), A("#a77b4b"));
       w.position.set(0.08, 0.86, 0), w.rotation.z = -0.4;
       let P = new hA(new lA(0.13, 8, 6), new EB({ color: new l(4, 3, 1) }));
       P.position.set(0.17, 1.05, 0);
-      let H = new hA(new og(0.6, 0.05, 6, 20), A("#e41e20"));
+      let H = new hA(new og(0.6, 0.05, 8, 34), A("#e41e20"));
       return H.rotation.x = Math.PI / 2, I.add(C, f, w, P, H), I.userData.spark = P, I;
     }, g.eagle = () => {
-      let I = new NA(), C = A("#141416", { roughness: 0.6 }), f = new hA(new lA(0.35, 12, 8), C);
+      let I = new NA(), C = A("#141416", { roughness: 0.6 }), f = new hA(new lA(0.35, 20, 14), C);
       f.scale.set(1, 0.8, 1.7);
-      let w = new hA(new lA(0.24, 10, 8), C);
+      let w = new hA(new lA(0.24, 18, 12), C);
       w.position.set(0, 0.18, 0.6);
-      let P = new hA(new bA(0.08, 0.3, 5), A("#ffc93c"));
+      let P = new hA(new bA(0.08, 0.3, 12), A("#ffc93c"));
       P.position.set(0, 0.12, 0.86), P.rotation.x = Math.PI / 2;
       let H = new hA(new lA(0.05, 6, 4), new EB({ color: new l(3, 0.4, 0.2) }));
       H.position.set(0.12, 0.25, 0.75);
@@ -26605,14 +26824,19 @@ void main(){
       let f = new CD(new kE({ map: HQ(), color: new l(0.6, 1.2, 3.2), blending: Dg, depthWrite: false, transparent: true, opacity: 0.85 }));
       return f.scale.set(4.6, 4.6, 1), I.add(f, C), I;
     }, g.oil = () => {
-      let I = new NA(), C = new VE(), f = 16;
-      for (let H = 0; H <= f; H++) {
-        let o = H / f * Math.PI * 2, M = 2 + Math.sin(o * 3 + 1) * 0.35 + Math.sin(o * 5) * 0.2;
-        H ? C.lineTo(Math.cos(o) * M, Math.sin(o) * M) : C.moveTo(Math.cos(o) * M, Math.sin(o) * M);
-      }
-      let w = new hA(new I8(C), new ag({ color: "#b39a24", roughness: 0.08, metalness: 0.25, emissive: "#3a3000", polygonOffset: true, polygonOffsetFactor: -3 }));
-      w.rotation.x = -Math.PI / 2, w.position.y = 0.06;
-      let P = new hA(GA([t(new MA(0.22, 0.22, 0.6, 8), "#5f8f2a", {}, { flat: false }), t(new MA(0.08, 0.12, 0.3, 8), "#5f8f2a", { y: 0.42 }), t(new MA(.231,.231,.33,12),"#fff0c7",{y:-.04}),
+      let I = new NA(), blob = (k, ox = 0, oy = 0) => {
+        let C = new VE(), f = 52;
+        for (let H = 0; H <= f; H++) {
+          let o = H / f * Math.PI * 2, M = (2 + Math.sin(o * 3 + 1) * 0.35 + Math.sin(o * 5) * 0.2) * k;
+          H ? C.lineTo(ox + Math.cos(o) * M, oy + Math.sin(o) * M) : C.moveTo(ox + Math.cos(o) * M, oy + Math.sin(o) * M);
+        }
+        return new I8(C);
+      }, w = new NA();
+      [[1.06, 0, 0, "#6d5a10", 0.05], [0.96, 0, 0, "#b8982a", 0.06], [0.62, 0.12, 0.16, "#d2b548", 0.068], [0.16, 2.45, 0.5, "#b8982a", 0.06], [0.11, -2.3, -1.0, "#b8982a", 0.06]].forEach(([k, x, y, c, h], n) => {
+        let q = new hA(blob(k, x, y), new ag({ color: c, roughness: 0.08, metalness: 0.2, emissive: "#2a2300", polygonOffset: true, polygonOffsetFactor: -3 - n }));
+        q.rotation.x = -Math.PI / 2, q.position.y = h, w.add(q);
+      });
+      let P = new hA(GA([t(new MA(0.22, 0.22, 0.6, 18), "#5f8f2a", {}, { flat: false, jitter: 0 }), t(new MA(0.08, 0.2, 0.34, 18), "#5f8f2a", { y: 0.44 }, { flat: false, jitter: 0 }), t(new MA(.231,.231,.33,12),"#fff0c7",{y:-.04}),
         t(new MA(.235,.235,.047,12),"#923b33",{y:-.20}),
         t(new MA(.235,.235,.035,12),"#b18336",{y:.115}),
         t(new MA(.117,.117,.13,10),"#bf9145",{y:.59}),
@@ -26620,9 +26844,9 @@ void main(){
       return P.rotation.z = Math.PI / 2, P.position.set(1.1, 0.24, 0.4), P.rotation.y = 0.7, I.add(w, P), I;
     }, g.bunker = () => {
       let I=new NA(), shell=[
-        t(new lA(1.43,20,8,0,Math.PI*2,0,Math.PI/2),"#aaa08d",{sy:.76}),
-        t(new MA(1.46,1.58,.29,20),"#736d61",{y:.08}),
-        t(new MA(1.48,1.50,.075,20),"#ded2ba",{y:.25}),
+        t(new lA(1.43,32,12,0,Math.PI*2,0,Math.PI/2),"#aaa08d",{sy:.76},{flat:false,jitter:0}),
+        t(new MA(1.46,1.58,.29,32),"#736d61",{y:.08}),
+        t(new MA(1.48,1.50,.075,32),"#ded2ba",{y:.25}),
         t(new MA(.30,.39,.10,12),"#706e62",{y:1.08})];
       for(let i=0;i<4;i++){const a=i*Math.PI/2, x=Math.sin(a),z=Math.cos(a);
         for(const [w,h,d,r,y,c] of [[.98,.24,.14,1.23,.52,"#655f57"],[.80,.11,.08,1.33,.53,"#222c32"],[1.04,.09,.22,1.24,.67,"#d1c5ae"]])
@@ -26631,22 +26855,20 @@ void main(){
       let C=GA(shell);
       return I.add(new hA(C, KA.flat)), I;
     }, g.potion = () => {
-      let I = new NA(), C = new hA(new lA(0.32, 12, 8), new ag({ color: "#2a5bff", emissive: "#2a5bff", emissiveIntensity: 1.3, roughness: 0.15 })), f = new hA(new MA(0.1, 0.12, 0.3, 8), new ag({ color: "#cfe0ff", roughness: 0.1, transparent: true, opacity: 0.8 }));
+      let I = new NA(), C = new hA(new lA(0.32, 26, 18), new ag({ color: "#1c3fd8", emissive: "#1f49ff", emissiveIntensity: 0.7, roughness: 0.12 })), f = new hA(new MA(0.1, 0.12, 0.3, 16), new ag({ color: "#cfe0ff", roughness: 0.1, transparent: true, opacity: 0.8 }));
       f.position.y = 0.35;
       let w = new hA(new MA(0.1, 0.1, 0.1, 6), new ag({ color: "#8a5a2b" }));
       w.position.y = 0.54, I.add(C, f, w), I.position.y = 0.32;
+      let gd = new ag({ color: "#e0b040", roughness: 0.3, metalness: 0.3 });
+      for (let [r, h, y] of [[0.13, 0.03, 0.29], [0.105, 0.022, 0.49], [0.325, 0.016, 0]]) { let q = new hA(new og(r, h, 8, 28), gd); q.rotation.x = Math.PI / 2, q.position.y = y, I.add(q); }
+      for (let k = 0; k < 6; k++) { let q = new hA(new lA(0.035 + k % 3 * 0.012, 8, 6), new EB({ color: "#cfe4ff" })); q.position.set(Math.cos(k * 1.05) * 0.29, 0.1 - k % 2 * 0.22, Math.sin(k * 1.05) * 0.29), I.add(q); }
       let P = new NA();
       return P.add(I), P;
     }, g.snow = () => {
-      const ice=new Ag(1.7,2), pos=ice.attributes.position, colors=[], c=new l();
-      for(let j=0;j<pos.count;j+=3){
-        let vein=0;
-        for(let k=j;k<j+3;k++){const x=pos.getX(k),y=pos.getY(k),z=pos.getZ(k);
-          const crest=Math.sin(x*5+.9)*Math.cos(y*4-z*3), scale=.985+.047*crest;
-          pos.setXYZ(k,x*scale,y*scale,z*scale);vein+=crest/3;
-        }
-        c.set(vein<-.47?"#8bc2df":vein<-.1?"#c5e5f1":vein>.5?"#edfaff":"#fcfdff");
-        for(let k=0;k<3;k++)colors.push(c.r,c.g,c.b);
+      const ice=new lA(1.7,34,24), pos=ice.attributes.position, colors=[], c=new l(), cs=new l("#b4d8ea"), cw=new l("#ffffff");
+      for(let k=0;k<pos.count;k++){const x=pos.getX(k),y=pos.getY(k),z=pos.getZ(k);
+        const g1=Math.sin(x*3.1+.9)*Math.cos(y*2.7-z*2.3), g2=Math.sin(x*6.3-z*5.1)*Math.cos(y*6.7+z*3.3), q=g1*.6+g2*.4, sc=1+.05*q;
+        pos.setXYZ(k,x*sc,y*sc,z*sc);c.copy(cs).lerp(cw,cA(-.55,.15,q));colors.push(c.r,c.g,c.b);
       }
       ice.setAttribute("color",new pA(colors,3)); ice.computeVertexNormals();
       let I=new hA(ice,new ag({vertexColors:true,roughness:.62,emissive:"#b2d8ec",emissiveIntensity:.10})), C=new NA();
@@ -26682,7 +26904,7 @@ void main(){
       let o = new hA(new GB(4.6, 4.6), new EB({ map: D, color: "#000000", transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
       return o.rotation.x = -Math.PI / 2, I.add(H, o), I.userData.drop = H, I.userData.shadow = o, I;
     }, g.doll = () => {
-      let I = GA([t(new lA(0.3, 12, 10), "#f6efdc", { y: 0.22 }, { flat: false }), t(new bA(0.3, 0.5, 12), "#f6efdc", { y: 0.62 }, { flat: false }), t(new MA(0.03, 0.05, 0.22, 6), "#c9a876", { y: 0.95 }), t(new MA(0.16, 0.2, 0.06, 10), "#d8c49a", { y: -0.06 }), t(new AA(0.03, 0.5, 0.02), "#b77fa4", { x: 0.12, y: 0.35, z: 0.24, rz: -0.15 }), t(new AA(0.03, 0.5, 0.02), "#b77fa4", { x: -0.12, y: 0.35, z: 0.24, rz: 0.15 })]);
+      let I = GA([t(new lA(0.3, 22, 16), "#f6efdc", { y: 0.22 }, { flat: false, jitter: 0 }), t(new bA(0.29, 0.62, 22), "#f6efdc", { y: 0.58 }, { flat: false, jitter: 0 }), t(new MA(0.03, 0.05, 0.22, 6), "#c9a876", { y: 0.95 }), t(new MA(0.16, 0.2, 0.06, 10), "#d8c49a", { y: -0.06 }), t(new AA(0.03, 0.5, 0.02), "#b77fa4", { x: 0.12, y: 0.35, z: 0.24, rz: -0.15 }), t(new AA(0.03, 0.5, 0.02), "#b77fa4", { x: -0.12, y: 0.35, z: 0.24, rz: 0.15 })]);
       return new hA(I, KA.std);
     }, g;
   }
@@ -28209,14 +28431,10 @@ void main(){
       for (let EA of S) {
         let HA = BE("button", "city");
         HA.setAttribute("role", "option"), HA.dataset.id = EA.id;
-        let PA = document.createElement("canvas");
-        PA.width = 480, PA.height = 250;
-        try {
-          EA.poster(PA.getContext("2d"), PA.width, PA.height);
-        } catch {
-        }
-        xkAtlasStamp(PA,EA);
-        HA.appendChild(PA), HA.insertAdjacentHTML("beforeend", `<b>${EA.name}</b>`), HA.onclick = () => {
+        // il dipinto della città (lo stesso di Xhiro Mali) con il tracciato in alto a destra
+        let PA = document.createElement("canvas"), pic = new Image();
+        PA.width = 216, PA.height = 162, xkAtlasStamp(PA, EA), pic.alt = "", pic.decoding = "async", pic.src = xkCitta[EA.id] || xkCitta.berat, pic.style.objectPosition = (xkCittaX[EA.id] ?? 50) + "% 0";
+        HA.append(pic, PA), HA.insertAdjacentHTML("beforeend", `<b>${EA.name}</b>`), HA.onclick = () => {
           g.click(), U(null), g.start(o, H, P, EA.id);
         }, CA.appendChild(HA);
       }
@@ -28540,18 +28758,75 @@ void main(){
     im.src = XK.TEX[k];
     return t2;
   }
+  // Asfalto disegnato nel codice (22/12/2026): grana fine, rappezzi, crepe sigillate, due scie di gomma e strisce consumate. 1024 px = larghezza della strada, 512 px = 8 m.
+  const xkRoadCol = { ksamil: [125, 123, 121], gumenica: [119, 110, 99], durres: [110, 104, 105], valona: [94, 94, 103], tirana: [90, 91, 101], prizren: [108, 101, 96], theth: [116, 114, 112], gjirokaster: [94, 97, 103], shkoder: [110, 114, 123], beratnata: [94, 96, 110], pogradecstuhi: [94, 94, 105] };
+  function xkAsphalt() {
+    const [r0, g0, b0] = xkRoadCol[XK.city] || [108, 106, 106];
+    return VB(1024, 1024, (g, A, B) => {
+      const im = g.createImageData(A, B), d = im.data, rr = $A(5), big = [];
+      const cell = (n, sd) => { const q = $A(sd), a = Array.from({ length: n * n }, q); return (x, y) => { let X = x * n, Y = y * n, i = Math.floor(X), j = Math.floor(Y), u = X - i, v = Y - j; u = u * u * (3 - 2 * u), v = v * v * (3 - 2 * v); const at = (p, q2) => a[(q2 % n + n) % n * n + (p % n + n) % n]; return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v; }; };
+      const c1 = cell(5, 11), c2 = cell(14, 12), c3 = cell(90, 13);
+      for (let y = 0; y < B; y++) for (let x = 0; x < A; x++) {
+        const u = x / A, v = y / B, e = Math.min(u, 1 - u), k = (y * A + x) * 4;
+        let t = 0.90 + 0.13 * c1(u, v) + 0.09 * (c2(u * 2 % 1, v) - 0.5) + 0.14 * (c3(u * 2 % 1, v) - 0.5) + (rr() - 0.5) * 0.17;
+        const s1 = rr(); if (s1 > 0.985) t += 0.24; else if (s1 < 0.02) t -= 0.18;
+        for (const w of [0.31, 0.69]) t -= 0.13 * Math.exp(-Math.pow((u - w) / 0.052, 2));
+        const dust = Math.max(0, 1 - e / 0.075) * (0.35 + 0.65 * c2(u * 2 % 1, v));
+        d[k] = r0 * t * (1 - dust) + 150 * dust * t, d[k + 1] = g0 * t * (1 - dust) + 135 * dust * t, d[k + 2] = b0 * t * (1 - dust) + 112 * dust * t, d[k + 3] = 255;
+      }
+      g.putImageData(im, 0, 0);
+      const q = $A(29);
+      
+      g.lineJoin = "round";
+      for (let i = 0; i < 6; i++) {
+        let x = A * (0.12 + q() * 0.76), y = B * (0.06 + q() * 0.86), an = q() * 6.3; g.beginPath(), g.moveTo(x, y);
+        for (let j = 0; j < 9; j++) an += (q() - 0.5) * 0.9, x += Math.cos(an) * 17, y = Math.min(B - 6, Math.max(6, y + Math.sin(an) * 17)), g.lineTo(x, y);
+        g.strokeStyle = "rgba(18,18,22,.28)", g.lineWidth = 1.9, g.stroke();
+      }
+      const paint = (x, y, w, h, c) => { g.fillStyle = c, g.fillRect(x, y, w, h); for (let i = 0; i < w * h / 26; i++) g.fillStyle = `rgba(${r0},${g0},${b0},${0.2 + q() * 0.5})`, g.fillRect(x + q() * w, y + q() * h, 1 + q() * 2.4, 1 + q() * 2.4); };
+      for (const o of [0, 0.5]) paint(A * 0.492, B * o, A * 0.016, B * 0.21, "#e9e2d1");
+      for (const u of [0.052, 0.948]) paint(A * u - 6, 0, 12, B, "#ece5d3");
+    }, { repeat: true, aniso: 8 });
+  }
+  // Toni delle altre pavimentazioni: le immagini erano troppo sature o quasi bianche. [grigio che toglie colore, velo moltiplicato]
+  function xkTone(k) {
+    const dirt = /theth|kruje|prizren|berat/.test(XK.city || "");
+    // [tinta, quanto copre il colore della tessera, moltiplicatore]
+    const [tint, al, mul] = { cobble: ["#a39d95", 0.72, "#d6d3cd"], slab: ["#b5aa9a", 0.35, "#bfb7aa"], sand: dirt ? ["#93887b", 0.92, "#b5aea6"] : ["#c6bba6", 0.92, "#fdfaf4"], mosaic: ["#c5b59e", 0.6, "#e9e2d8"], bazaar: ["#aaa195", 0.74, "#d6d0c8"], arena: ["#c2ae8c", 0.85, "#efe8dc"], steps: ["#b8ac9b", 0.7, "#e2dcd2"], planks: ["#a08a70", 0.75, "#f2ece2"], tiles: ["#c2b19c", 0.62, "#ddd6cb"] }[k];
+    return (g, A, B) => {
+      g.save(), g.globalCompositeOperation = "color", g.globalAlpha = al, g.fillStyle = tint, g.fillRect(0, 0, A, B);
+      g.globalCompositeOperation = "multiply", g.globalAlpha = 1, g.fillStyle = mul, g.fillRect(0, 0, A, B), g.restore();
+    };
+  }
+  // variazioni larghe lungo la strada: la tessera di 8 m non si riconosce più
+  function xkRoadDet(O, k) {
+    if (!XKDT.on) return;
+    const ob = O.onBeforeCompile, key = O.customProgramCacheKey === mB.prototype.customProgramCacheKey ? "" : O.customProgramCacheKey();
+    O.onBeforeCompile = (S, r) => {
+      ob.call(O, S, r), S.uniforms.uDet = { value: xkDetTex() };
+      S.vertexShader = S.vertexShader.replace("#include <common>", `#include <common>
+varying vec3 vRp;`).replace("#include <project_vertex>", `#include <project_vertex>
+vRp = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
+      S.fragmentShader = S.fragmentShader.replace("#include <common>", `#include <common>
+varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>", `#include <color_fragment>
+{ float a = texture2D(uDet, vRp.xz * 0.0052).g, b = texture2D(uDet, vRp.xz * 0.021 + 0.3).b;
+  diffuseColor.rgb *= (0.80 + 0.40 * smoothstep(0.25, 0.75, a)) * (0.88 + 0.24 * smoothstep(0.3, 0.7, b)); }`);
+    }, O.customProgramCacheKey = () => "xkroad" + key;
+  }
+  // Dipinti delle città (quelli di Xhiro Mali, metà misura): scelta della pista, caricamento, lobby TV. xkCittaX = punto da inquadrare (%)
+  const xkCitta = { berat: "data:image/webp;base64,__ASSET__04-game/citta/berat.webp__", beratnata: "data:image/webp;base64,__ASSET__04-game/citta/beratnata.webp__", durres: "data:image/webp;base64,__ASSET__04-game/citta/durres.webp__", gjirokaster: "data:image/webp;base64,__ASSET__04-game/citta/gjirokaster.webp__", gumenica: "data:image/webp;base64,__ASSET__04-game/citta/gumenica.webp__", kruje: "data:image/webp;base64,__ASSET__04-game/citta/kruje.webp__", ksamil: "data:image/webp;base64,__ASSET__04-game/citta/ksamil.webp__", pogradec: "data:image/webp;base64,__ASSET__04-game/citta/pogradec.webp__", pogradecstuhi: "data:image/webp;base64,__ASSET__04-game/citta/pogradecstuhi.webp__", prizren: "data:image/webp;base64,__ASSET__04-game/citta/prizren.webp__", shkoder: "data:image/webp;base64,__ASSET__04-game/citta/shkoder.webp__", theth: "data:image/webp;base64,__ASSET__04-game/citta/theth.webp__", tirana: "data:image/webp;base64,__ASSET__04-game/citta/tirana.webp__", valona: "data:image/webp;base64,__ASSET__04-game/citta/valona.webp__" };
+  const xkCittaX = { berat: 88, durres: 38, tirana: 78, gjirokaster: 36, shkoder: 26, kruje: 92, valona: 62, pogradec: 72, theth: 62, ksamil: 55, prizren: 22, gumenica: 80 };
   function xkAtlasStamp(canvas,city){
     const ctx=canvas.getContext("2d");if(!ctx)return;
     const saved=city.routeStamp||(city.routeStamp=(()=>{const t=T4(city.track);return [t.PX,t.PZ,t.N]})());
     const [xs,zs,n]=saved;
     let l=Infinity,r=-Infinity,t=Infinity,b=-Infinity;
     for(let i=0;i<n;i++){l=Math.min(l,xs[i]);r=Math.max(r,xs[i]);t=Math.min(t,zs[i]);b=Math.max(b,zs[i]);}
-    const x=canvas.width-108,y=12,k=Math.min(75/(r-l||1),56/(b-t||1)),cx=x+48,cy=y+36;
-    ctx.save();ctx.fillStyle="#18232c";ctx.fillRect(x,y,96,72);
-    ctx.strokeStyle="#fff5df";ctx.lineWidth=3.5;ctx.lineJoin="round";ctx.beginPath();
+    const k=Math.min(172/(r-l||1),124/(b-t||1)),cx=108,cy=81;
+    ctx.save();ctx.lineJoin="round";ctx.beginPath();
     for(let i=0;i<n;i+=Math.max(1,Math.floor(n/130))){
       const px=cx+(xs[i]-(l+r)/2)*k,pz=cy+(zs[i]-(t+b)/2)*k;if(i)ctx.lineTo(px,pz);else ctx.moveTo(px,pz);
-    }ctx.closePath();ctx.stroke();ctx.fillStyle="#ffc944";ctx.beginPath();ctx.arc(cx+(xs[0]-(l+r)/2)*k,cy+(zs[0]-(t+b)/2)*k,4,0,Math.PI*2);ctx.fill();ctx.restore();
+    }ctx.closePath();ctx.strokeStyle="rgba(20,26,32,.85)";ctx.lineWidth=20;ctx.stroke();ctx.strokeStyle="#fff5df";ctx.lineWidth=9;ctx.stroke();ctx.fillStyle="#ffc944";ctx.strokeStyle="#1a1a1a";ctx.lineWidth=5;ctx.beginPath();ctx.arc(cx+(xs[0]-(l+r)/2)*k,cy+(zs[0]-(t+b)/2)*k,12,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.restore();
   }
   function xkBeratSectors(track){
     const group=new NA(); group.name="Berat · segnaletica di settore";
@@ -28665,7 +28940,7 @@ void main(){
       if (z && A.Q.level !== iA) { A.Q.level = iA; A.applyQuality(); }
       wE = 0; ng = 0; wQ = 0; yB.set("quality", iA); A.Q.scale = 1; A.setScale(1);
     }, fullscreen: () => DA() });
-    M = L, window.__xkDebug = { Gt, U3, hY, karts: E }, window.__xkCore = { get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
+    M = L, window.__xkDebug = { Gt, U3, hY, karts: E, oggetti: () => ({ ...Ut(), melon: XKmelon, van: XKvan, shoe: XKshoe, qeleshe: () => new hA(Xt(), xkPickupMat(0)), byrek: () => new hA(xkPickupMesh(1), xkPickupMat(1)) }) }, window.__xkCore = { citta: xkCitta, cittaX: xkCittaX, get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
     let QA = yB.get("quality", null);
     let manual = ["alta","media","bassa"].includes(QA);
     manual && !fQ.get("q") && (A.Q.level = QA, A.applyQuality());
@@ -28765,7 +29040,7 @@ void main(){
         if (HA) return;
         HA = true;
         let rB = document.getElementById("loading"), vA = document.getElementById("loadSub");
-        vA && (vA.textContent = "Si parte per " + WM(qA).name + "\u2026"), rB.classList.remove("off"), L.show(null), $3.style.width = "5%", await new Promise((kA) => setTimeout(kA, 60)), await h(qA, PI);
+        vA && (vA.textContent = "Si parte per " + WM(qA).name + "\u2026"), rB.style.setProperty("--citta", `url(${xkCitta[qA] || xkCitta.berat})`), rB.classList.add("viaggio"), rB.classList.remove("off"), L.show(null), $3.style.width = "5%", await new Promise((kA) => setTimeout(kA, 60)), await h(qA, PI);
         try {
           A.R.extensions.has("KHR_parallel_shader_compile") ? await Promise.race([A.R.compileAsync(A.scene, A.cam), new Promise((kA) => setTimeout(kA, 6e3))]) : A.R.compile(A.scene, A.cam);
         } catch {

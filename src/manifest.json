@@ -25,10 +25,6 @@
    "prefix": "data:image/webp;base64,",
    "bytes": 158428
   },
-  "00-shell-i18n/images/asphalt.webp": {
-   "prefix": "data:image/webp;base64,",
-   "bytes": 104434
-  },
   "00-shell-i18n/images/cobble.webp": {
    "prefix": "data:image/webp;base64,",
    "bytes": 56438

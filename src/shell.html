@@ -303,11 +303,21 @@ body #mpLobby button.go{background:var(--sun);color:var(--pit);box-shadow:var(--
 /* Route book: room for long names and 12 distinct illustrated circuits. */
 #cityScr{background:rgba(20,30,35,.89);align-items:center;justify-content:center;gap:8px;touch-action:pan-y}
 #cityScr h2{flex:none;margin:0}#cityScr .cities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(185px,42vw),1fr));align-content:start;max-width:1080px;gap:12px;padding:5px 9px 10px;overflow:auto;min-height:0;max-height:70vh;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#ffc944 #29363e}
-#cityScr .city{max-width:none;min-height:0;gap:3px;padding:6px 6px 9px;justify-content:flex-start}
-#cityScr .city canvas{width:100%;height:auto;max-height:none;object-fit:contain;aspect-ratio:480/250}
-#cityScr .city b{font-size:clamp(17px,2.2vw,26px)}#cityScr .city span{display:block;font-size:12px;line-height:1.25}
+/* 22/12/2026: carte con i dipinti di Xhiro Mali, nome sopra l'immagine */
+#cityScr .city{position:relative;max-width:none;min-height:0;padding:0;overflow:hidden;justify-content:flex-end;aspect-ratio:480/270;background:#18232c;isolation:isolate}
+#cityScr .city img{position:absolute;inset:0;width:100%;height:128%;object-fit:cover;z-index:-2;transition:transform .35s cubic-bezier(.2,.8,.3,1)}
+#cityScr .city::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,16,22,.10) 40%,rgba(10,16,22,.80))}
+#cityScr .city canvas{position:absolute;top:5px;right:6px;width:30%;height:auto;aspect-ratio:216/162;max-height:none;border:0;border-radius:0;margin:0;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
+#cityScr .city b{position:relative;font-size:clamp(18px,2.4vw,30px);line-height:1.12;padding:0 8px 7px;color:#fff6e2;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--ink);white-space:nowrap}
+#cityScr .city.on{box-shadow:0 0 0 4px var(--sun),var(--lift)}#cityScr .city.on b{color:var(--sun)}
+@media(hover:hover) and (pointer:fine){#cityScr .city:hover img{transform:scale(1.05)}}
+#loading.viaggio::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,18,26,.15),rgba(12,18,26,.62)),var(--citta) 50% 0/cover;animation:xkviaggio 9s ease-out both}
+@keyframes xkviaggio{from{transform:scale(1.09)}to{transform:none}}
+#loading.viaggio .small{color:#fff6e2;font-size:clamp(17px,2.4vw,26px)}
+@media(prefers-reduced-motion:reduce){#loading.viaggio::before{animation:none}#cityScr .city img{transition:none}}
+@media(min-width:900px) and (min-height:501px){#cityScr .cities{grid-template-columns:repeat(4,1fr);max-width:min(94vw,124vh);max-height:78vh;gap:clamp(10px,1.4vh,18px)}#cityScr .city b{font-size:clamp(20px,3.6vh,44px)}#cityScr h2{font-size:clamp(28px,6vh,64px)}}
 #cityScr .row{margin:2px 0 0;flex:none}
-@media(max-height:500px){#cityScr .cities{max-height:61vh;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#cityScr .city canvas{height:72px;max-height:none;aspect-ratio:auto;object-fit:cover;flex:none}#cityScr .cities{grid-auto-rows:max-content}#cityScr .city{flex:none}#cityScr .city b{font-size:17px}#cityScr .city span{font-size:11px}}
+@media(max-height:500px){#cityScr .cities{max-height:64vh;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;grid-auto-rows:max-content}#cityScr .city b{font-size:19px;padding-bottom:4px}}
 </style>
 </head>
 <body>

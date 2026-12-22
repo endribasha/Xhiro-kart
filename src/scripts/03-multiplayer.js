@@ -73,7 +73,7 @@
     '#mpLobby .q,#mpNet .q{display:inline-block;font:700 clamp(11px,1.1vw,15px) Fredoka;border-radius:999px;padding:.1em .6em;margin-left:.3em;background:#0005}',
     '.q.ok{color:#7dffb0}.q.mid{color:#ffd76a}.q.bad{color:#ff7a6a}',
     '#mpLobby .mrow{display:flex;gap:1vw;align-items:center;margin-top:2vh;flex-wrap:wrap}',
-    '#mpLobby .mcity{font:700 clamp(16px,2vw,26px) Fredoka;background:rgba(0,0,0,.25);border-radius:999px;padding:1vh 1.6vw}',
+    '#mpLobby .mcity{font:700 clamp(16px,2vw,26px) Fredoka;background:rgba(0,0,0,.25) 50% 0/cover;border-radius:16px;width:clamp(150px,19vw,330px);aspect-ratio:2.1;display:flex;align-items:flex-end;justify-content:center;padding:0 0 .8vh;box-sizing:border-box;text-shadow:0 2px 4px #000}',
     '#mpLobby button{font:700 clamp(15px,1.7vw,22px) Fredoka;border:0;border-radius:999px;padding:1.3vh 2vw;cursor:pointer;background:#ffffff22;color:#fff}',
     '#mpLobby button.go{background:#ffc93c;color:#2a1f3d;box-shadow:0 5px 0 #b7794a}',
     '#mpLobby button:disabled{opacity:.4;cursor:default}',
@@ -286,7 +286,8 @@
         (!p ? 'Libero: inquadra il QR' : !p.on ? 'Disconnesso: riapri il QR per rientrare' : c ? esc(c.name) : 'Sceglie il pilota…') + netBadge(p) + '</small></div></div>';
     }
     lobbyEl.querySelector('.slots').innerHTML = html;
-    lobbyEl.querySelector('.mcity').textContent = core.ZM[mp.cityIdx].name;
+    var mc = lobbyEl.querySelector('.mcity'), z = core.ZM[mp.cityIdx]; mc.textContent = z.name;
+    if (core.citta && core.citta[z.id]) mc.style.backgroundImage = 'linear-gradient(rgba(10,16,22,.05) 45%,rgba(10,16,22,.75)),url(' + core.citta[z.id] + ')', mc.style.backgroundPosition = '50% 0,' + (core.cittaX[z.id] || 50) + '% 0';
     lobbyEl.querySelector('.go').disabled = !canStart();
   }
   function connected() { var a = []; for (var i = 0; i < 4; i++) if (pads[i] && pads[i].on) a.push(i); return a; }

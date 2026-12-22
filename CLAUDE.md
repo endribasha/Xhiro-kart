@@ -211,6 +211,21 @@ La modalità TV di Xhiro Mali usa questa stessa app Xhiro Pad (stesso protocollo
 
 Richiesta dell'utente: niente gioco scaricato senza pubblicità, solo gioco connesso. In cima a `05-sw.js` (solo nel gioco, non nel Pad) il gioco si blocca se non è aperto da endribasha.com (o localhost, 127.0.0.1, test con `navigator.webdriver`): una copia salvata (file://) o su un altro sito mostra solo «Apri il gioco» con il link al sito. Il service worker (`GAME_SW` in `tools/build.py`) non salva più la pagina: l'app installata senza rete mostra «Serve la connessione a internet» con «Riprova». Il doppio clic su `dist/index.html` non basta più per provarlo: server locale o test. Stesso testo in `xhiro-mali/src/index.html`.
 
+## Grafica delle piste e scelta della città (22/12/2026)
+
+Richiesta dell'utente: qualità 3D di tutto, piste molto più belle, nella scelta della pista le immagini di Xhiro Mali, controllo di ruote e oggetti.
+
+- **Scelta della pista**: `xkCitta` (14 dipinti di Mali, 1008×432 WebP in `assets/04-game/citta/`, `valona` = `vlore` di Mali) con `xkCittaX` (punto da inquadrare in %). Usati nelle carte `.city` (`<img>` + tracciato `xkAtlasStamp`), nella schermata di caricamento (`#loading.viaggio`, variabile CSS `--citta`) e nella lobby TV (`.mcity`). Le vecchie funzioni `poster()` restano ma non si usano.
+- **Interruttore** `XKDT.on`: falso in qualità `bassa` (niente dettagli negli shader, cornici, ciuffi).
+- **Scenario**: `xkDetail(B, modo)` aggiunge pietre, tegole, legno, foglie, intonaco riconoscendo colore e pendenza; il modo si sceglie dal nome passato a `IB(params, rim, nome)` (0 nessuno: char, glossy, nodet…; "block" palazzi, "rock", "autumn").
+- **Strada**: `xkAsphalt()` disegnato nel codice (tessera di 16 m, tinta per città `xkRoadCol`), `xkTone(k)` toglie saturazione alle altre pavimentazioni (poi `roadPatch` di ogni pista moltiplica il suo colore: tenere i toni quasi grigi), `xkRoadDet` variazioni larghe.
+- **Palazzi**: `XK_FACADE` (Tirana, Durazzo, Valona). **Case**: `xkWindow` dentro `t()` riconosce le scatole scure sottili e aggiunge cornice, croce, davanzale.
+- **Natura**: `xkCrown` chiome irregolari, ciuffi d'erba istanziati ("ciuffi", max 1500) lungo i bordi, montagne lontane `Vg` con creste e neve a quota, nuvole `xkCloudTex`, cirri nel cielo. A Ksamil la collina ora scende verso il mare.
+- **Pozze dei lampioni**: `xkTilt` le inclina come la strada.
+- **Gomme** `xkTyre`: normali lisce, tasselli a contrasto (1512 triangoli). **Oggetti**: bomba, aquila, raki, bunker, pozione, neve, conocchia, scarpa, furgone rifiniti.
+- Peso della scena: da 0 a +13% di triangoli (Pogradec il massimo). Provato solo senza scheda grafica: gli fps su PC, telefono e TV veri sono da controllare.
+- **Prove**: `tests/tracks.py` (5 foto per pista, `--ids`, `--menu`, `--html`), `tests/items.py` (oggetti da vicino). In `tracks.py` compare «Cannot read properties of null (reading 'pos')»: viene dal cambio rapido di pista del test, c'era anche prima.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
