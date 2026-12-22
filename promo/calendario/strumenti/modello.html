@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Calendario Instagram Xhiro Kart</title>
+<meta name="claude:search" content="Calendario dei post Instagram di Xhiro Kart, gioco di kart con eroi albanesi, da dicembre a febbraio. Si tocca un giorno e si trovano il prompt per creare il poster, le immagini di riferimento numerate, la scheda, la storia e la didascalia in albanese. Ci sono anche i prompt dei 18 ritratti dei piloti per il gioco. Piano editoriale social a griglia mensile, giallo e rosso.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffdf6,#15161a);--ink:light-dark(#1a1a1a,#f6f1e7);--soft:light-dark(#625d52,#b8b2a4);--sun:#ffc93c;--red:light-dark(#c4161b,#ff7066);--line:light-dark(#e6dfce,#34363d);--card:light-dark(#f6f1e7,#20222a);--ok:light-dark(#1f7a45,#57c98a);
+--Pilota:light-dark(#c4161b,#ff7066);--Città:light-dark(#1f5fbf,#7db4ff);--Oggetto:light-dark(#8a5200,#ffb347);--Poster:light-dark(#6a35a8,#c79bff);--Storia:light-dark(#625d52,#b8b2a4);--Prepara:light-dark(#1f7a45,#57c98a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+h1,h2{font-family:"Luckiest Guy",Fredoka,sans-serif;font-weight:400;line-height:1.05;text-wrap:balance}
+h3{font-weight:700;font-size:20px;line-height:1.2}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+header{background:var(--sun);color:#1a1a1a}
+header h1{font-size:clamp(34px,6vw,60px)}
+header p{margin-top:10px;max-width:62ch;font-weight:500}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:16px;font-size:16px;font-weight:600}
+.legend span::before{content:"";display:inline-block;width:12px;height:12px;border-radius:4px;background:var(--c);margin-right:7px}
+header{color-scheme:light}
+.layout{display:grid;gap:32px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){.layout{grid-template-columns:minmax(0,430px) minmax(0,1fr);align-items:start}}
+.month h2{font-size:26px;margin:0 0 10px}.month+.month{margin-top:28px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wd{font-size:14px;color:var(--soft);text-align:center;font-weight:600}
+.day{min-height:62px;border:0;border-radius:10px;background:transparent;color:var(--soft);font:inherit;padding:5px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px}
+.day b{font-size:15px;font-weight:600}
+.day.has{background:var(--card);color:var(--ink);cursor:pointer}
+.day.has::after{content:"";width:100%;height:9px;border-radius:4px;background:var(--c);margin-top:auto}
+.day.wait::after{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px)}
+.day.done::after{content:"✓";background:none;color:var(--ok);height:auto;font-weight:700;line-height:1}
+.day.sel{outline:3px solid var(--ink)}
+.day.today b{background:var(--red);color:var(--bg);border-radius:99px;padding:0 7px}
+button:focus-visible,label:focus-within,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.det{background:var(--card);border-radius:18px;padding:clamp(16px,3vw,30px)}
+.det h2{font-size:clamp(30px,4.4vw,46px);margin:6px 0 8px}
+.meta{font-weight:600;color:var(--soft)}.meta b{color:var(--c);font-weight:700}
+.ver{margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--bg);font-weight:500}
+.ver b{color:var(--red)}
+.blk{margin-top:26px}
+.blk>.t{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 12px;margin-bottom:10px}
+.gal{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:8px}
+.gal figure{flex:0 0 min(62%,220px);margin:0;scroll-snap-align:start;display:flex;flex-direction:column}
+.gal.rif figure{flex-basis:min(44%,150px)}
+.gal img{width:100%;height:300px;object-fit:contain;background:var(--bg);border-radius:10px;display:block;cursor:zoom-in}
+.gal.rif img{height:150px}
+.gal figcaption{font-size:15px;margin:6px 0;flex:1}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:400 16px/1.5 Fredoka,system-ui,sans-serif;background:var(--bg);border-radius:12px;padding:14px;margin:0}
+pre.lungo{max-height:230px;overflow:auto}
+.bt{font:600 16px Fredoka,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.bt.p{background:var(--ink);color:var(--bg)}.bt.ok{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.bt:disabled{opacity:.4;cursor:default}
+body:not(.dl) .sv{display:none}
+.navb{display:flex;gap:10px;flex-wrap:wrap;margin-top:28px;align-items:center}
+label.bt{display:inline-flex;align-items:center;gap:9px}label.bt input{width:22px;height:22px;accent-color:#1f7a45;margin:0}
+.alt{border-top:2px solid var(--line)}
+.alt h2{font-size:clamp(28px,4vw,42px);margin-bottom:10px}.alt p{max-width:68ch}
+.pil{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin:20px 0}
+.pil button{border:0;border-radius:12px;background:var(--card);color:var(--ink);font:600 15px/1.15 Fredoka,sans-serif;padding:8px 6px 10px;cursor:pointer}
+.pil img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px;display:block;margin-bottom:6px}
+.pil .sel{outline:3px solid var(--ink)}.pil .done::after{content:" ✓";color:var(--ok)}
+ul{padding-left:22px;max-width:70ch;margin:12px 0 0}li+li{margin-top:8px}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}dialog::backdrop{background:#000c}
+dialog img{max-width:96vw;max-height:94vh;display:block;border-radius:8px}
+.hint{font-size:16px;color:var(--soft);margin-top:14px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+<h1>Calendario Instagram di Xhiro Kart</h1>
+<p>Tocca un giorno. Trovi il prompt e le immagini di riferimento per creare il poster con ChatGPT, poi la scheda, la storia e la didascalia in albanese. Dopo aver pubblicato, segna «Fatto».</p>
+<div class="legend"><span style="--c:var(--Pilota)">Pilota</span><span style="--c:var(--Città)">Città</span><span style="--c:var(--Oggetto)">Oggetto</span><span style="--c:var(--Poster)">Poster già pronto</span><span style="--c:var(--Storia)">Solo storia</span><span style="--c:var(--Prepara)">Da preparare</span></div>
+</div></header>
+<main class="band"><div class="wrap layout"><div id="cal"></div><section id="det" class="det" aria-live="polite"></section></div></main>
+<section class="band alt"><div class="wrap">
+<h2>Ritratti per il gioco</h2>
+<p>Diciotto ritratti quadrati nello stile dei poster, per la schermata in cui si sceglie il pilota. Falli tutti nella stessa chat, così restano uguali tra loro. Quando li hai tutti mandameli: li metto nel gioco insieme.</p>
+<div class="pil" id="pil"></div><div class="det" id="rit"></div>
+</div></section>
+<section class="band alt"><div class="wrap">
+<h2>Per i giorni vuoti</h2>
+<ul>
+<li>I 5 video clickbait di Xhiro Kart che hai già: uno a settimana come reel, se non li hai ancora usati.</li>
+<li>Una sfida tra due piloti: due poster affiancati nella storia e il sondaggio «Kush fiton?».</li>
+<li>Se un post al giorno è troppo, salta prima gli oggetti: piloti e città contano di più.</li>
+</ul>
+</div></section>
+<dialog id="zoom"><img alt=""></dialog>
+<script>
+{
+const POST=/*POST*/;
+const RITR=/*RITR*/;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GG=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+const MM=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const parse=k=>{const[y,m,g]=k.split('-').map(Number);return new Date(y,m-1,g)};
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const byDay=Object.fromEntries(POST.map((p,i)=>[p.data,i])),oggi=key(new Date());
+let done={},db=null,DL=null,cur,rit=0,scelto=false;
+try{done=JSON.parse(localStorage.getItem('xk-fatti')||'{}')}catch(e){}
+const idFatto=k=>k+'-instagram';
+async function segna(k,v){
+  if(v)done[k]=1;else delete done[k];
+  try{localStorage.setItem('xk-fatti',JSON.stringify(done))}catch(e){}
+  drawCal();drawPil();
+  if(db)try{await db.doc('fatti/'+idFatto(k)).set({k,fatto:!!v,quando:new Date().toISOString()})}catch(e){}
+}
+function mese(y,m,da,a){
+  const n=a||new Date(y,m+1,0).getDate(),off=(new Date(y,m,da).getDay()+6)%7;
+  let h='<div class="month"><h2>'+MM[m]+' '+y+'</h2><div class="grid">'+['lun','mar','mer','gio','ven','sab','dom'].map(w=>'<div class="wd">'+w+'</div>').join('')+'<div></div>'.repeat(off);
+  for(let g=da;g<=n;g++){
+    const k=key(new Date(y,m,g)),p=POST[byDay[k]];
+    const c='day'+(p?' has':'')+(k===oggi?' today':'')+(p&&done[k]?' done':'')+(p&&p.ver?' wait':'')+(k===cur?' sel':'');
+    h+=p?'<button class="'+c+'" data-k="'+k+'" style="--c:var(--'+p.tipo+')" aria-label="'+g+' '+MM[m]+': '+esc(p.tipo+', '+p.titolo)+(done[k]?', fatto':'')+'"><b>'+g+'</b></button>':'<div class="'+c+'"><b>'+g+'</b></div>';
+  }
+  return h+'</div></div>';
+}
+const liscio=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
+function drawCal(){$('#cal').innerHTML=mese(2026,11,21)+mese(2027,0,1)+mese(2027,1,1,28)+'<p class="hint">Tratteggio: c\'è una cosa da verificare prima di pubblicare. Fino al 6 gennaio il ritmo è leggero.</p>'}
+$('#cal').onclick=e=>{const b=e.target.closest('button.day');if(!b)return;scelto=true;show(b.dataset.k);if(innerWidth<980)$('#det').scrollIntoView({behavior:liscio()})};
+let nb=0;
+const testo=(t,v,lungo)=>{const id='x'+nb++;return '<div class="blk"><div class="t"><h3>'+esc(t)+'</h3><button class="bt p copy" data-c="'+id+'">Copia</button></div><pre id="'+id+'"'+(lungo?' class="lungo" tabindex="0"':'')+'>'+esc(v)+'</pre></div>'};
+const gal=(t,fs,cl,base)=>'<div class="blk"><div class="t"><h3>'+esc(t)+'</h3>'+(fs.length>1?'<button class="bt sv tutte">Salva tutte</button>':'')+'</div><div class="gal '+cl+'">'+fs.map((f,i)=>'<figure><img src="'+esc(f.f)+'" alt="'+esc(f.l)+'" loading="lazy" data-z><figcaption>'+(cl==='rif'?'<b>'+(i+1)+'.</b> ':'')+esc(f.l)+'</figcaption><button class="bt sv uno" data-f="'+esc(f.f)+'" data-n="'+esc(base+' '+f.n)+'">Salva</button></figure>').join('')+'</div></div>';
+const crea=(o,base)=>gal('1. Carica queste immagini, in ordine',o.rif,'rif',base)+testo('2. Incolla il prompt',o.prompt,true);
+const semplice=s=>s.replace(/[«»?!:/·]/g,'').replace(/\s+/g,' ').trim();
+function show(k){
+  cur=k;const i=byDay[k],p=POST[i],d=parse(k),base=k+' '+semplice(p.titolo);
+  let h='<p class="meta" style="--c:var(--'+p.tipo+')"><b>'+esc(p.tipo)+'</b>, '+GG[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()]+', '+(/\d/.test(p.ora)?'ore ':'')+esc(p.ora)+'</p><h2>'+esc(p.titolo)+'</h2><p>'+esc(p.nota)+'</p>';
+  if(p.ver)h+='<p class="ver"><b>Prima di pubblicare.</b> '+esc(p.ver)+'</p>';
+  if(p.prompt)h+=crea(p,base);
+  if(p.img.length)h+=gal(p.prompt?'3. Pubblica il poster con questi':'Immagine',p.img,'',base);
+  if(p.cap)h+=testo(p.tipo==='Storia'?'Testo della storia':'Didascalia',p.cap);
+  p.extra.forEach(([t,v])=>h+=testo(t,v));
+  h+='<div class="navb"><button class="bt" data-v="-1"'+(i?'':' disabled')+'>Precedente</button><button class="bt" data-v="1"'+(i<POST.length-1?'':' disabled')+'>Successivo</button><label class="bt"><input type="checkbox" data-k="'+k+'"'+(done[k]?' checked':'')+'> Fatto</label></div>';
+  $('#det').innerHTML=h;drawCal();try{history.replaceState(null,'','#g'+k)}catch(e){}
+}
+function drawPil(){$('#pil').innerHTML=RITR.map((r,i)=>'<button data-i="'+i+'" class="'+(i===rit?'sel ':'')+(done['ritratto-'+r.id]?'done':'')+'"><img src="'+r.mini+'" alt="" loading="lazy">'+esc(r.titolo)+'</button>').join('')}
+function showRit(i){rit=i;const r=RITR[i],k='ritratto-'+r.id;$('#rit').innerHTML='<h2>'+esc(r.titolo)+'</h2><p>Salva il risultato con il nome '+esc(r.file)+'.</p>'+crea(r,'ritratto '+semplice(r.titolo))+'<div class="navb"><label class="bt"><input type="checkbox" data-k="'+k+'"'+(done[k]?' checked':'')+'> Fatto</label></div>';drawPil()}
+$('#pil').onclick=e=>{const b=e.target.closest('button');if(b){showRit(+b.dataset.i);$('#rit').scrollIntoView({behavior:liscio(),block:'start'})}};
+async function salva(b){
+  try{const data=await(await fetch(b.dataset.f)).blob();await DL.save({filename:b.dataset.n+'.jpg',data});b.textContent='Salvata';b.classList.add('ok');return true}
+  catch(e){b.textContent=e&&e.code==='declined'?'Annullato':'Riprova';return false}
+}
+document.addEventListener('change',e=>{const k=e.target.dataset&&e.target.dataset.k;if(k)segna(k,e.target.checked)});
+document.addEventListener('click',async e=>{
+  const t=e.target,v=t.dataset&&t.dataset.v;
+  if(v){show(POST[byDay[cur]+ +v].data);$('#det').scrollIntoView({behavior:liscio()});return}
+  if(t.matches('img[data-z]')){const z=$('#zoom img');z.src=t.src;z.alt=t.alt;$('#zoom').showModal();return}
+  if(t.closest('#zoom')){$('#zoom').close();return}
+  if(t.matches('.copy')){
+    const p=document.getElementById(t.dataset.c);
+    try{await navigator.clipboard.writeText(p.textContent);t.textContent='Copiato';t.classList.add('ok')}
+    catch(x){const r=document.createRange();r.selectNodeContents(p);const s=getSelection();s.removeAllRanges();s.addRange(r);t.textContent='Selezionato: copia'}
+    setTimeout(()=>{t.textContent='Copia';t.classList.remove('ok')},2200);return}
+  if(t.matches('.sv')&&DL){
+    if(!t.matches('.tutte'))return salva(t);
+    for(const b of t.closest('.blk').querySelectorAll('.uno'))if(!await salva(b))break;
+  }
+});
+window.claude?.use?.('downloads').then(d=>{if(d){DL=d;document.body.classList.add('dl')}}).catch(()=>{});
+window.claude?.use?.('db').then(d=>{if(!d)return;db=d;d.collection('fatti').onSnapshot(s=>{
+  s.docs.forEach(x=>{const v=x.data();if(v&&v.k){if(v.fatto)done[v.k]=1;else delete done[v.k]}});
+  drawCal();drawPil();document.querySelectorAll('input[data-k]').forEach(i=>i.checked=!!done[i.dataset.k]);
+  if(!scelto&&!location.hash.startsWith('#g2')){const n=prossimo();if(n!==cur)show(n)}
+},()=>{})}).catch(()=>{});
+const prossimo=()=>(POST.find(p=>p.data>=oggi&&!done[p.data])||POST[POST.length-1]).data;
+const h=location.hash.slice(2);
+showRit(0);show(byDay[h]!==undefined?h:prossimo());
+if(byDay[h]===undefined)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+addEventListener('claude:export',e=>e.detail.setRows('#cal',POST.map(p=>({Data:p.data,Ora:p.ora,Tipo:p.tipo,Titolo:p.titolo,Stato:p.stato,Didascalia:p.cap,Prompt:p.prompt,Fatto:done[p.data]?'sì':''}))));
+}
+</script>
+</body>
+</html>

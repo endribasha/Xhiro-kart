@@ -226,6 +226,12 @@ Richiesta dell'utente: qualità 3D di tutto, piste molto più belle, nella scelt
 - Peso della scena: da 0 a +13% di triangoli (Pogradec il massimo). Provato solo senza scheda grafica: gli fps su PC, telefono e TV veri sono da controllare.
 - **Prove**: `tests/tracks.py` (5 foto per pista, `--ids`, `--menu`, `--html`), `tests/items.py` (oggetti da vicino). In `tracks.py` compare «Cannot read properties of null (reading 'pos')»: viene dal cambio rapido di pista del test, c'era anche prima.
 
+## Piste scoperte, ritratti illustrati e calendario Instagram (22/12/2026)
+
+- **Berat a mezzanotte e Pogradec nella burrasca** sono in `ZM` (14 piste, menu e TV), testi senza Shtriga. Nella burrasca la Kuçedra è sempre tra i rivali (`E.setup`) e il pericolo `Qd` (ondate e fiammate) vale in gara e coppa, non a tempo; con i piloti da TV, se lei non c'è, gli attacchi arrivano dal lago. A mezzanotte le finestre si accendono al passaggio del giocatore.
+- **Ritratti illustrati per la scelta del pilota**: Endri li crea con ChatGPT dai prompt del calendario (`prompt_scelta` in `dati.py`). Quando arrivano: `python3 tools/scelta.py <cartella>` → `assets/04-game/scelta/<id>.webp`, poi build. Il gioco li usa solo se ci sono tutti e 18 (`xkScelta`, classe `xk-scelta`); fino ad allora restano i ritratti fotografati da `J3`.
+- **Calendario Instagram** (pagina privata, slug `4aebf633-c96d-452d-bec1-c2c60bef91a3`): 45 post dal 7/1 al 20/2/2027 + uscite leggere dal 23/12. I poster li crea Endri con ChatGPT: noi diamo solo prompt e riferimenti. Sorgenti in `promo/calendario/strumenti/`: `dati.py` (testi e prompt), `riferimenti.py`, `schede.py`, `domani.py`, `pagina.py` + `modello.html`. Le immagini generate non sono nel repository. Stato dei post: collezione `fatti`. Le due piste nuove si promuovono solo dopo la pubblicazione sul sito; Jovan Bregu e Teto Ollga vengono da film: diritti da verificare.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

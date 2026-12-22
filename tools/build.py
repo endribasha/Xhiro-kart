@@ -12,6 +12,10 @@ def build():
         p = m.group(1); return base64.b64encode(open(os.path.join(ROOT, 'assets', p), 'rb').read()).decode()
     for n, name in enumerate(man['scripts']):
         code = open(os.path.join(ROOT, 'src', 'scripts', name + '.js'), encoding='utf-8').read()
+        if '/*XK_SCELTA*/' in code:  # ritratti illustrati (tools/scelta.py): entrano solo i file che ci sono
+            d = os.path.join(ROOT, 'assets', '04-game', 'scelta')
+            ids = sorted(f[:-5] for f in os.listdir(d) if f.endswith('.webp')) if os.path.isdir(d) else []
+            code = code.replace('/*XK_SCELTA*/', ', '.join(f'{i}: "data:image/webp;base64,__ASSET__04-game/scelta/{i}.webp__"' for i in ids))
         code = re.sub(r'__ASSET__([A-Za-z0-9_./-]+?)__', asset, code)
         shell = shell.replace(f'<!--SCRIPT:{n}-->', code, 1)
     os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)

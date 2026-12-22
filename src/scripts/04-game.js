@@ -28815,6 +28815,7 @@ varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>",
     }, O.customProgramCacheKey = () => "xkroad" + key;
   }
   // Dipinti delle città (quelli di Xhiro Mali, metà misura): scelta della pista, caricamento, lobby TV. xkCittaX = punto da inquadrare (%)
+  const xkScelta = {/*XK_SCELTA*/}; // ritratti illustrati della scelta del pilota: li mette tools/build.py da assets/04-game/scelta/<id>.webp
   const xkCitta = { berat: "data:image/webp;base64,__ASSET__04-game/citta/berat.webp__", beratnata: "data:image/webp;base64,__ASSET__04-game/citta/beratnata.webp__", durres: "data:image/webp;base64,__ASSET__04-game/citta/durres.webp__", gjirokaster: "data:image/webp;base64,__ASSET__04-game/citta/gjirokaster.webp__", gumenica: "data:image/webp;base64,__ASSET__04-game/citta/gumenica.webp__", kruje: "data:image/webp;base64,__ASSET__04-game/citta/kruje.webp__", ksamil: "data:image/webp;base64,__ASSET__04-game/citta/ksamil.webp__", pogradec: "data:image/webp;base64,__ASSET__04-game/citta/pogradec.webp__", pogradecstuhi: "data:image/webp;base64,__ASSET__04-game/citta/pogradecstuhi.webp__", prizren: "data:image/webp;base64,__ASSET__04-game/citta/prizren.webp__", shkoder: "data:image/webp;base64,__ASSET__04-game/citta/shkoder.webp__", theth: "data:image/webp;base64,__ASSET__04-game/citta/theth.webp__", tirana: "data:image/webp;base64,__ASSET__04-game/citta/tirana.webp__", valona: "data:image/webp;base64,__ASSET__04-game/citta/valona.webp__" };
   const xkCittaX = { berat: 88, durres: 38, tirana: 78, gjirokaster: 36, shkoder: 26, kruje: 92, valona: 62, pogradec: 72, theth: 62, ksamil: 55, prizren: 22, gumenica: 80 };
   function xkAtlasStamp(canvas,city){
@@ -28902,6 +28903,7 @@ varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>",
     await xkFacesReady();
     let G = J3(A.R, E);
     for (let iA = 0; iA < ZB.length; iA++) !E[iA].glb && YY[ZB[iA].id] && (G[iA] = YY[ZB[iA].id]);
+    ZB.every((c) => xkScelta[c.id]) && (ZB.forEach((c, iA) => { G[iA] = xkScelta[c.id]; }), document.documentElement.classList.add("xk-scelta")); // ritratti illustrati: solo quando ci sono tutti
     for (let iA of E) B.add(iA.root);
     await PI(0.95), fQ.has("unlock") && XKB.forEach((b2) => yB.set(b2.open, true));
     let J = yB.get("cup3", null), d = null;
