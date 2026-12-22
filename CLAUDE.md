@@ -234,6 +234,12 @@ Richiesta dell'utente: qualità 3D di tutto, piste molto più belle, nella scelt
 - **Schermata di scelta del pilota** (22/12): solo i 18 quadratini tutti in vista più la scheda di quello scelto. Tolti «Figura intera/Primo piano» e il kart 3D dietro (`garageMode`, `renderFace`, `preview` ora vuota); in `Z === "select"` la scena 3D non si disegna. Misure in `src/shell.html`, `#select` (`--cw` lato carta, `--rows`/`--cols`: da cambiare se cambia il numero di piloti).
 - **Calendario Instagram** (pagina privata, slug `4aebf633-c96d-452d-bec1-c2c60bef91a3`): 45 post dal 7/1 al 20/2/2027 + uscite leggere dal 23/12. I poster li crea Endri con ChatGPT: noi diamo solo prompt e riferimenti. Sorgenti in `promo/calendario/strumenti/`: `dati.py` (testi e prompt), `riferimenti.py`, `schede.py`, `domani.py`, `pagina.py` + `modello.html`. Le immagini generate non sono nel repository. Stato dei post: collezione `fatti`. Le due piste nuove si promuovono solo dopo la pubblicazione sul sito; Jovan Bregu e Teto Ollga vengono da film: diritti da verificare.
 
+## Grafica 3D con Blender (piano, 22/12/2026)
+
+- Prompt in ordine in `docs/prompt-blender.md` (scritti per Endri). Un campione alla volta, poi il suo sì.
+- Blender qui funziona come modulo Python: `python3 -m venv v && v/bin/pip install bpy==5.3.1` (20 s). I kart vanno aperti con `tools/kart/unmeshopt.mjs`. Cycles solo CPU: 640 px, 48 campioni, 11 s.
+- Prova su Skënderbeu (10.000 triangoli) e Shote (45.000), texture 1024: con luci da studio i modelli di oggi restano lontani dalle illustrazioni, perché il disegno di visi, vestiti e kart è diverso. Servono modelli nuovi dalle immagini.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
