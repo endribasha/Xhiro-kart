@@ -144,6 +144,10 @@ OG = {
 RIF_OGG = {'syri':'berat','pika':'gjirokaster','topa':'shkoder','byrek':'berat','qeleshe':'kruje','shqiponja':'kruje','vaj':'durres','furgoni':'tirana','hudhra':'theth','shalqiri':'pogradec','kafe':'vlore','opinga':'prizren','bunker':'gjirokaster'}
 STILE = {'theth':4,'shkoder':4,'kruje':5,'gjirokaster':2,'vlore':5,'tirana':1,'pogradec':4,'berat':2,'durres':4,'ksamil':4,'gumenica':4,'prizren':1,'beratnata':2,'pogradecstuhi':4}
 
+# Teto Ollga: nuovo aspetto scelto da Endri il 22/12 (bigodini). I riferimenti sono le sue illustrazioni, non il 3D (vedi riferimenti.py)
+DES['ollga'] = "TETO OLLGA: a proud, slightly snobbish city lady in her sixties with short grey-brown hair in dark metal hair curlers, black-framed glasses low on her nose and a dark brown dress with small red and orange flowers and a white collar, driving a cream, gold and dark red go-kart like an old-fashioned sofa with red-and-cream striped cushions and embroidered roses."
+SECONDA = {'ollga': ', ritratto'}  # etichetta della seconda immagine, dove non è la vista da 3 lati
+
 def prompt(tipo, i):
     """restituisce (testo, riferimenti[(file, etichetta)])"""
     if tipo == 'Pilota': pil, citta = [i], P[i][5]
@@ -152,7 +156,7 @@ def prompt(tipo, i):
     rif = []; righe = []; n = 0
     for x in pil:
         nome = P[x][0]; rif.append((f'rif/{NUM[x]}.jpg', nome + ', davanti')); n += 1; a = n
-        if tipo != 'Oggetto': rif.append((f'rif/{NUM[x]}-3-lati.jpg', nome + ', 3 lati')); n += 1; q = f'images {a} and {n}'
+        if tipo != 'Oggetto': rif.append((f'rif/{NUM[x]}-3-lati.jpg', nome + SECONDA.get(x, ', 3 lati'))); n += 1; q = f'images {a} and {n}'
         else: q = f'image {a}'
         nm, de = DES[x].split(': ', 1); righe.append(f'- {nm} ({q}): {de}')
     if tipo == 'Oggetto': rif.append((f'rif/oggetto-{i}.jpg', O[i][0])); n += 1; righe.append(f'- THE OBJECT (image {n}): keep its shape and colors, but make it richer, more detailed and realistic in the same film style.')
@@ -217,4 +221,4 @@ Light: rich cinematic light from the upper left, warm rim light on hair and shou
 Style: high-end 3D animated movie still (Pixar-like), vibrant, high detail, clean silhouette that stays readable at 90 pixels, family friendly.
 Do NOT add any text, letters, numbers, logos, borders or watermarks."""
     n=NUM[i]
-    return t,[(f'rif/{n}.jpg',P[i][0]+', davanti'),(f'rif/{n}-3-lati.jpg',P[i][0]+', 3 lati'),('rif/stile-5.jpg','Stile')]
+    return t,[(f'rif/{n}.jpg',P[i][0]+', davanti'),(f'rif/{n}-3-lati.jpg',P[i][0]+SECONDA.get(i, ', 3 lati')),('rif/stile-5.jpg','Stile')]
