@@ -1,0 +1,44 @@
+In this chat you already created the 18 square portraits of my pilots, and I uploaded the reference images of each pilot with the kart (front view and three sides view).
+
+Now create 18 NEW separate images: one image for each pilot, sitting in and driving their OWN kart. At the end give me one single ZIP file with the 18 images inside.
+
+THE PILOT: same face, hair, hat, clothes and colors as in the portrait you already made in this chat.
+THE KART: exactly the kart in the reference images I uploaded for that pilot. Same shape, colors, decorations and wheels. Do not redesign it and do not mix karts between pilots.
+
+SAME RULES FOR ALL 18 IMAGES, so that they look like one series:
+- Square 1:1 image, only one pilot and one kart per image. No collage, no grid.
+- The whole kart is visible, wheels included, nothing cut off, with a small empty margin on every side. Same size and position in every image.
+- Same camera: three-quarter front view, slightly low, kart pointing toward the lower left.
+- Both hands on the steering wheel (the dragon Kuçedra uses her front paws), the face clearly visible and looking toward the camera, with the same expression as the portrait.
+- Same background as that pilot's portrait: same color with soft light rays, and a simple soft shadow under the kart. No road, no city, no other people.
+- Same style as the portraits: high-end 3D animated movie still, warm rim light, rich materials, high detail.
+- The kart stands still: no water, no splashes, no smoke. No drones, no phones.
+- No text, letters, numbers, logos or watermarks. The eagle emblem on the karts that have it is fine.
+
+THE 18 IMAGES (file name = pilot: kart):
+01-alipasha.png = ALI PASHË: an ornate dark red and gold go-kart with a big golden lion head on the front and a red canopy with golden tassels on four poles above him.
+02-babatomor.png = BABA TOMOR: a stone-and-ice sled on icy runners (no wheels) with carved grey stone eagle heads on the front and black-and-white snowy patterns.
+03-boletini.png = ISA BOLETINI: a wooden-and-brass go-kart with a big white round front decorated with a red zigzag band, a golden flower emblem and two brass exhaust pipes.
+04-bukura.png = E BUKURA E DHEUT: an elegant cream, green and gold go-kart with leaf-shaped wings at the back, two golden lanterns on the front and a big golden flower emblem.
+05-drangue.png = DRANGUE: a wooden go-kart with red-and-black embroidered patterns, a brass exhaust and a little grey storm cloud with a yellow lightning bolt floating behind him.
+06-genti.png = GENTI: a golden go-kart with a big round golden shield with a lightning bolt on the front.
+07-jovanbregu.png = JOVAN BREGU: a go-kart shaped like a little Albanian house with cream walls, a wooden front door, small windows with flower boxes, an orange tiled roof and a TV antenna.
+08-kostandini.png = KOSTANDINI: a dark night-blue go-kart shaped like a black horse with a glowing pale-blue mane and blue hooves at the front.
+09-kulshedra.png = KUÇEDRA: a green and dark-gold go-kart with a white dragon skull on the front and an orange spoiler at the back.
+10-mamica.png = MAMICA: an elegant dark red and cream go-kart with golden decorations and a red sword-shaped emblem on the front.
+11-nora.png = NORA E KELMENDIT: a brown wooden go-kart covered with red-and-white woven Albanian patterns, red tassels, round headlights and bunches of flowers on the front.
+12-ollga.png = TETO OLLGA: a cream, gold and dark red go-kart like an old-fashioned sofa with red-and-cream striped cushions and embroidered roses.
+13-qemali.png = ISMAIL QEMALI: a black and gold vintage early-1900s car-kart with big round brass headlights, a brass radiator grille and a red Albanian flag with the black double-headed eagle on a pole.
+14-shote.png = SHOTE GALICA: a white go-kart shaped like a white horse with a golden bridle at the front and golden lines on the sides.
+15-skenderbeu.png = SKËNDERBEU: a red go-kart with gold trim, a black double-headed eagle on a red shield on the front and brass exhaust pipes.
+16-tereza.png = NËNË TEREZA: a white rounded retro go-kart with blue racing stripes and a chrome front grille.
+17-teuta.png = TEUTA: a wooden ship-shaped go-kart with a painted eye on the bow, a golden ram figurehead, round shields along the side and a red-and-white striped sail with a golden sun.
+18-zana.png = ZANA: a soft green go-kart made of leaves and moss with small purple and blue wildflowers around it.
+
+Baba Tomor's sled has icy runners and NO wheels. Nënë Tereza must always look dignified and serene.
+
+HOW TO WORK:
+1. Create the images one at a time, in this order, as separate image files. Start with 01 and go on. If you have to stop, tell me the last number you finished, and when I write "continue" start again from the next one.
+2. Do not replace missing images with old portraits, copies or placeholders.
+3. When all 18 are finished, make the file xhiro-kart-piloti-kart.zip with the 18 original full-size PNG files, named exactly as in the list, and give me the download link.
+4. Before you give me the link, check that the ZIP contains 18 different files.
