@@ -199,8 +199,10 @@ def alt(tipo, i):
 
 # --- Ritratti illustrati per la scelta del pilota nel gioco (18 immagini quadrate, stesso taglio)
 ARIA={'kulshedra':'fierce and playful, small flames between her teeth','drangue':'brave smile, little lightning sparks around him','zana':'calm and magical, soft glowing light around her','boletini':'proud and steady look, chin up','skenderbeu':'heroic and determined, looking straight ahead','mamica':'confident smile, one eyebrow slightly raised','alipasha':'sly, proud smile','genti':'warm, cheerful laugh','qemali':'wise, proud smile','jovanbregu':'telling a joke, laughing with bright eyes','ollga':'elegant and a little snobbish, one eyebrow raised','bukura':'magical, serene smile, tiny golden leaves floating around her','babatomor':'calm, wise and dignified, light snowflakes around him','kostandini':'mysterious and loyal, pale blue ghost light','teuta':'fearless queen, wind in her hair','tereza':'gentle, kind and dignified smile, soft warm light','nora':'brave smile, head held high','shote':'determined and brave look'}
+# sfondi diversi dal rosso: troppi piloti rossi si confonderebbero nella griglia
+SFONDO={'mamica':'warm golden yellow (#d9952b)','ollga':'turquoise (#1f8a8c)','nora':'sky blue (#3f86c9)','tereza':'soft royal blue (#2b62c4)','shote':'olive gold (#8a6b1a)','drangue':'electric blue (#2350b0)'}
 def prompt_scelta(i):
-    a,b=P[i][8]
+    a=SFONDO.get(i,P[i][8][0])
     t=f"""Create a square 1:1 character portrait for the driver selection screen of a kart racing game, in the same style, quality and color richness as image 3 (image 3 is only a style reference: do not copy its characters, place or composition).
 
 Use images 1 and 2 as exact references for the character: same face, hair, hat, outfit and colors.
