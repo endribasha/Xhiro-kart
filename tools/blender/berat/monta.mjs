@@ -16,6 +16,10 @@ if (fs.existsSync(W + '/alberi-grezzo.glb')) {   // alberi comuni a tutte le alt
   const g = await io.read(W + '/alberi-grezzo.glb'); await g.transform(...PASSI()); fs.mkdirSync('assets/04-game/alberi', { recursive: true }); await io.write('assets/04-game/alberi/alberi.glb', g);
   console.log('alberi.glb', Math.round(fs.statSync('assets/04-game/alberi/alberi.glb').size / 1024) + ' KB');
 }
+if (fs.existsSync(W + '/palazzi-grezzo.glb')) {   // palazzi balconi, negozi, tetti, moschea di piombo
+  const g = await io.read(W + '/palazzi-grezzo.glb'); await g.transform(...PASSI()); fs.mkdirSync('assets/04-game/palazzi', { recursive: true }); await io.write('assets/04-game/palazzi/palazzi.glb', g);
+  console.log('palazzi.glb', Math.round(fs.statSync('assets/04-game/palazzi/palazzi.glb').size / 1024) + ' KB');
+}
 const strip = async (l, f, q) => sharp({ create: { width: 512, height: 512 * l.length, channels: 3, background: '#000' } }).composite(l.map((n, i) => ({ input: `${W}/tex/${n}.png`, left: 0, top: 512 * i }))).removeAlpha().webp({ quality: q, effort: 6 }).toFile(`${O}/${f}.webp`);
 const L = ['pietra', 'coppi', 'legno', 'ciottoli', 'intonaco', 'lastre']; await strip(L, 'materiali', 80); await strip(L.map((n) => n + '-n'), 'rilievo', 78);
 await sharp(`${W}/tex/finestre.png`).removeAlpha().webp({ quality: 82 }).toFile(O + '/finestre.webp'); await sharp(`${W}/tex/foglie.png`).webp({ quality: 80, alphaQuality: 80 }).toFile(O + '/foglie.webp'); await sharp(`${W}/tomorr.png`).webp({ quality: 80 }).toFile(O + '/tomorr.webp');

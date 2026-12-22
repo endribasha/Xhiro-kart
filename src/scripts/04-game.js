@@ -15728,12 +15728,12 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
   // Modelli, materiali e rilievo fatti con tools/blender/berat/ (vedi README lì). XKBZ.ok = file caricati; XKBZ.att = si sta costruendo Berat:
   // finché è acceso, i materiali del mondo usano pietra, coppi e ciottoli di Blender e i contorni neri si spengono. Se un file non si carica resta la grafica di prima.
   const XKBZ = { ok: false, att: false, geo: {}, ex: {}, rim: { value: 0.3 }, strada: { value: 0.62 }, neve: { value: 0 }, auto: null }; // rim = luce di rimbalzo sulle facciate in ombra (giorno 0,3; notte quasi 0)
-  const xkBzSrc = { glb: "__ASSET__04-game/berat/berat.glb__", gj: "__ASSET__04-game/gjirokaster/gjirokaster.glb__", al: "__ASSET__04-game/alberi/alberi.glb__", materiali: "__ASSET__04-game/berat/materiali.webp__", rilievo: "__ASSET__04-game/berat/rilievo.webp__", finestre: "__ASSET__04-game/berat/finestre.webp__", foglie: "__ASSET__04-game/berat/foglie.webp__", tomorr: "__ASSET__04-game/berat/tomorr.webp__" };
+  const xkBzSrc = { glb: "__ASSET__04-game/berat/berat.glb__", gj: "__ASSET__04-game/gjirokaster/gjirokaster.glb__", al: "__ASSET__04-game/alberi/alberi.glb__", pa: "__ASSET__04-game/palazzi/palazzi.glb__", materiali: "__ASSET__04-game/berat/materiali.webp__", rilievo: "__ASSET__04-game/berat/rilievo.webp__", finestre: "__ASSET__04-game/berat/finestre.webp__", foglie: "__ASSET__04-game/berat/foglie.webp__", tomorr: "__ASSET__04-game/berat/tomorr.webp__" };
   async function xkBzLoad() {
     try {
       const img = (k) => new Promise((R, J) => { const i = new Image(); i.onload = () => R(i), i.onerror = () => J(new Error(k)), i.src = "data:image/webp;base64," + xkBzSrc[k]; });
       const L = new Nf(); L.setMeshoptDecoder(fM);
-      const [G, G2, G3, ma, ri, fi, fo, to] = await Promise.all([...["glb", "gj", "al"].map((k) => new Promise((R, J) => L.parse($U(xkBzSrc[k]), "", R, J))), ...["materiali", "rilievo", "finestre", "foglie", "tomorr"].map(img)]);
+      const [G, G2, G3, G4, ma, ri, fi, fo, to] = await Promise.all([...["glb", "gj", "al", "pa"].map((k) => new Promise((R, J) => L.parse($U(xkBzSrc[k]), "", R, J))), ...["materiali", "rilievo", "finestre", "foglie", "tomorr"].map(img)]);
       const arr = (im) => {
         const S = im.width, n = im.height / S, c = document.createElement("canvas"); c.width = S, c.height = S * n;
         const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
@@ -15743,7 +15743,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       }, tex = (im) => { const t2 = new PQ(im); return t2.colorSpace = gg, t2.anisotropy = 4, t2.needsUpdate = true, t2; };
       { const q = new PQ(document.createElement("canvas")); XKBZ.lin = [q.magFilter, q.minFilter]; }
       XKBZ.col = arr(ma), XKBZ.nor = arr(ri), XKBZ.fin = tex(fi), XKBZ.fog = tex(fo), XKBZ.tom = tex(to);
-      for (const Q of [G, G2, G3]) Q.scene.updateMatrixWorld(true), Q.scene.traverse((o) => {
+      for (const Q of [G, G2, G3, G4]) Q.scene.updateMatrixWorld(true), Q.scene.traverse((o) => {
         if (!o.isMesh) return;
         const g = new DB(); g.setIndex(o.geometry.index);
         for (const [k, a] of Object.entries(o.geometry.attributes)) {
@@ -16504,7 +16504,7 @@ if (vBz.z > 4.5) totalEmissiveRadiance += vec3(0.50, 0.58, 0.68) * pow(1.0 - cla
     let n = new hA(e, KA.flat);
     n.receiveShadow = true, A.add(n);
     let c = { stone: { h: 0.8, inner: "#d4c6ad", top: "#e8dcc4", outer: "#b9aa90" }, river: { h: 0.9, inner: "#cbbda4", top: "#efe6d2", outer: "#b0a089" }, castle: { h: 2.6, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" }, slab: { h: 1.05, inner: "#c2b39c", top: "#ddd0b8", outer: "#a99a82" }, concrete: { h: 1.05, inner: "#dcd8d1", top: "#f0ede7", outer: "#c4c0b8" }, house: { h: 3.4, inner: "#f2eadb", top: "#e07a3f", outer: "#e8dfcf" }, stripes: { h: 0.95, inner: "#e41e20", top: "#f6f1e7", outer: "#d9d2c6", stripes: true } };
-    Object.assign(c, { railing: { h: 1, inner: "#f6f1e7", top: "#ffffff", outer: "#e8e1d4", stripes: false }, sea: { h: 0.55, inner: "#d8cdb8", top: "#efe6d2", outer: "#bfb39c" }, quay: { h: 0.75, inner: "#ffc93c", top: "#3a3a3a", outer: "#8d8b86", stripes: true, stripeCol: "#1a1a1a" }, arena: { h: 1.6, inner: "#d6b98f", top: "#ead3ad", outer: "#c4a57a" }, tunnel: { h: 7.2, inner: "#c9ab80", top: "#d9bd93", outer: "#b39570" }, fence: { h: 0.9, inner: "#a8794e", top: "#c4925f", outer: "#8f663f", stripes: true, stripeCol: "#f6f1e7" }, dune: { h: 0.5, inner: "#e5cf9b", top: "#f0dfb3", outer: "#d9c08a" }, ...B.wallStyles || {}, ...XKBZ.att ? { house: { h: 3.4, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" }, ...B.wallStyles && B.wallStyles.gjstone ? { gjstone: { h: 1.1, inner: "#a39b8d", top: "#8f8b84", outer: "#958d80" }, gjhouse: { h: 1.8, inner: "#aaa192", top: "#8f8b84", outer: "#9a9183" }, parapet: { h: 1.1, inner: "#a59c8c", top: "#b5ab9b", outer: "#8f8779" } } : {} } : {} });
+    Object.assign(c, { railing: { h: 1, inner: "#f6f1e7", top: "#ffffff", outer: "#e8e1d4", stripes: false }, sea: { h: 0.55, inner: "#d8cdb8", top: "#efe6d2", outer: "#bfb39c" }, quay: { h: 0.75, inner: "#ffc93c", top: "#3a3a3a", outer: "#8d8b86", stripes: true, stripeCol: "#1a1a1a" }, arena: { h: 1.6, inner: "#d6b98f", top: "#ead3ad", outer: "#c4a57a" }, tunnel: { h: 7.2, inner: "#b9ad97", top: "#d9bd93", outer: "#b39570" }, fence: { h: 0.9, inner: "#a8794e", top: "#c4925f", outer: "#8f663f", stripes: true, stripeCol: "#f6f1e7" }, dune: { h: 0.5, inner: "#e5cf9b", top: "#f0dfb3", outer: "#d9c08a" }, ...B.wallStyles || {}, ...XKBZ.att ? { house: { h: 3.4, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" }, ...B.wallStyles && B.wallStyles.gjstone ? { gjstone: { h: 1.1, inner: "#a39b8d", top: "#8f8b84", outer: "#958d80" }, gjhouse: { h: 1.8, inner: "#aaa192", top: "#8f8b84", outer: "#9a9183" }, parapet: { h: 1.1, inner: "#a59c8c", top: "#b5ab9b", outer: "#8f8779" } } : {} } : {} });
     let F = B.wallStyle ? (k, O) => B.wallStyle(g, k, O) : (k) => g.FL[k] & b.AIR ? null : "stone", x = [], v = [], G = [], J = [], d = new l("#cbb38a"), U = new l("#9fbf72"), y = new l("#b9a88e"), R = new l(), N = new l(), j = new l();
     XKBZ.att && (d.set("#bfa884"), U.set("#8d9c5c"));
     for (let k = 0; k < C; k++) {
@@ -17197,7 +17197,7 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
     }, { aniso: 4 });
   }
   function Wg(g) {
-    XKBZ.auto && (g = xkCaseAuto(g));
+    XKBZ.auto && (g = xkCaseAuto(g), XKBZ.auto.fin && (g = [...g, ...XKBZ.auto.fin], XKBZ.auto.fin = null));
     let A = g.length, B = new GB(1.15, 1.5), Q = new Float32Array(A);
     for (let i = 0; i < A; i++) Q[i] = Math.random();
     B.setAttribute("aSeed", new lg(Q, 1));
@@ -18790,9 +18790,11 @@ void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vec4 mvPosit
     let o = new MB(H, P, w.length);
     o.frustumCulled = false, A.add(o);
     let M = E + 14, Y = D + 30;
+    if (!xkMoschea(M, 1, Y, Math.PI, 0.95, M + 8, Y + 2, 25.6)) {
     B.push(t(new AA(11, 7, 11), "#efe3c8", { x: M, y: 4.5, z: Y }, { shadeY: [1, 8, 0.15] })), B.push(t(new lA(4.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#8a8f96", { x: M, y: 8, z: Y }, { flat: false })), B.push(t(new AA(12.4, 0.6, 3.2), "#d9c9a6", { x: M, y: 6.6, z: Y - 6.6 }));
     for (let J = 0; J < 4; J++) B.push(t(new MA(0.25, 0.25, 5.4, 6), "#f6f1e7", { x: M - 4.5 + J * 3, y: 3.9, z: Y - 7.6 }));
     B.push(t(new MA(0.9, 1, 22, 10), "#efe3c8", { x: M + 8, y: 12, z: Y + 2 }, { flat: false })), B.push(t(new MA(1.25, 1.25, 1, 10), "#d9c9a6", { x: M + 8, y: 19, z: Y + 2 })), B.push(t(new bA(1, 3.6, 10), "#8a8f96", { x: M + 8, y: 24.8, z: Y + 2 }));
+    }
     let h = E - 16, i = D + 34;
     B.push(t(new AA(5.2, 30, 5.2), "#d8c09a", { x: h, y: 16, z: i }, { shadeY: [1, 30, 0.2] })), B.push(t(new AA(6, 5.4, 6), "#c9a97c", { x: h, y: 32, z: i })), B.push(t(new bA(4.6, 4.4, 4), "#9a6a4a", { x: h, y: 36.9, z: i, ry: Math.PI / 4 }));
     let e = [];
@@ -18937,6 +18939,7 @@ attribute vec4 aPat; varying vec4 vPat; varying vec3 vBox; varying vec3 vBN; var
     E.forEach((F, x) => {
       jf.setFromAxisAngle(Xn, F.ry), eD.compose(oM.set(F.x, F.y, F.z), jf, MM.set(F.w, F.h, F.d)), n.setMatrixAt(x, eD), n.setColorAt(x, sf.set(F.col));
     }), n.castShadow = true, n.receiveShadow = true, uA(n, 0.1);
+    xkPalazzi(E, { passo: 3.2, y0: 1 });
     let c = E.filter((F) => F.tower).map((F) => [F.x, F.y + F.h + 1.5, F.z]);
     return { mesh: n, U: i, tops: c, n: E.length };
   }
@@ -19769,10 +19772,12 @@ ${B}`);
         m.translate(-10, 0, -0.8), Q.push(t(m, "#d8b98d", { x: fA, y: 0.5, z: K + T * 0.6 }, { shadeY: [0.5, 12, 0.18] }));
       }
     }
-    let h = UE(GA(Q), KA.flat);
+    let xg = GA(Q);
+    if (XKBZ.auto) { const c = xg.attributes.color; for (let k = 0; k < c.count; k++) { const m = (c.getX(k) * 0.4 + c.getY(k) * 0.4 + c.getZ(k) * 0.2) * 1.06; c.setXYZ(k, c.getX(k) * 0.3 + m * 0.74, c.getY(k) * 0.3 + m * 0.7, c.getZ(k) * 0.3 + m * 0.62); } } // pietra chiara, non più color legno
+    let h = UE(xg, KA.flat);
     uA(h, 0.1), A.add(h);
     let i = VB(256, 256, (fA, W, X) => {
-      fA.fillStyle = "#d6b689", fA.fillRect(0, 0, W, X), fA.fillStyle = "#c4a173", fA.fillRect(0, X * 0.47, W, 10), fA.fillRect(0, X - 10, W, 10), fA.fillRect(0, 0, W, 8);
+      fA.fillStyle = "#cdc0a6", fA.fillRect(0, 0, W, X), fA.fillStyle = "#b8aa8f", fA.fillRect(0, X * 0.47, W, 10), fA.fillRect(0, X - 10, W, 10), fA.fillRect(0, 0, W, 8);
       let K = (T, m, s) => {
         fA.fillStyle = "#5b3f2c", fA.beginPath(), fA.moveTo(W * 0.2, m), fA.lineTo(W * 0.2, T + W * 0.3 * s), fA.arc(W / 2, T + W * 0.3 * s, W * 0.3, Math.PI, 0), fA.lineTo(W * 0.8, m), fA.fill(), fA.strokeStyle = "#efd8b0", fA.lineWidth = 6, fA.beginPath(), fA.arc(W / 2, T + W * 0.3 * s, W * 0.33, Math.PI, 0), fA.stroke();
       };
@@ -19934,6 +19939,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
       let N = v[R * 2], j = v[R * 2 + 1];
       uE.setFromAxisAngle(lf, N.ry), IE.set(0, j * 3, N.d / 2 + 0.6).applyQuaternion(uE).add(iC.set(N.x, N.y, N.z)), CE.compose(IE, uE, iC.set(N.w * 0.92, 0.28, 1.3)), J.setMatrixAt(R, CE);
     }
+    XKBZ.auto && (J.count = 0, xkPalazzi(D, { passo: 3.4, y0: 1.2 }));
     J.castShadow = true, uA(J, 0.05);
     let d = new bA(0.75, 1, 4, 1);
     d.rotateY(Math.PI / 4), d.translate(0, 0.5, 0);
@@ -20072,7 +20078,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     XKBZ.geo[n + "_t"] && xkBzInst(P, n + "_t", [...v, ...f].map((q) => ({ ...q, c: null })), tr, { ombra: n === "palma" });
     return P;
   }
-  const xkCittaBz = { kruje: { luci: [0.7, 0.72], rim: 0.16, strada: 0.5 }, prizren: { luci: [0.45, 0.78], sole: 1.45, cielo: 0.86, rim: 0.24, strada: 0.42 }, shkoder: { luci: [0.75, 0.72], rim: 0.2, strada: 0.5, neve: 1 }, pogradec: { sole: 1.4, cielo: 0.8, rim: 0.26, strada: 0.6 }, pogradecstuhi: { luci: [0.9, 0.65], rim: 0.1, strada: 0.34 }, theth: { sole: 1.4, cielo: 0.8, rim: 0.26, strada: 0.6 }, ksamil: { sole: 1.35, cielo: 0.8, rim: 0.3, strada: 0.62 }, gumenica: { luci: [0.3, 0.85], sole: 1.3, cielo: 0.86, rim: 0.26, strada: 0.55 }, durres: { luci: [0.5, 0.75], sole: 1.15, cielo: 0.92, rim: 0.26, strada: 0.55 }, valona: { luci: [0.95, 0.6], rim: 0.26, strada: 0.55 }, tirana: { rim: 0.05, strada: 0.36 } };
+  const xkCittaBz = { kruje: { luci: [0.7, 0.72], rim: 0.16, strada: 0.5 }, prizren: { luci: [0.45, 0.78], sole: 1.45, cielo: 0.86, rim: 0.24, strada: 0.42 }, shkoder: { luci: [0.75, 0.72], rim: 0.2, strada: 0.5, neve: 1 }, pogradec: { sole: 1.4, cielo: 0.8, rim: 0.26, strada: 0.6 }, pogradecstuhi: { luci: [0.9, 0.65], rim: 0.1, strada: 0.34 }, theth: { sole: 1.4, cielo: 0.8, rim: 0.26, strada: 0.6 }, ksamil: { sole: 1.3, cielo: 1, rim: 0.3, strada: 0.62 }, gumenica: { luci: [0.3, 0.85], sole: 1.3, cielo: 0.86, rim: 0.26, strada: 0.55 }, durres: { luci: [0.5, 0.75], sole: 1.15, cielo: 0.92, rim: 0.26, strada: 0.55 }, valona: { luci: [0.95, 0.6], rim: 0.26, strada: 0.55 }, tirana: { rim: 0.05, strada: 0.36 } };
   // parete di roccia della cascata di Theth: una falda sola, scavata, al posto delle 18 colonne
   function xkRupe(I, larg, h) {
     const nz = 96, nu = 26, g = new GB(1, 1, nz, nu), p = g.attributes.position, R = zB(77), R2 = zB(78), P2 = [];
@@ -20085,6 +20091,92 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     p.array.set(P2); { const q = g.index.array; for (let k = 0; k < q.length; k += 3) { const w = q[k]; q[k] = q[k + 1], q[k + 1] = w; } }
     const m = new hA(GA([t(g, "#b0a898", {}, { jitter: 0.05 })]), IB({ side: SB }, 0, "rock"));
     return m.castShadow = m.receiveShadow = true, m;
+  }
+  // Palazzi: i muri restano del gioco, qui si appoggiano balconi, negozi, cornicioni, tetti e climatizzatori di Blender.
+  // e = {x,y,z,ry,w,d,h}; o = {passo, y0} griglia delle finestre dello shader, oppure {colonne: [u...], y0} solo davanti
+  const xkPalNomi = ["pbalcone0", "pbalcone1", "pbalcone2", "pclima", "pnegozio", "ptetto"], xkPalTinte = ["#ffffff", "#fff0dc", "#f3e2cc", "#e9ecef", "#ffe9d6"];
+  function xkVerso(x, z, ry, solo) { // angolo della facciata verso la strada, e distanza dal bordo
+    const g = XKBZ.g; let m = 0, dm = 1e9; for (let k = 0; k < g.N; k += 2) { const d = Math.hypot(g.PX[k] - x, g.PZ[k] - z); d < dm && (dm = d, m = k); }
+    let k4 = 0, best = -9; if (!solo) for (let k = 0; k < 4; k++) { const a = ry + k * Math.PI / 2, v = Math.sin(a) * (g.PX[m] - x) + Math.cos(a) * (g.PZ[m] - z); v > best && (best = v, k4 = k); }
+    return [k4, dm - g.W[m]];
+  }
+  function xkPalazzi(L, o) {
+    if (!XKBZ.auto) return; const A = XKBZ.auto, q = A.pal || (A.pal = { L: xkPalNomi.map(() => [[], []]), fasce: [], vet: [], n: 0 }), max = XKDT.med ? 36 : 62;
+    for (const e of L) {
+      const [k4, dist] = xkVerso(e.x, e.z, e.ry, e.face); if (dist > max + e.w / 2 || e.h < 5) continue;
+      const vic = dist < 34 && XKDT.on ? 0 : 1, R = xkMul(Math.abs(Math.round(e.x * 13 + e.z * 7)) + 1), tinta = xkPalTinte[Math.floor(R() * xkPalTinte.length)], tipo = R() < 0.45 ? 0 : R() < 0.5 ? 1 : 2; q.n++;
+      const top = e.y + e.h; q.fasce.push([e.x, top - 0.05, e.z, e.ry, e.w + 0.8, 0.4, e.d + 0.8], [e.x, top + 0.3, e.z, e.ry, e.w + 0.3, 0.5, e.d + 0.3]);
+      o.colonne || q.fasce.push([e.x, e.y + 4.02, e.z, e.ry, e.w + 0.24, 0.2, e.d + 0.24]);
+      if (e.w > 8 && e.d > 7) q.L[5][vic].push({ x: e.x, y: top + 0.5, z: e.z, ry: e.ry + (R() < 0.5 ? 0 : Math.PI), s: o.colonne ? 0.72 : 1, c: tinta });
+      for (let f = 0; f < 4; f++) {
+        const k = (k4 + f) % 4, a = e.ry + k * Math.PI / 2, W = k % 2 ? e.d : e.w, P = k % 2 ? e.w : e.d, sn = Math.sin(a), cs = Math.cos(a), fronte = f === 0; if (f === 2 || o.colonne && f && !(k % 2 === 0 || dist < 25)) continue;
+        const met = (u, y, i, sx, c) => q.L[i][vic].push({ x: e.x + sn * P / 2 + cs * u, y, z: e.z + cs * P / 2 - sn * u, ry: a, sx, sy: 1, sz: 1, c });
+        const U = []; if (o.colonne) U.push(...o.colonne(W, k)); else for (let c = Math.ceil((-W / 2 + 0.15) / o.passo); (c + 1) * o.passo <= W / 2 - 0.15; c++) U.push((c + 0.5) * o.passo);
+        const piani = Math.floor((e.h - o.y0 - 1.9) / 3) + 1, l = o.passo / 3.4;
+        U.forEach((u, c) => {
+          const col = R(), tutti = fronte ? col < 0.62 : col < 0.3;
+          for (let j = o.colonne ? 0 : 1; j < piani; j++) {
+            const y = e.y + o.y0 + j * 3, h = R();
+            if (tutti ? h < 0.94 : h < 0.07) met(u, y, h < 0.16 ? 1 : h < 0.24 ? 2 : tipo, l, tinta); else if (h > 0.8 && !o.colonne) met(u + o.passo / 2, y + 0.35, 3, 1, "#ffffff");
+          }
+          if (fronte && !o.colonne && dist < 40) { met(u, e.y + 0.7, 4, l, ["#ffffff", "#ffd9c9", "#d8f0e0", "#dbe6ff", "#ffeab8"][Math.floor(R() * 5)]); q.vet.push([e.x + sn * (P / 2 + 0.13) + cs * u, e.y + 0.7, e.z + cs * (P / 2 + 0.13) - sn * u, a, l, Math.floor(R() * 6)]); }
+        });
+      }
+    }
+  }
+  const xkMul = (n) => () => { n = n + 1831565813 | 0; let t2 = Math.imul(n ^ n >>> 15, 1 | n); return t2 = t2 + Math.imul(t2 ^ t2 >>> 7, 61 | t2) ^ t2, ((t2 ^ t2 >>> 14) >>> 0) / 4294967296; };
+  function xkVetrine() { // sei negozi disegnati: insegna in alto, merce illuminata sotto
+    return XKBZ.vet || (XKBZ.vet = VB(1536, 256, (g) => {
+      const R = xkMul(5); [["BUKË", "#8a4b1e", "#ffd9a0"], ["KAFE", "#4a2415", "#ffe2b8"], ["LIBRA", "#1f3f5c", "#ffe9c8"], ["PEMË", "#2c5a2a", "#fff0c0"], ["LULE", "#7a2348", "#ffe0e6"], ["PICERI", "#9c1f1f", "#ffdca0"]].forEach(([n, c, l2], k) => {
+        const x = k * 256; g.save(), g.beginPath(), g.rect(x, 0, 256, 256), g.clip(); g.fillStyle = c, g.fillRect(x, 0, 256, 52), g.fillStyle = "#fff6e0", g.font = "bold 38px 'Luckiest Guy', sans-serif", g.textAlign = "center", g.textBaseline = "middle", g.fillText(n, x + 128, 29);
+        const q = g.createLinearGradient(0, 52, 0, 256); q.addColorStop(0, l2), q.addColorStop(1, "#8a5a34"), g.fillStyle = q, g.fillRect(x, 52, 256, 204);
+        for (let j = 0; j < 3; j++) { const y = 128 + j * 42; for (let i = 0; i < 8; i++) { const a = x + 14 + i * 20 + R() * 5, h = 14 + R() * 18; g.fillStyle = ["#c0392b", "#e0a030", "#4a7a3a", "#d9c7a0", "#7a4a2a", "#3f6f9a"][Math.floor(R() * 6)], k % 2 ? g.fillRect(a, y - h, 13, h) : (g.beginPath(), g.ellipse(a + 7, y - h / 2, 8, h / 2, 0, 0, 7), g.fill()); } g.fillStyle = "#5a371f", g.fillRect(x + 8, y, 168, 5); }
+        g.fillStyle = "#33241c", g.fillRect(x + 184, 60, 66, 196), g.fillStyle = l2, g.fillRect(x + 192, 70, 50, 130), g.fillStyle = "#33241c"; for (const a of [0, 90, 178, 248]) g.fillRect(x + a, 52, 7, 204); g.fillRect(x, 52, 256, 8); g.restore();
+      });
+    }));
+  }
+  // gruppi di 60 m: da vicino i pezzi ricchi (istanze), da lontano una sola mesh con tutti i pezzi leggeri già uniti (una chiamata per gruppo)
+  function xkPalGruppi(P, L, mat) {
+    const celle = new Map(), R0 = XKDT.med ? -18 : 40, rnk = (i) => i[0] < 3 ? 0 : i[0] === 3 ? 2 : 1;
+    L.forEach(([v, l], k) => { [v, l].forEach((A, lon) => A.forEach((i) => { const c = Math.round(i.x / 60) + "," + Math.round(i.z / 60); celle.has(c) || celle.set(c, []), celle.get(c).push([k, i, lon || k === 3 ? 1 : 0]); })); });
+    const co = new l();
+    for (const q of celle.values()) {
+      q.sort((a, b2) => a[2] - b2[2] || rnk(a) - rnk(b2)); let nv = 0, ni = 0; const gg2 = xkPalNomi.map((n) => XKBZ.geo[n + "_l"]);
+      for (const [k] of q) nv += gg2[k].attributes.position.count, ni += gg2[k].index.count;
+      const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2), uv1 = new Float32Array(nv * 2), col = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni); let v0 = 0, i0 = 0, vicini = 0, ombra = 0;
+      for (const [k, i, lon] of q) {
+        const g = gg2[k], a = g.attributes, n = a.position.count, c = Math.cos(i.ry), sn = Math.sin(i.ry), sx = i.sx ?? i.s ?? 1, sy = i.sy ?? i.s ?? 1, sz = i.sz ?? i.s ?? 1; co.set(i.c || "#ffffff");
+        for (let j = 0; j < n; j++) {
+          const x = a.position.getX(j) * sx, y = a.position.getY(j) * sy, z = a.position.getZ(j) * sz, m = (v0 + j) * 3, h = (v0 + j) * 2, nx = a.normal.getX(j), nz = a.normal.getZ(j);
+          pos[m] = i.x + x * c + z * sn, pos[m + 1] = i.y + y, pos[m + 2] = i.z - x * sn + z * c, nor[m] = nx * c + nz * sn, nor[m + 1] = a.normal.getY(j), nor[m + 2] = -nx * sn + nz * c;
+          uv[h] = a.uv.getX(j), uv[h + 1] = a.uv.getY(j), uv1[h] = a.uv1.getX(j), uv1[h + 1] = a.uv1.getY(j), col[m] = a.color.getX(j) * co.r, col[m + 1] = a.color.getY(j) * co.g, col[m + 2] = a.color.getZ(j) * co.b;
+        }
+        for (let j = 0; j < g.index.count; j++) idx[i0 + j] = v0 + g.index.getX(j);
+        v0 += n, i0 += g.index.count, lon || (vicini = i0, k < 3 && (ombra = i0));
+      }
+      const g = new DB(); g.setAttribute("position", new UB(pos, 3)), g.setAttribute("normal", new UB(nor, 3)), g.setAttribute("uv", new UB(uv, 2)), g.setAttribute("uv1", new UB(uv1, 2)), g.setAttribute("color", new UB(col, 3)), g.setIndex(new UB(idx, 1)), g.computeBoundingSphere();
+      const N = new NA(), ric = new NA(), leg = new hA(g, mat), S = g.boundingSphere; leg.name = "bz-palazzi", leg.castShadow = ombra > 0 && !XKDT.med, leg.receiveShadow = true;
+      for (let k = 0; k < xkPalNomi.length; k++) xkBzInst(ric, xkPalNomi[k], q.filter((e) => e[0] === k && !e[2]).map((e) => e[1]), mat, { ombra: false });
+      leg.onBeforeShadow = () => { g.drawRange.start = 0, g.drawRange.count = ombra; };
+      const fineI = i0; leg.onBeforeRender = () => { const v = ric.visible ? vicini : 0; g.drawRange.start = v, g.drawRange.count = fineI - v; };
+      N.isGroup = false, N.isLOD = true, N.autoUpdate = true, N.update = (cam) => { const e = cam.matrixWorld.elements; ric.visible = vicini > 0 && Math.hypot(e[12] - S.center.x, e[13] - S.center.y, e[14] - S.center.z) - S.radius < R0; }, N.add(ric, leg), P.add(N);
+    }
+  }
+  function xkPalFine() {
+    const q = XKBZ.auto.pal; if (!q) return; const P = XKBZ.auto.P, mat = xkBzMat(0); window.__xkPal = { n: q.n, pezzi: q.L.map((a) => a.map((b2) => b2.length)), vet: q.vet.length };
+    xkPalGruppi(P, q.L, mat);
+    const M = new gB(), Q = new sB(), su = new V(0, 1, 0), pos = new V(), sc = new V();
+    { const m = new MB(new AA(1, 1, 1), IB({ vertexColors: false, color: "#e6ded0" }, 0), q.fasce.length); q.fasce.forEach(([x, y, z, ry, w, h, d], i) => { m.setMatrixAt(i, M.compose(pos.set(x, y, z), Q.setFromAxisAngle(su, ry), sc.set(w, h, d))); }), m.castShadow = m.receiveShadow = true, m.name = "bz-fasce", P.add(m); }
+    if (q.vet.length) {
+      const T = xkVetrine(), k = XKBZ.auto.luci ? 0.75 + XKBZ.auto.luci[0] * 0.55 : 0.8, mv = new EB({ map: T, color: new l(k, k, k) });
+      for (let n = 0; n < 6; n++) { const v = q.vet.filter((e) => e[5] === n); if (!v.length) continue; const g = new GB(2.9, 3.05); g.translate(0, 1.82, 0); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, (n + 0.004 + u.getX(i) * 0.992) / 6); const m = new MB(g, mv, v.length); v.forEach(([x, y, z, ry, sx], i) => { m.setMatrixAt(i, M.compose(pos.set(x, y, z), Q.setFromAxisAngle(su, ry), sc.set(sx, 1, 1))); }), m.name = "bz-vetrine", P.add(m); }
+    }
+  }
+  // moschea di piombo e minareto di Blender al posto di cupole e cilindri; H = altezza del fusto e della punta del vecchio minareto
+  function xkMoschea(x, y, z, ry, s, mx, mz, H) {
+    if (!XKBZ.auto || !XKBZ.geo.moschea_p) return false; const P = XKBZ.auto.P, mat = xkBzMat(0), g = XKBZ.geo.minareto_p; g.boundingBox || g.computeBoundingBox();
+    const [k4] = xkVerso(x, z, ry), k = H / g.boundingBox.max.y, rot = ry + k4 * Math.PI / 2; xkBzInst(P, "moschea_p", [{ x, y, z, ry: rot, s }], mat), xkBzInst(P, "minareto_p", [{ x: mx, y, z: mz, ry, sx: Math.min(1.25, k), sz: Math.min(1.25, k), sy: k }], mat);
+    const F = (XKBZ.ex.moschea_p || {}).finestre || []; (XKBZ.auto.fin || (XKBZ.auto.fin = [])), xkBzFin(XKBZ.auto.fin, F, { x, y, z, rot }, s, s, s); return true;
   }
   // ville di Durazzo e Valona: elenco {x,y,z,w,d,h,ry}, diventano case di Blender
   function xkVille(L) { if (!XKBZ.auto) return; for (const e of L) XKBZ.auto.case.push({ x: e.x, z: e.z, y0: e.y, H: e.h + 0.6, ry: e.ry, w: e.w, d: e.d, tetto: "#d96f37", muro: "#f4ead6" }); L.length = 0; }
@@ -20099,7 +20191,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     if (!q || !XKBZ.ok) return I.build(a);
     const F = KA.flat; XKBZ.att = true, XKBZ.auto = { P: new NA(), case: [], tot: 0, luci: q.luci }, XKBZ.g = a.T, XKBZ.rim.value = q.rim, XKBZ.strada.value = q.strada, XKBZ.neve.value = q.neve || 0;
     KA.flat = XKDT.on ? XKBZ.flat || (XKBZ.flat = IB({}, 0, "flat"), qi.add(XKBZ.flat), XKBZ.flat) : F;
-    try { const f = I.build(a); xkCaseAuto([]); f.group.add(XKBZ.auto.P); window.__xkCase = XKBZ.auto.tot; return f; }
+    try { const f = I.build(a); xkCaseAuto([]); xkPalFine(); f.group.add(XKBZ.auto.P); window.__xkCase = XKBZ.auto.tot; return f; }
     finally { KA.flat = F, XKBZ.att = false, XKBZ.auto = null; }
   }
   const xkLum = (c) => { const q = new l(c); return q.r * 0.3 + q.g * 0.59 + q.b * 0.11; };
@@ -21042,9 +21134,13 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
   }
   function Oe(g, A) {
     let E = g.height(176, 18) - 0.3, D = [];
+    if (!xkMoschea(176, E, 18, Math.PI, 1.35, 187, 23, 26.5)) {
     D.push(t(new AA(18, 6, 14), "#cbbfa9", { x: 176, y: E + 3, z: 18 }, { shadeY: [E, E + 6, 0.2] })), D.push(t(new lA(6, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#8f969d", { x: 176, y: E + 6, z: 18 })), D.push(t(new lA(6.1, 16, 8, 0, Math.PI * 2, 0, Math.PI / 5), hE, { x: 176, y: E + 6.05, z: 18 }));
     for (let [C, f] of [[-6, -8], [0, -8], [6, -8]]) D.push(t(new lA(2.2, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2), "#8f969d", { x: 176 + C, y: E + 4.2, z: 18 + f })), D.push(t(new MA(2.2, 2.2, 4.2, 12), "#cbbfa9", { x: 176 + C, y: E + 2.1, z: 18 + f }));
-    D.push(t(new MA(1, 1.2, 22, 10), "#d8cdb8", { x: 187, y: E + 11, z: 23 })), D.push(t(new MA(1.5, 1.5, 0.6, 10), "#a99c86", { x: 187, y: E + 17, z: 23 })), D.push(t(new bA(1.1, 4.5, 10), "#8f969d", { x: 187, y: E + 24.2, z: 23 })), A.push({ x: 176, z: 18, r: 14 }, { x: 187, z: 23, r: 3 });
+    D.push(t(new MA(1, 1.2, 22, 10), "#d8cdb8", { x: 187, y: E + 11, z: 23 })), D.push(t(new MA(1.5, 1.5, 0.6, 10), "#a99c86", { x: 187, y: E + 17, z: 23 })), D.push(t(new bA(1.1, 4.5, 10), "#8f969d", { x: 187, y: E + 24.2, z: 23 }));
+    }
+    A.push({ x: 176, z: 18, r: 14 }, { x: 187, z: 23, r: 3 });
+    if (!D.length) return new NA();
     let I = qE(GA(D), KA.flat);
     return uA(I, 0.06), I;
   }
@@ -21918,6 +22014,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
       let N = x[R * 2], j = x[R * 2 + 1];
       FC.setFromAxisAngle(V9, N.ry), cC.set(0, j * 3, N.d / 2 + 0.6).applyQuaternion(FC).add(tI.set(N.x, N.y, N.z)), _E.compose(cC, FC, tI.set(N.w * 0.92, 0.28, 1.3)), G.setMatrixAt(R, _E);
     }
+    XKBZ.auto && (G.count = 0, xkPalazzi(E, { passo: 3.4, y0: 1.2 }));
     let J = new bA(0.75, 1, 4, 1);
     J.rotateY(Math.PI / 4), J.translate(0, 0.5, 0);
     let d = new MB(J, IB({ vertexColors: false, color: "#ffffff" }, 0), Math.max(1, o.length));
@@ -21983,6 +22080,8 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     let Q = [], E = {}, D = g.sOf("mosque", 0), I = g.idx(D);
     g.pointAt(D, -(g.W[I] + g.SH[I] + 15), E);
     let C = E.x, f = E.z, w = A.height(C, f) - 0.3, P = E.heading, H = "#d8c4a0", o = "#c8b28c", M = "#7f8790";
+    { let n = C + Math.cos(P) * -2 + Math.sin(P) * 8.4, c = f - Math.sin(P) * -2 + Math.cos(P) * 8.4; B.push({ x: n, z: c, r: 3 });
+    if (!xkMoschea(C, w, f, P, 1.08, n, c, 31)) {
     Q.push(t(new AA(12, 7.5, 12), H, { x: C, y: w + 3.75, z: f, ry: P }));
     for (let i = 0; i < 5; i++) Q.push(t(new AA(12.2, 0.35, 12.2), o, { x: C, y: w + 1.2 + i * 1.4, z: f, ry: P }));
     Q.push(t(new MA(5.6, 6.2, 1.4, 8), o, { x: C, y: w + 8.2, z: f, ry: P })), Q.push(t(new lA(5.6, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), M, { x: C, y: w + 8.9, z: f }, { flat: false })), Q.push(t(new bA(0.25, 1.6, 6), "#ffc93c", { x: C, y: w + 15.2, z: f }));
@@ -21992,11 +22091,12 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     }
     {
       let n = C + Math.cos(P) * -2 + Math.sin(P) * 8.4, c = f - Math.sin(P) * -2 + Math.cos(P) * 8.4;
-      Q.push(t(new AA(2.6, 4, 2.6), o, { x: n, y: w + 2, z: c, ry: P })), Q.push(t(new MA(0.95, 1.1, 22, 12), "#e4d4b4", { x: n, y: w + 15, z: c })), Q.push(t(new MA(1.6, 1.3, 0.9, 12), o, { x: n, y: w + 21.5, z: c })), Q.push(t(new MA(0.85, 0.95, 3.5, 12), "#e4d4b4", { x: n, y: w + 24, z: c })), Q.push(t(new bA(1.05, 5.5, 12), M, { x: n, y: w + 28.5, z: c })), B.push({ x: n, z: c, r: 3 });
+      Q.push(t(new AA(2.6, 4, 2.6), o, { x: n, y: w + 2, z: c, ry: P })), Q.push(t(new MA(0.95, 1.1, 22, 12), "#e4d4b4", { x: n, y: w + 15, z: c })), Q.push(t(new MA(1.6, 1.3, 0.9, 12), o, { x: n, y: w + 21.5, z: c })), Q.push(t(new MA(0.85, 0.95, 3.5, 12), "#e4d4b4", { x: n, y: w + 24, z: c })), Q.push(t(new bA(1.05, 5.5, 12), M, { x: n, y: w + 28.5, z: c }));
     }
+    } }
     B.push({ x: C, z: f, r: 11 });
-    let Y = JC(GA(Q), KA.flat);
-    uA(Y, 0.06);
+    let Y = Q.length ? JC(GA(Q), KA.flat) : new NA();
+    Q.length && uA(Y, 0.06);
     let h = [[C + Math.cos(P) * 11, w + 1, f - Math.sin(P) * 11]];
     return { mesh: Y, lights: h };
   }
@@ -22286,8 +22386,8 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
       let YA = g.idx(wA), JA = g.FL[YA];
       if (!(!(JA & (GD | b.ISLAND)) || JA & b.AIR)) for (let q of [-1, 1]) JA & b.ISLAND && q > 0 || (g.pointAt(wA, q * (g.W[YA] + g.SH[YA] - 0.15), F), a.push([F.x, F.y + 0.6, F.z, q > 0 ? "#ff6a3a" : "#ffd27a"]));
     }
-    let Z = xC([...O.points.map((wA) => [...wA, "#ffcf7a"]), ...e.lamps.map((wA) => [...wA, "#ffb04a"])], 4);
-    B.add(Z.pts);
+    let Z = xC(O.points.map((wA) => [...wA, "#ffcf7a"]), 4);
+    B.add(Z.pts, xC(e.lamps.map((wA) => [...wA, "#ffb04a"]), 1.7).pts);
     let gA = xC(a, 0.9);
     gA.u.uOn.value = 0.9, B.add(gA.pts);
     let fA = xC([...Y.lights.map((wA) => [...wA, "#fff0c8"]), ...h.lights.map((wA) => [...wA, "#ffe2a8"]), ...i.lights.map((wA) => [...wA, "#ffd08a"]), ...n.tops.map((wA) => [...wA, "#ff3030"])], 9);
@@ -23650,10 +23750,12 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       let F = A.height(M, Y) - 0.6, x = w[Math.floor(Q() * w.length)];
       E.push(t(new AA(i, n, e), f[Math.floor(Q() * f.length)], { x: M, y: F + n / 2, z: Y, ry: h }, { shadeY: [F, F + n, 0.15] })), E.push(t(new AA(i + 0.3, 0.35, e + 0.3), "#e9e4da", { x: M, y: F + n + 0.17, z: Y, ry: h }));
       let v = Math.sin(h), G = Math.cos(h), J = Math.cos(h), d = -Math.sin(h);
+      xkPalazzi([{ x: M, y: F, z: Y, ry: h, w: i, d: e, h: n + 0.3 }], { passo: 2.6, y0: 0.9, colonne: (W, k) => { const u = [], q = k ? 1.6 : 1.4, z = k ? 1 : 0.8; for (let y = -W / 2 + q; y < W / 2 - z; y += 2.6) u.push(y); return u; } });
       for (let U = 0; U < Math.floor(n / 3); U++) {
-        E.push(t(new AA(i * 0.94, 0.15, 1.2), "#ffffff", { x: M + v * (e / 2 + 0.6), y: F + 0.9 + U * 3, z: Y + G * (e / 2 + 0.6), ry: h }));
+        XKBZ.auto || E.push(t(new AA(i * 0.94, 0.15, 1.2), "#ffffff", { x: M + v * (e / 2 + 0.6), y: F + 0.9 + U * 3, z: Y + G * (e / 2 + 0.6), ry: h }));
         for (let y = -i / 2 + 1.4; y < i / 2 - 0.8; y += 2.6) E.push(t(new AA(1, 1.5, 0.1), x, { x: M + J * y + v * (e / 2 + 0.05), y: F + 1.9 + U * 3, z: Y + d * y + G * (e / 2 + 0.05), ry: h }));
       }
+      if (XKBZ.auto) for (let q = 1; q < 4; q++) { const a = h + q * Math.PI / 2, L = q % 2 ? e : i, K = q % 2 ? i : e, sn = Math.sin(a), cs = Math.cos(a); for (let U = 0; U < Math.floor(n / 3); U++) for (let y = -L / 2 + 1.6; y < L / 2 - 1; y += 2.6) E.push(t(new AA(1, 1.5, 0.1), x, { x: M + cs * y + sn * (K / 2 + 0.05), y: F + 1.9 + U * 3, z: Y - sn * y + cs * (K / 2 + 0.05), ry: a })); }
       return B.push({ x: M, z: Y, r: c * 0.85 }), true;
     }, H = (M, Y = 0) => g.sOf(M, Y);
     for (let M = H("sq0", -30); M < H("beach", -10); M += 15 + Q() * 6) {
@@ -24035,9 +24137,12 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     let i = [], e = (d, U, y, R) => {
       let N = A.height(d, U) - 0.4, j = R ? 13 : 9;
-      D.push(t(new AA(j, j * 0.7, j), "#e8dcc6", { x: d, y: N + j * 0.35, z: U, ry: y }, { shadeY: [N, N + j * 0.7, 0.2] })), D.push(t(new MA(j * 0.46, j * 0.5, 1.2, 8), "#d8ccb4", { x: d, y: N + j * 0.7 + 0.6, z: U, ry: y })), D.push(t(new lA(j * 0.45, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#7f8790", { x: d, y: N + j * 0.7 + 1.2, z: U }, { flat: false })), D.push(t(new bA(0.25, 2, 6), "#c9a227", { x: d, y: N + j * 0.7 + 1.2 + j * 0.45 + 0.8, z: U }));
       let r = d + Math.cos(y) * (j / 2 + 1.6), u = U - Math.sin(y) * (j / 2 + 1.6), k = R ? 30 : 22;
-      D.push(t(new MA(0.95, 1.15, k, 12), "#f2ead8", { x: r, y: N + k / 2, z: u }), t(new MA(1.5, 1.2, 0.8, 12), "#e4d8c0", { x: r, y: N + k * 0.8, z: u }), t(new bA(1.05, 5.5, 12), "#7f8790", { x: r, y: N + k + 2.75, z: u }), t(new bA(0.12, 1.4, 6), "#c9a227", { x: r, y: N + k + 6.1, z: u })), i.push([r, N + k * 0.8 + 0.4, u, "#ffd690"], [r, N + k + 1.2, u, "#ffe6b0"]), B.push({ x: d, z: U, r: j * 0.8 }, { x: r, z: u, r: 2 });
+      if (!xkMoschea(d, N, U, y, R ? 1.18 : 0.82, r, u, k + 6.6)) {
+      D.push(t(new AA(j, j * 0.7, j), "#e8dcc6", { x: d, y: N + j * 0.35, z: U, ry: y }, { shadeY: [N, N + j * 0.7, 0.2] })), D.push(t(new MA(j * 0.46, j * 0.5, 1.2, 8), "#d8ccb4", { x: d, y: N + j * 0.7 + 0.6, z: U, ry: y })), D.push(t(new lA(j * 0.45, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#7f8790", { x: d, y: N + j * 0.7 + 1.2, z: U }, { flat: false })), D.push(t(new bA(0.25, 2, 6), "#c9a227", { x: d, y: N + j * 0.7 + 1.2 + j * 0.45 + 0.8, z: U }));
+      D.push(t(new MA(0.95, 1.15, k, 12), "#f2ead8", { x: r, y: N + k / 2, z: u }), t(new MA(1.5, 1.2, 0.8, 12), "#e4d8c0", { x: r, y: N + k * 0.8, z: u }), t(new bA(1.05, 5.5, 12), "#7f8790", { x: r, y: N + k + 2.75, z: u }), t(new bA(0.12, 1.4, 6), "#c9a227", { x: r, y: N + k + 6.1, z: u }));
+      }
+      i.push([r, N + k * 0.8 + 0.4, u, "#ffd690"], [r, N + k + 1.2, u, "#ffe6b0"]), B.push({ x: d, z: U, r: j * 0.8 }, { x: r, z: u, r: 2 });
     };
     g.pointAt(Y("sinan", -6), -(g.W[g.idx(Y("sinan", -6))] + 14), f), e(f.x, f.z, f.heading, true), g.pointAt(Y("shad", 24), g.W[g.idx(Y("shad", 24))] + 20, f), e(f.x, f.z, f.heading + Math.PI, false), g.pointAt(Y("league", 40), -(g.W[g.idx(Y("league", 40))] + 16), f), e(f.x, f.z, f.heading, false);
     {
