@@ -249,6 +249,13 @@ Richiesta: «senza più meshy o chatgpt... solo una pista intanto, Berat». Vale
 - Misure senza GPU, prima → dopo: triangoli in alta 679 → 667 mila, chiamate 158 → 234, tempo per fotogramma circa +10%. Da provare su telefono e TV veri.
 - Gli occhi del Tomorr si vedono solo quando si sveglia, all'ultimo giro.
 
+### Argirocastro (22/12/2026, stesso metodo, richiesta «continua con Argirocastro nello stesso stile»)
+
+- Modelli in `tools/blender/gjirokaster/modelli.py` (riusa gli attrezzi di `berat/modelli.py`): `gcasa0..3`, `bottega` (isola del bazar), `orologio`. Materiali, finestre, alberi, moschea e minareto sono quelli di Berat; in più il materiale 5 «lastre» (tetti bagnati). `monta.mjs` scrive anche `assets/04-game/gjirokaster/gjirokaster.glb` (240 KB) se trova `gjirokaster-grezzo.glb`.
+- Nel gioco: `xkGjCase` (case scelte da `bn`, facciata verso la strada), `xkGjBazar`, `xkBzGruppi`/`xkBzFin` comuni alle città. `XKBZ.rim` e `XKBZ.strada` = luce di rimbalzo e tono del selciato, da impostare a ogni pista.
+- Pista, ostacoli e isola identici. Senza GPU: triangoli in alta 529 → 568 mila, tempo per fotogramma +10% in alta e +20% in media.
+- Per una pista nuova: accendere `XKBZ.att` all'inizio di `build`, spegnerlo dopo `Wg(...)` e rimettere `KA.flat`.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

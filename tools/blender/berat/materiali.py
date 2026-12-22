@@ -185,3 +185,20 @@ if NOME == 'foglie':   # 4 ciuffi con trasparenza: olivo, platano, cipresso, ces
             foglia(x, y, R.uniform(0, .5), l*R.uniform(.7, 1.15), w*R.uniform(.8, 1.2), an, R.uniform(-.2, .3), varia(R, lin(R.choice(col)), .12), pt)
     rendi('foglie', .9, alfa=True)
 print('fatto', NOME)
+if NOME == 'lastre':   # tetto di lastre di pietra grigia (Argirocastro), 2,4 × 2,4 m, v verso il colmo
+    W = 2.4; scena(W, W, 512, 512); piano(W, W, lin('#3b4048')); ny = 7; py = W/ny; k = 0
+    for j in range(ny):
+        x0 = R.uniform(0, 1); x = 0; L = []
+        while x < W-.2: q = min(R.uniform(.26, .56), W-x); q = W-x if W-x-q < .24 else q; L.append((x, q)); x += q
+        for x, q in L:
+            c = varia(R, lin(R.choice(['#8b929b', '#79818b', '#9aa0a6', '#6c747f', '#868a8c', '#a3a49f'])), .16, .03); dj = R.uniform(-.035, .035); a = R.uniform(-.05, .05); h = py*1.3
+            for X, Y in ripeti(W, W, (x+q/2+x0) % W, (j+.5)*py+dj, 1.1):
+                vs, fs = [], []; n = 8; p = [noise.noise(Vector((k*1.7, i*1.3, 0)))*.03 for i in range(n+1)]
+                for b in range(n+1):      # spessa in basso, si infila sotto quella sopra
+                    for i in range(n+1): u = i/n-.5; t = b/n; u2 = u*(q-.02); vs.append((X+u2+(t-.5)*a*h, Y-h/2+t*h+p[i]*(1-t)*(1 if b < 2 else .4), .085*(1-t)+.012*noise.noise(Vector((u2*7+k, t*4, k)))-(.012 if i in (0, n) else 0)))
+                for b in range(n):
+                    for i in range(n): m = b*(n+1)+i; fs.append((m, m+1, m+n+2, m+n+1))
+                q0 = len(vs); vs += [(x1, y1, z1-.06) for x1, y1, z1 in vs[:n+1]]; fs += [(i+1, i, q0+i, q0+i+1) for i in range(n)]
+                mesh(vs, fs, c)
+            k += 1
+    rendi('lastre', 1, sporco=.76+.46*macchie(512, 512, 3, 8))

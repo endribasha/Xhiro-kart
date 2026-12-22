@@ -15727,13 +15727,13 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
   // ===== Berat in Blender (22/12/2026) =====
   // Modelli, materiali e rilievo fatti con tools/blender/berat/ (vedi README lì). XKBZ.ok = file caricati; XKBZ.att = si sta costruendo Berat:
   // finché è acceso, i materiali del mondo usano pietra, coppi e ciottoli di Blender e i contorni neri si spengono. Se un file non si carica resta la grafica di prima.
-  const XKBZ = { ok: false, att: false, geo: {}, ex: {}, rim: { value: 0.3 } }; // rim = luce di rimbalzo sulle facciate in ombra (giorno 0,3; notte quasi 0)
-  const xkBzSrc = { glb: "__ASSET__04-game/berat/berat.glb__", materiali: "__ASSET__04-game/berat/materiali.webp__", rilievo: "__ASSET__04-game/berat/rilievo.webp__", finestre: "__ASSET__04-game/berat/finestre.webp__", foglie: "__ASSET__04-game/berat/foglie.webp__", tomorr: "__ASSET__04-game/berat/tomorr.webp__" };
+  const XKBZ = { ok: false, att: false, geo: {}, ex: {}, rim: { value: 0.3 }, strada: { value: 0.62 } }; // rim = luce di rimbalzo sulle facciate in ombra (giorno 0,3; notte quasi 0)
+  const xkBzSrc = { glb: "__ASSET__04-game/berat/berat.glb__", gj: "__ASSET__04-game/gjirokaster/gjirokaster.glb__", materiali: "__ASSET__04-game/berat/materiali.webp__", rilievo: "__ASSET__04-game/berat/rilievo.webp__", finestre: "__ASSET__04-game/berat/finestre.webp__", foglie: "__ASSET__04-game/berat/foglie.webp__", tomorr: "__ASSET__04-game/berat/tomorr.webp__" };
   async function xkBzLoad() {
     try {
       const img = (k) => new Promise((R, J) => { const i = new Image(); i.onload = () => R(i), i.onerror = () => J(new Error(k)), i.src = "data:image/webp;base64," + xkBzSrc[k]; });
       const L = new Nf(); L.setMeshoptDecoder(fM);
-      const [G, ma, ri, fi, fo, to] = await Promise.all([new Promise((R, J) => L.parse($U(xkBzSrc.glb), "", R, J)), ...["materiali", "rilievo", "finestre", "foglie", "tomorr"].map(img)]);
+      const [G, G2, ma, ri, fi, fo, to] = await Promise.all([...["glb", "gj"].map((k) => new Promise((R, J) => L.parse($U(xkBzSrc[k]), "", R, J))), ...["materiali", "rilievo", "finestre", "foglie", "tomorr"].map(img)]);
       const arr = (im) => {
         const S = im.width, n = im.height / S, c = document.createElement("canvas"); c.width = S, c.height = S * n;
         const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
@@ -15743,7 +15743,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       }, tex = (im) => { const t2 = new PQ(im); return t2.colorSpace = gg, t2.anisotropy = 4, t2.needsUpdate = true, t2; };
       { const q = new PQ(document.createElement("canvas")); XKBZ.lin = [q.magFilter, q.minFilter]; }
       XKBZ.col = arr(ma), XKBZ.nor = arr(ri), XKBZ.fin = tex(fi), XKBZ.fog = tex(fo), XKBZ.tom = tex(to);
-      G.scene.updateMatrixWorld(true), G.scene.traverse((o) => {
+      for (const Q of [G, G2]) Q.scene.updateMatrixWorld(true), Q.scene.traverse((o) => {
         if (!o.isMesh) return;
         const g = new DB(); g.setIndex(o.geometry.index);
         for (const [k, a] of Object.entries(o.geometry.attributes)) {
@@ -15768,7 +15768,8 @@ mat3 xkTf(vec3 eye, vec3 n, vec2 uv) { vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2
       B.fragmentShader = B.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBz; uniform float uRim; uniform sampler2DArray uBzC; uniform sampler2DArray uBzN;" + xkBzPert).replace("#include <color_fragment>", `#include <color_fragment>
 { vec3 T = texture(uBzC, vBz).rgb; T = pow(T, vec3(2.2)); diffuseColor.rgb *= T * 1.25; }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 { vec3 tn = texture(uBzN, vBz).xyz * 2.0 - 1.0; float k = 1.0 - smoothstep(40.0, 130.0, length(vViewPosition)); tn.xy *= k * (vBz.z > 3.5 ? 1.0 : 0.85); normal = normalize(xkTf(-vViewPosition, normal, vBz.xy) * normalize(tn)); }`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-totalEmissiveRadiance += diffuseColor.rgb * uRim * (vBz.z > 3.5 ? vec3(1.12, 1.0, 0.86) : vec3(0.55, 0.5, 0.45));`);
+totalEmissiveRadiance += diffuseColor.rgb * uRim * (abs(vBz.z - 4.0) < 0.5 ? vec3(1.12, 1.0, 0.86) : vec3(0.55, 0.5, 0.45));
+if (vBz.z > 4.5) totalEmissiveRadiance += vec3(0.50, 0.58, 0.68) * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0) * 0.4;`);
     }), Q.customProgramCacheKey = () => "bzcase" + (glow ? 1 : 0), Q;
   }
   function xkBzLeaf() {
@@ -15787,6 +15788,53 @@ totalEmissiveRadiance += diffuseColor.rgb * uRim * (vBz.z > 3.5 ? vec3(1.12, 1.0
   // distanza dalla strada (m dal bordo): decide chi riceve il modello ricco
   function xkBzDist(g, x, z) { let d = 1e9; for (let i = 0; i < g.N; i += 3) d = Math.min(d, Math.hypot(g.PX[i] - x, g.PZ[i] - z) - g.W[i]); return d; }
   const xkBzDim = [[7.9, 7.2, 6.4], [8.6, 7.4, 6.4], [10, 8, 6.6], [7, 6.6, 8.4], [8, 6.9, 6.2], [5, 4.6, 6], [7.4, 6.1, 5.4]];
+  function xkBzFin(D, F, O, sx, sy, sz) {
+    const c = Math.cos(O.rot), s = Math.sin(O.rot);
+    for (let i = 0; i < F.length; i += 6) { const X = F[i] * sx, Z = -F[i + 1] * sz; D.push({ p: [O.x + X * c + Z * s, O.y + F[i + 2] * sy, O.z - X * s + Z * c], rot: O.rot + F[i + 3], s: [F[i + 4] / 1.15 * (Math.abs(Math.sin(F[i + 3])) > 0.5 ? sz : sx), F[i + 5] / 1.5 * sy] }); }
+  }
+  // Argirocastro: E = case già scelte da bn {x,z,ry,w,d,y0,yb,hu}; la facciata guarda la strada (o la valle), le lastre sono il materiale 5
+  const xkGjDim = [[9, 9.8, 9], [10.8, 10.1, 8.8], [9.3, 8.9, 7.4], [8.8, 7.9, 6.3]];
+  function xkGjCase(g, A, E) {
+    const P = new NA(), mat = xkBzMat(1), L = xkGjDim.map(() => [[], []]), D = [], q = {}, cl = (v, a, b2) => Math.min(b2, Math.max(a, v));
+    E.forEach((e, a) => {
+      let m = 0, dm = 1e9; for (let i = 0; i < g.N; i += 2) { const d = Math.hypot(g.PX[i] - e.x, g.PZ[i] - e.z); d < dm && (dm = d, m = i); }
+      const vx = g.PX[m] - e.x, vz = g.PZ[m] - e.z; let k4 = 0, best = -9; for (let k = 0; k < 4; k++) { const t2 = e.ry + k * Math.PI / 2, v = Math.sin(t2) * vx + Math.cos(t2) * vz; v > best && (best = v, k4 = k); }
+      const rot = e.ry + k4 * Math.PI / 2, W = k4 % 2 ? e.d : e.w, T = k4 % 2 ? e.w : e.d, h = Math.abs(Math.sin(e.x * 12.9 + e.z * 78.2) * 43758.5) % 1, H = e.yb + e.hu - e.y0 - 0.7;
+      const k = W > 10.4 && h < 0.7 ? 1 : H > 9.6 ? 0 : H < 7.6 ? 3 : h < 0.45 ? 2 : h < 0.8 ? 0 : 3, [w, d, hh] = xkGjDim[k], sx = cl(W / w, 0.86, 1.12), sz = cl(T / d, 0.86, 1.14), sy = cl(H / hh, 0.92, 1.22);
+      const yf = A.height(e.x + Math.sin(rot) * T / 2, e.z + Math.cos(rot) * T / 2), y = Math.max(yf - 0.1, e.y0 + 0.5), low = dm - g.W[m] > (XKDT.on ? 58 : -99) ? 1 : 0, O = { x: e.x, y, z: e.z, rot };
+      L[k][low].push({ x: e.x, y, z: e.z, ry: rot, sx, sy, sz, c: ["#ffffff", "#f4f1ec", "#fffaf0", "#eceef0"][a % 4] });
+      xkBzFin(D, XKBZ.ex["gcasa" + k + (low ? "_l" : "")].finestre, O, sx, sy, sz);
+    });
+    xkBzGruppi(P, L, "gcasa", xkGjDim, mat);
+    // torre dell'orologio sul bastione, davanti alla galleria
+    const T = new hA(XKBZ.geo.orologio, mat); T.position.set(10, qQ.y + 11.5, -119), T.castShadow = T.receiveShadow = true, T.name = "bz-orologio", P.add(T);
+    return { g: P, D, mat };
+  }
+  function xkGjBazar(g, f, w, D) {
+    const P = new NA(), mat = xkBzMat(0), E = {}, L = [];
+    for (let G = f + 2; G < w - 3; G += 9.6) g.pointAt(G + 4.5, bQ.d, E), L.push({ x: E.x, y: E.y, z: E.z, ry: E.heading + Math.PI / 2 });
+    return L.forEach((l2) => xkBzFin(D, XKBZ.ex.bottega.finestre, { ...l2, rot: l2.ry }, 1, 1, 1)), xkBzInst(P, "bottega", L, mat), P;
+  }
+  function xkBzGruppi(P, L, pre, dim, mat) {
+    // case vicine alla strada: gruppi di 34 m con due versioni. Ogni telecamera sceglie la ricca o la leggera (stesse finestre, muri rientrati di 40 cm);
+    // i gruppi fuori vista non si disegnano, né nella scena né nelle ombre.
+    const celle = new Map(), R0 = XKDT.med ? 30 : 58;
+    L.forEach(([n, f], k) => {
+      n.forEach((i) => { const c = Math.round(i.x / 34) + "," + Math.round(i.z / 34); celle.has(c) || celle.set(c, []), celle.get(c).push([k, i]); });
+      xkBzInst(P, pre + k + "_l", f, mat, { ombra: false });
+    });
+    for (const q of celle.values()) {
+      const G = new NA(), ric = new NA(), leg = new NA(), m = q.length, cx = q.reduce((a, [, i]) => a + i.x, 0) / m, cy = q.reduce((a, [, i]) => a + i.y, 0) / m, cz = q.reduce((a, [, i]) => a + i.z, 0) / m, rag = Math.max(...q.map(([, i]) => Math.hypot(i.x - cx, i.z - cz)));
+      for (let k = 0; k < dim.length; k++) {
+        const l = q.filter((i) => i[0] === k).map((i) => i[1]), [w, d] = dim[k];
+        xkBzInst(ric, pre + k, l, mat, { ombra: false });
+        const e = xkBzInst(leg, pre + k + "_l", l.map((i) => ({ ...i, sx: i.sx - 0.8 / w, sz: i.sz - 0.8 / d })), mat);
+        // l'ombra la fa sempre la versione leggera; nella scena si disegna solo da lontano
+        e && (e.onBeforeShadow = () => { e.geometry.drawRange.count = Infinity; }, e.onBeforeRender = () => { e.geometry.drawRange.count = ric.visible ? 0 : Infinity; });
+      }
+      G.isGroup = false, G.isLOD = true, G.autoUpdate = true, G.update = (cam) => { const e = cam.matrixWorld.elements, v = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - rag < R0; ric.visible = v; }, G.add(ric, leg), P.add(G);
+    }
+  }
   function xkBzCase(g, E, D, P) {
     const L = xkBzDim.map(() => [[], []]), lim = XKDT.on ? 58 : -99, tinte = ["#ffffff", "#fff8ea", "#fdf2de", "#ffffff", "#f7f4ee", "#fff1dc"], mat = xkBzMat(1);
     E.forEach((O, a) => {
@@ -15794,27 +15842,10 @@ totalEmissiveRadiance += diffuseColor.rgb * uRim * (vBz.z > 3.5 ? vec3(1.12, 1.0
       const k = O.w < 5.8 ? 5 : O.h > 7.5 ? 3 : O.w > 9 ? 2 : O.h < 5.7 && h < 0.6 ? 6 : [0, 1, 4, 0, 1, 6, 4][Math.floor(h * 7)], [w, d, H] = xkBzDim[k], q = (v, a0, b0) => Math.min(b0, Math.max(a0, v));
       const sx = q(O.w / w, 0.86, 1.14), sz = q(O.d / d, 0.86, 1.14), sy = q(O.h / H, 0.9, 1.24), low = xkBzDist(g, O.x, O.z) > lim ? 1 : 0;
       L[k][low].push({ x: O.x, y: O.y, z: O.z, ry: O.rot, sx, sy, sz, c: tinte[a % tinte.length] });
-      const F = XKBZ.ex["casa" + k + (low ? "_l" : "")].finestre || [], c = Math.cos(O.rot), s = Math.sin(O.rot);
-      for (let i = 0; i < F.length; i += 6) { const X = F[i] * sx, Z = -F[i + 1] * sz; D.push({ p: [O.x + X * c + Z * s, O.y + F[i + 2] * sy, O.z - X * s + Z * c], rot: O.rot + F[i + 3], s: [F[i + 4] / 1.15 * (Math.abs(Math.sin(F[i + 3])) > 0.5 ? sz : sx), F[i + 5] / 1.5 * sy] }); }
+      const F = XKBZ.ex["casa" + k + (low ? "_l" : "")].finestre || [];
+      xkBzFin(D, F, O, sx, sy, sz);
     });
-    // case vicine alla strada: gruppi di 34 m con due versioni. Ogni telecamera sceglie la ricca o la leggera (stesse finestre, muri rientrati di 40 cm);
-    // i gruppi fuori vista non si disegnano, né nella scena né nelle ombre.
-    const celle = new Map(), R0 = XKDT.med ? 30 : 58;
-    L.forEach(([n, f], k) => {
-      n.forEach((i) => { const c = Math.round(i.x / 34) + "," + Math.round(i.z / 34); celle.has(c) || celle.set(c, []), celle.get(c).push([k, i]); });
-      xkBzInst(P, "casa" + k + "_l", f, mat, { ombra: false });
-    });
-    for (const q of celle.values()) {
-      const G = new NA(), ric = new NA(), leg = new NA(), m = q.length, cx = q.reduce((a, [, i]) => a + i.x, 0) / m, cy = q.reduce((a, [, i]) => a + i.y, 0) / m, cz = q.reduce((a, [, i]) => a + i.z, 0) / m, rag = Math.max(...q.map(([, i]) => Math.hypot(i.x - cx, i.z - cz)));
-      for (let k = 0; k < 7; k++) {
-        const l = q.filter((i) => i[0] === k).map((i) => i[1]), [w, d] = xkBzDim[k];
-        xkBzInst(ric, "casa" + k, l, mat, { ombra: false });
-        const e = xkBzInst(leg, "casa" + k + "_l", l.map((i) => ({ ...i, sx: i.sx - 0.8 / w, sz: i.sz - 0.8 / d })), mat);
-        // l'ombra la fa sempre la versione leggera; nella scena si disegna solo da lontano
-        e && (e.onBeforeShadow = () => { e.geometry.drawRange.count = Infinity; }, e.onBeforeRender = () => { e.geometry.drawRange.count = ric.visible ? 0 : Infinity; });
-      }
-      G.isGroup = false, G.isLOD = true, G.autoUpdate = true, G.update = (cam) => { const e = cam.matrixWorld.elements, v = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - rag < R0; ric.visible = v; }, G.add(ric, leg), P.add(G);
-    }
+    xkBzGruppi(P, L, "casa", xkBzDim, mat);
     return mat;
   }
   function xkBzMonumenti(g) {
@@ -16472,7 +16503,7 @@ totalEmissiveRadiance += diffuseColor.rgb * uRim * (vBz.z > 3.5 ? vec3(1.12, 1.0
     let n = new hA(e, KA.flat);
     n.receiveShadow = true, A.add(n);
     let c = { stone: { h: 0.8, inner: "#d4c6ad", top: "#e8dcc4", outer: "#b9aa90" }, river: { h: 0.9, inner: "#cbbda4", top: "#efe6d2", outer: "#b0a089" }, castle: { h: 2.6, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" }, slab: { h: 1.05, inner: "#c2b39c", top: "#ddd0b8", outer: "#a99a82" }, concrete: { h: 1.05, inner: "#dcd8d1", top: "#f0ede7", outer: "#c4c0b8" }, house: { h: 3.4, inner: "#f2eadb", top: "#e07a3f", outer: "#e8dfcf" }, stripes: { h: 0.95, inner: "#e41e20", top: "#f6f1e7", outer: "#d9d2c6", stripes: true } };
-    Object.assign(c, { railing: { h: 1, inner: "#f6f1e7", top: "#ffffff", outer: "#e8e1d4", stripes: false }, sea: { h: 0.55, inner: "#d8cdb8", top: "#efe6d2", outer: "#bfb39c" }, quay: { h: 0.75, inner: "#ffc93c", top: "#3a3a3a", outer: "#8d8b86", stripes: true, stripeCol: "#1a1a1a" }, arena: { h: 1.6, inner: "#d6b98f", top: "#ead3ad", outer: "#c4a57a" }, tunnel: { h: 7.2, inner: "#c9ab80", top: "#d9bd93", outer: "#b39570" }, fence: { h: 0.9, inner: "#a8794e", top: "#c4925f", outer: "#8f663f", stripes: true, stripeCol: "#f6f1e7" }, dune: { h: 0.5, inner: "#e5cf9b", top: "#f0dfb3", outer: "#d9c08a" }, ...B.wallStyles || {}, ...XKBZ.att ? { house: { h: 3.4, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" } } : {} });
+    Object.assign(c, { railing: { h: 1, inner: "#f6f1e7", top: "#ffffff", outer: "#e8e1d4", stripes: false }, sea: { h: 0.55, inner: "#d8cdb8", top: "#efe6d2", outer: "#bfb39c" }, quay: { h: 0.75, inner: "#ffc93c", top: "#3a3a3a", outer: "#8d8b86", stripes: true, stripeCol: "#1a1a1a" }, arena: { h: 1.6, inner: "#d6b98f", top: "#ead3ad", outer: "#c4a57a" }, tunnel: { h: 7.2, inner: "#c9ab80", top: "#d9bd93", outer: "#b39570" }, fence: { h: 0.9, inner: "#a8794e", top: "#c4925f", outer: "#8f663f", stripes: true, stripeCol: "#f6f1e7" }, dune: { h: 0.5, inner: "#e5cf9b", top: "#f0dfb3", outer: "#d9c08a" }, ...B.wallStyles || {}, ...XKBZ.att ? { house: { h: 3.4, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" }, ...B.wallStyles && B.wallStyles.gjstone ? { gjstone: { h: 1.1, inner: "#a39b8d", top: "#8f8b84", outer: "#958d80" }, gjhouse: { h: 1.8, inner: "#aaa192", top: "#8f8b84", outer: "#9a9183" }, parapet: { h: 1.1, inner: "#a59c8c", top: "#b5ab9b", outer: "#8f8779" } } : {} } : {} });
     let F = B.wallStyle ? (k, O) => B.wallStyle(g, k, O) : (k) => g.FL[k] & b.AIR ? null : "stone", x = [], v = [], G = [], J = [], d = new l("#cbb38a"), U = new l("#9fbf72"), y = new l("#b9a88e"), R = new l(), N = new l(), j = new l();
     XKBZ.att && (d.set("#bfa884"), U.set("#8d9c5c"));
     for (let k = 0; k < C; k++) {
@@ -19110,12 +19141,12 @@ attribute vec4 aPat; varying vec4 vPat; varying vec3 vBox; varying vec3 vBN; var
     };
   }
   function Zn() {
-    let g = { pave: new l("#77736d"), pave2: new l("#68655f"), grass: new l("#566f4a"), moss: new l("#4a6142"), field: new l("#6a7a4c"), field2: new l("#7f8556"), river: new l("#4c5a63"), rock: new l("#7d7a75"), far: new l("#68737d") }, A = zB(149), B = zB(151);
+    let g = { pave: new l("#77736d"), pave2: new l("#68655f"), grass: new l(XKBZ.att ? "#6b8a50" : "#566f4a"), moss: new l(XKBZ.att ? "#587a45" : "#4a6142"), field: new l("#6a7a4c"), field2: new l("#7f8556"), river: new l("#4c5a63"), rock: new l("#7d7a75"), far: new l("#68737d") }, A = zB(149), B = zB(151);
     return (Q, E, D, I, C) => {
       let f = A(Q * 0.04, D * 0.04);
       C.copy(g.pave).lerp(g.pave2, cA(-0.4, 0.6, f));
       let w = cA(0.05, 0.45, B(Q * 0.012, D * 0.012) + (1 - I) * 0.8);
-      if (C.lerp(f > 0 ? g.grass : g.moss, w * 0.85), E < 2.5 && (Q > 200 || D < -200)) {
+      if (C.lerp(f > 0 ? g.grass : g.moss, XKBZ.att ? Math.max(w * 0.9, 0.62) : w * 0.85), E < 2.5 && (Q > 200 || D < -200)) {
         let P = Math.floor((Q + 3e3) / 46) + Math.floor((D + 3e3) / 38) * 7;
         C.copy(P % 3 === 0 ? g.field2 : g.field).lerp(g.grass, P % 5 / 9), Math.abs(Q - 360 + Math.sin(D / 110) * 40) - (D < -200 ? 1e9 : 0) < 10 && C.copy(g.river);
         let o = Math.abs(D + 300 + Math.sin(Q / 120) * 36);
@@ -19290,6 +19321,7 @@ ${B}`);
       let y = d + (Q() - 0.5) * 7, R = U + (Q() - 0.5) * 6;
       w(y, R, (Q() - 0.5) * 0.5 + (Q() < 0.25 ? Math.PI / 2 : 0), 7.5 + Q() * 3.5, 8.5 + Q() * 3.5);
     }
+    if (XKBZ.att) { let G = xkGjCase(g, A, E); return { meshes: [G.g], upU: { uLit: { value: 1 } }, n: E.length, list: E, fin: G.D }; }
     let P = E.length, H = new AA(1, 1, 1);
     H.translate(0, 0.5, 0);
     let o = H.toNonIndexed();
@@ -19338,7 +19370,8 @@ ${B}`);
     let P = new bA(Math.SQRT1_2, 1, 4, 1);
     P.rotateY(Math.PI / 4), P.translate(0, 0.5, 0);
     let H = ["#b3262a", "#2f4f8a", "#c98d2a", "#6b2a5a", "#2e6b4a"];
-    for (let G = f + 2; G < w - 3; G += 9.6) {
+    let bzD = [], bzG = XKBZ.att ? xkGjBazar(g, f, w, bzD) : null;
+    if (!bzG) for (let G = f + 2; G < w - 3; G += 9.6) {
       g.pointAt(G + 4.5, bQ.d, E);
       let J = E.y, d = E.heading;
       Q.push(t(new AA(4.4, 3, 9), "#8b857c", { x: E.x, y: J + 1.5, z: E.z, ry: d }, { shadeY: [J, J + 3, 0.2] })), Q.push(t(new AA(5, 2.7, 9.6), "#e9e3d6", { x: E.x, y: J + 4.35, z: E.z, ry: d })), Q.push(t(new AA(5.1, 0.3, 9.7), "#4a3426", { x: E.x, y: J + 3.1, z: E.z, ry: d }));
@@ -19360,18 +19393,20 @@ ${B}`);
     }
     g.pointAt(C("bzA", 34), 28, E);
     let o = E.x, M = E.z, Y = A.height(o, M) - 0.6, h = E.heading;
-    Q.push(t(new AA(12, 9, 12), "#e6dfd1", { x: o, y: Y + 4.5, z: M, ry: h }, { shadeY: [Y, Y + 9, 0.15] })), Q.push(t(new MA(5, 5.4, 1.8, 16), "#d6cebf", { x: o, y: Y + 9.9, z: M })), Q.push(t(new lA(5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#5d646c", { x: o, y: Y + 10.8, z: M }, { flat: false })), Q.push(t(new bA(0.4, 1.6, 8), "#c8a24a", { x: o, y: Y + 16.4, z: M }));
+    if (!bzG) Q.push(t(new AA(12, 9, 12), "#e6dfd1", { x: o, y: Y + 4.5, z: M, ry: h }, { shadeY: [Y, Y + 9, 0.15] })), Q.push(t(new MA(5, 5.4, 1.8, 16), "#d6cebf", { x: o, y: Y + 9.9, z: M })), Q.push(t(new lA(5, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), "#5d646c", { x: o, y: Y + 10.8, z: M }, { flat: false })), Q.push(t(new bA(0.4, 1.6, 8), "#c8a24a", { x: o, y: Y + 16.4, z: M }));
     let i = Math.sin(h), e = Math.cos(h), n = -Math.cos(h), c = Math.sin(h);
-    for (let G = -1; G <= 1; G++) Q.push(t(new MA(0.3, 0.3, 4.2, 8), "#f1ece3", { x: o - n * 8 + i * G * 4, y: Y + 2.1, z: M - c * 8 + e * G * 4 }));
-    Q.push(t(new AA(4, 0.6, 12.6), "#d9d1c2", { x: o - n * 8, y: Y + 4.5, z: M - c * 8, ry: h }));
+    if (bzG) { let m2 = xkBzMat(0); xkBzInst(bzG, "moschea_cupola", [{ x: o, y: Y + 0.3, z: M, ry: h - Math.PI / 2, s: 1.1 }], m2), xkBzInst(bzG, "minareto", [{ x: o + i * 7 + n * 5, y: Y, z: M + e * 7 + c * 5, s: 0.95 }], m2); }
+    if (!bzG) for (let G = -1; G <= 1; G++) Q.push(t(new MA(0.3, 0.3, 4.2, 8), "#f1ece3", { x: o - n * 8 + i * G * 4, y: Y + 2.1, z: M - c * 8 + e * G * 4 }));
+    bzG || Q.push(t(new AA(4, 0.6, 12.6), "#d9d1c2", { x: o - n * 8, y: Y + 4.5, z: M - c * 8, ry: h }));
     let F = o + i * 7 + n * 5, x = M + e * 7 + c * 5;
-    Q.push(t(new MA(1, 1.25, 23, 10), "#ebe5d8", { x: F, y: Y + 11.5, z: x }, { flat: false })), Q.push(t(new MA(1.75, 1.6, 0.55, 12), "#d6cebf", { x: F, y: Y + 17.5, z: x })), Q.push(t(new bA(1.15, 4.8, 10), "#5d646c", { x: F, y: Y + 25.4, z: x })), B.push({ x: o, z: M, r: 11 }, { x: F, z: x, r: 3 });
+    bzG || Q.push(t(new MA(1, 1.25, 23, 10), "#ebe5d8", { x: F, y: Y + 11.5, z: x }, { flat: false })), Q.push(t(new MA(1.75, 1.6, 0.55, 12), "#d6cebf", { x: F, y: Y + 17.5, z: x })), Q.push(t(new bA(1.15, 4.8, 10), "#5d646c", { x: F, y: Y + 25.4, z: x })), B.push({ x: o, z: M, r: 11 }, { x: F, z: x, r: 3 });
     for (let G of [C("bzA", 8), C("bzB", -8)]) {
       let J = g.idx(G);
       g.pointAt(G, g.W[J] + g.SH[J] + 1.7, E), Q.push(t(new AA(1.3, 0.9, 2.6), "#9a9387", { x: E.x, y: E.y + 0.45, z: E.z, ry: E.heading })), Q.push(t(new AA(0.4, 2.4, 2.6), "#8b857c", { x: E.x - E.rx * 0.8, y: E.y + 1.2, z: E.z - E.rz * 0.8, ry: E.heading })), Q.push(t(new AA(1, 0.1, 2.2), "#6f8fa8", { x: E.x, y: E.y + 0.86, z: E.z, ry: E.heading })), B.push({ x: E.x, z: E.z, r: 2.5 });
     }
     let v = MC(GA(Q), KA.flat);
-    return uA(v, 0.06), { mesh: v, obstacles: D, s0: f, s1: w };
+    let bzO = v; bzG && (bzO = bzG, bzO.add(v));
+    return uA(v, 0.06), { mesh: bzO, obstacles: D, s0: f, s1: w, fin: bzD };
   }
   function _n(g, A, B) {
     let Q = [], E = {}, D = (Y, h = 0) => g.sOf(Y, h), I = [], C = $A(23);
@@ -20169,7 +20204,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     let Q = new NA();
     Q.name = "world";
     const bzF = KA.flat;
-    XKBZ.att = XKBZ.ok, XKBZ.rim.value = B ? 0.03 : 0.3, XKBZ.att && (KA.flat = XKDT.on ? XKBZ.flat || (XKBZ.flat = IB({}, 0, "flat"), qi.add(XKBZ.flat), XKBZ.flat) : bzF);
+    XKBZ.att = XKBZ.ok, XKBZ.rim.value = B ? 0.03 : 0.3, XKBZ.strada.value = B ? 0.34 : 0.62, XKBZ.att && (KA.flat = XKDT.on ? XKBZ.flat || (XKBZ.flat = IB({}, 0, "flat"), qi.add(XKBZ.flat), XKBZ.flat) : bzF);
     let E, D = null, I = null, C = null, f = null, w = Tg(g, _i()), P = En(), H;
     if (B) {
       A.setEnv(YX), E = Og({ top: "#060a22", hor: "#1e2858", band: "#3b2f72", bandK: 0.45, below: "#141a3e", sun: j9, sunCol: "#7d8cc8", sunSize: 3e3, haloK: 0.5 }), H = rg({ n: 9, seed: 41, color: "#ffffff", tint: "#2f3966", y0: 280, dy: 160 });
@@ -20637,7 +20672,9 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
   }, build({ T: g, G: A }) {
     let B = new NA();
     B.name = "world", A.setEnv(cD);
-    let Q = (q, xA = 0) => g.sOf(q, xA), E = Tg(g, pn()), D = Og({ top: UI.rain[0], hor: UI.rain[1], sun: te, sunCol: "#000000", sunSize: 4e3, haloK: 0, below: "#8f9aa7" }), I = rg({ n: 18, seed: 77, color: "#eef1f4", tint: "#a3adb8", cx: 0, cz: 0, y0: 150, dy: 110 }), C = Vg({ cx: 0, cz: 0, noSnow: true, layers: [[2350, 140, 560, "#5b6672", "#707b87", 3.1, 0], [1600, 90, 340, "#56616a", "#6b7680", 7.7, 0]] });
+    const bzF = KA.flat;
+    XKBZ.att = XKBZ.ok, XKBZ.att && (XKBZ.rim.value = 0.13, XKBZ.strada.value = 0.36, Object.assign(cD, { hemiInt: 1.95, sunInt: 0.95, sunColor: "#e6e4dc", hemiSky: "#c3cedb", hemiGround: "#6a675f", fogColor: "#93a1b0", fogNear: 70, fogFar: 760 }), A.setEnv(cD), XKDT.on && (KA.flat = XKBZ.flat || (XKBZ.flat = IB({}, 0, "flat"), qi.add(XKBZ.flat), XKBZ.flat)));
+    let Q = (q, xA = 0) => g.sOf(q, xA), E = Tg(g, pn()), D = Og({ top: UI.rain[0], hor: UI.rain[1], sun: te, sunCol: "#000000", sunSize: 4e3, haloK: 0, below: "#8f9aa7" }), I = rg({ n: 18, seed: 77, color: "#eef1f4", tint: "#a3adb8", cx: 0, cz: 0, y0: 150, dy: 110 }), C = Vg({ cx: 0, cz: 0, noSnow: true, layers: [[2350, 140, 560, XKBZ.att ? "#5d7188" : "#5b6672", XKBZ.att ? "#7c8ea2" : "#707b87", 3.1, 0], [1600, 90, 340, XKBZ.att ? "#4f6a68" : "#56616a", XKBZ.att ? "#6e8794" : "#6b7680", 7.7, 0]] });
     B.add(D, I, C), B.add(mg(E, g, { cx: 0, cz: 0, color: Zn() }));
     let f = { uWet: { value: 0.6 }, uWetCol: { value: new l("#aab5c1") } };
     N9.roadPatch = (q) => {
@@ -20656,7 +20693,9 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
     let o = qn(g, E, w);
     B.add(o.mesh);
     let M = _n(g, E, w);
-    B.add(M.mesh), B.add(Qg($n(), M.trees, IB({}, 0), 0.06));
+    B.add(M.mesh);
+    if (XKBZ.att) { let q = M.trees.map(([x2, y2, z2, s2, r2], k2) => ({ x: x2, y: y2, z: z2, ry: r2, s: s2 * 0.8, c: ["#e9f0d2", "#dbe6c6", "#f2f0cf"][k2 % 3] })); xkBzInst(B, "platano_f", q, xkBzLeaf()), xkBzInst(B, "platano_t", q.map((k2) => ({ ...k2, c: null })), xkBzMat(0), { ombra: false }); }
+    else B.add(Qg($n(), M.trees, IB({}, 0), 0.06));
     let Y = bn(g, E, w);
     B.add(...Y.meshes), g.island = { s0: o.s0, s1: o.s1, d: bQ.d, r: bQ.r, slowD: -7.4, slow: 0.84, boostOk: true, bumpA: 0.2, respawnD: 4, mainMin: 3.2 }, g.obstacles = [...o.obstacles];
     let h = $A(29), i = [];
@@ -20664,7 +20703,17 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
       let xA = -230 + h() * 480, sA = -125 + h() * 360, [hB, yA] = E.near(xA, sA);
       hB >= 0 && yA < g.W[hB] + g.SH[hB] + 3 || w.some((WB) => Math.hypot(WB.x - xA, WB.z - sA) < WB.r + 2) || E.base(xA, sA) < 1 || (i.push([xA, E.height(xA, sA) - 0.3, sA, 0.8 + h() * 0.5, h() * 6]), w.push({ x: xA, z: sA, r: 1.5 }));
     }
-    B.add(Qg(Of(), i, IB({}, 0), 0.05));
+    if (XKBZ.att) {
+      let q = i.map(([x2, y2, z2, s2, r2]) => ({ x: x2, y: y2, z: z2, ry: r2, s: s2, c: "#dfeadb" })), m2 = [], a2 = [], lf = xkBzLeaf();
+      xkBzInst(B, "cipresso_f", q, lf), xkBzInst(B, "cipresso_t", q.map((k2) => ({ ...k2, c: null })), xkBzMat(0), { ombra: false });
+      for (let k2 = 0; k2 < 5000 && m2.length < (XKDT.on ? 620 : 220); k2++) {
+        let x2 = -240 + h() * 500, z2 = -215 + h() * 460, [n2, d2] = E.near(x2, z2);
+        if (n2 >= 0 && d2 < g.W[n2] + g.SH[n2] + 3.2 || w.some((t2) => Math.hypot(t2.x - x2, t2.z - z2) < t2.r + 0.8) || x2 > qQ.x0 && x2 < qQ.x1 && z2 > qQ.z0 && z2 < qQ.z1) continue;
+        let s2 = 1.1 + h() * 1.5; m2.push({ x: x2, y: E.height(x2, z2) - 0.15, z: z2, ry: h() * 6, s: s2, sy: s2 * (0.9 + h() * 0.6), c: ["#ffffff", "#e6efcf", "#d6e4c4", "#f3e9b8"][k2 % 4] });
+        k2 % 5 === 0 && s2 > 1.5 && a2.push({ x: x2 + 1, y: E.height(x2 + 1, z2) - 0.3, z: z2, ry: h() * 6, s: 0.75 + h() * 0.35, c: ["#e9f0d2", "#cfe0bd", "#f4eec4"][k2 % 3] });
+      }
+      xkBzInst(B, "macchia_f", m2, lf, { ombra: false }), xkBzInst(B, "platano_f", a2, lf), xkBzInst(B, "platano_t", a2.map((k2) => ({ ...k2, c: null })), xkBzMat(0), { ombra: false });
+    } else B.add(Qg(Of(), i, IB({}, 0), 0.05));
     let e = Ae();
     B.add(e.group);
     let n = P.lamps.map(([q, xA, sA]) => [q, xA, sA]), c = Kf(g, E, n);
@@ -20696,7 +20745,9 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
     B.add(j);
     let r = Zg(g, E, w, { seed: 91, people: [[g.L - 70, g.L + 40, 1, 3, 1, 2.2], [g.L - 60, g.L + 30, -1, 3, 1, 2.2], [Q("climbA", 10), Q("climbA", 60), -1, 4], [Q("pinA", -40), Q("pinA", -4), 1, 3.6], [Q("bzA", -10), Q("bzB", 10), 1, 3.2], [Q("dropA", 20), Q("dropA", 70), 1, 4], [Q("bzB", 30), Q("bzB", 80), -1, 3.8]], bunting: [30, 110, g.L - 50, Q("climbA", 40), Q("pinB", 30), Q("bzA", 0), Q("bzA", 30), Q("bzB", 0), Q("bzB", 50)], boats: [], signs: [[Q("start", 60), -1, "MIR\xCB SE VINI N\xCB GJIROKAST\xCBR", "#e41e20", "#ffffff"], [Q("gate", -50), 1, "KALAJA", "#5b6168", "#ffffff"], [Q("bzA", -40), 1, "PAZARI", "#4a3426", "#ffe2b0"], [Q("bzB", 22), 1, "QIFQI \xB7 BYREK", "#ffc93c", "#1a1a1a"]], tires: false, plants: { skip: (q) => !!(g.FL[q] & (b.TUNNEL | b.CASTLE | b.ISLAND | b.SQUARE)), scatter: [-200, 220, -110, 220], nBush: 90, nRock: 30, bushColors: ["#4a6142", "#566f4a", "#3f5a3a", "#6a7a4c"], rockColors: ["#8a857c", "#7d7a75", "#96918a"] } });
     B.add(r.group);
-    let u = Wg([]);
+    let u = Wg([...Y.fin || [], ...o.fin || []]);
+    XKBZ.att && u.night(0.9, 0.7);
+    KA.flat = bzF, XKBZ.att = false;
     B.add(u.mesh);
     let k = kf(H.seats, { waves: u.waves });
     B.add(k.mesh), k.tint(new l("#c9ced6"));
@@ -28964,13 +29015,13 @@ void main(){
     const bz = XKBZ.att && (k === "cobble" || k === "slab");
     const ob = O.onBeforeCompile, key = O.customProgramCacheKey === mB.prototype.customProgramCacheKey ? "" : O.customProgramCacheKey();
     O.onBeforeCompile = (S, r) => {
-      ob.call(O, S, r), S.uniforms.uDet = { value: xkDetTex() }, bz && (S.uniforms.uRim = XKBZ.rim, S.uniforms.uBzC = { value: XKBZ.col }, S.uniforms.uBzN = { value: XKBZ.nor });
+      ob.call(O, S, r), S.uniforms.uDet = { value: xkDetTex() }, bz && (S.uniforms.uStrada = XKBZ.strada, S.uniforms.uBzC = { value: XKBZ.col }, S.uniforms.uBzN = { value: XKBZ.nor });
       S.vertexShader = S.vertexShader.replace("#include <common>", `#include <common>
 varying vec3 vRp;`).replace("#include <project_vertex>", `#include <project_vertex>
 vRp = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
       S.fragmentShader = S.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vRp; uniform sampler2D uDet;${bz ? "\nuniform float uRim; uniform sampler2DArray uBzC; uniform sampler2DArray uBzN;" + xkBzPert : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
-${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(2.2)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.03, 1.0, 0.94), diffuseColor.rgb, 0.65) * (uRim < 0.1 ? 0.34 : 0.62);" : ""}
+varying vec3 vRp; uniform sampler2D uDet;${bz ? "\nuniform float uStrada; uniform sampler2DArray uBzC; uniform sampler2DArray uBzN;" + xkBzPert : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
+${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(2.2)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.03, 1.0, 0.94), diffuseColor.rgb, 0.65) * uStrada;" : ""}
 { float a = texture2D(uDet, vRp.xz * 0.0052).g, b = texture2D(uDet, vRp.xz * 0.021 + 0.3).b;
   diffuseColor.rgb *= (0.80 + 0.40 * smoothstep(0.25, 0.75, a)) * (0.88 + 0.24 * smoothstep(0.3, 0.7, b)); }`);
       bz && (S.fragmentShader = S.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
