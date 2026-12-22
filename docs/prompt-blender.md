@@ -1,5 +1,7 @@
 # Prompt per rifare la grafica 3D di Xhiro Kart con Blender
 
+> **Superato in parte (22/12/2026)**: niente più Meshy né ChatGPT. Le piste si fanno con gli script Blender, una alla volta: la prima è Berat (`tools/blender/berat/`).
+
 Da mandare uno alla volta, in ordine. Passa al successivo solo quando il risultato ti piace.
 
 ## 0. Riferimenti per i modelli 3D (da incollare in ChatGPT, nella chat dei piloti)

@@ -240,6 +240,15 @@ Richiesta dell'utente: qualità 3D di tutto, piste molto più belle, nella scelt
 - Blender qui funziona come modulo Python: `python3 -m venv v && v/bin/pip install bpy==5.3.1` (20 s). I kart vanno aperti con `tools/kart/unmeshopt.mjs`. Cycles solo CPU: 640 px, 48 campioni, 11 s.
 - Prova su Skënderbeu (10.000 triangoli) e Shote (45.000), texture 1024: con luci da studio i modelli di oggi restano lontani dalle illustrazioni, perché il disegno di visi, vestiti e kart è diverso. Servono modelli nuovi dalle immagini.
 
+## Berat rifatta in Blender (22/12/2026, campione: Endri decide se proseguire)
+
+Richiesta: «senza più meshy o chatgpt... solo una pista intanto, Berat». Vale anche per i prompt in `docs/prompt-blender.md`: le parti Meshy/ChatGPT sono superate.
+- Sorgenti in `tools/blender/berat/` (README lì), file in `assets/04-game/berat/` (~0,9 MB). Nel gioco: modulo `XKBZ` / `xkBz*` in `04-game.js`. `XKBZ.att` è vero solo mentre si costruiscono `berat` e `beratnata`; se i file non si caricano torna la grafica di prima.
+- Solo grafica: `PX…BK`, `obstacles` e `island` sono uguali numero per numero alla versione di prima.
+- Case a gruppi di 34 m con versione ricca (entro 58 m; 30 m in media) o leggera, scelta per ogni telecamera (`isLOD` + `update`; `isGroup` va messo a false, altrimenti il motore non la chiama). L'ombra la fa sempre la versione leggera.
+- Misure senza GPU, prima → dopo: triangoli in alta 679 → 667 mila, chiamate 158 → 234, tempo per fotogramma circa +10%. Da provare su telefono e TV veri.
+- Gli occhi del Tomorr si vedono solo quando si sveglia, all'ultimo giro.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

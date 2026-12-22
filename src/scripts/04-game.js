@@ -15448,8 +15448,9 @@ void main() {
   const xkDetTex = () => XKDT.tex || (XKDT.tex = FU());
   const XK_NODET = new Set(["char", "glossy", "atlas", "pflag", "bunting", "tire", "flower", "nodet"]);
   const xkDetMode = (n) => XK_NODET.has(n) ? 0 : n === "block" ? 2 : n === "roof" ? 3 : n === "rock" ? 4 : n === "autumn" ? 5 : 1;
-  function xkDetail(B, mode) {
+  function xkDetail(B, mode, bz) {
     if (!mode || !XKDT.on) return;
+    bz && (B.uniforms.uBzC = { value: XKBZ.col }, B.uniforms.uBzN = { value: XKBZ.nor });
     B.uniforms.uDet = { value: xkDetTex() };
     B.vertexShader = B.vertexShader.replace("#include <common>", `#include <common>
 varying vec3 vXp; varying vec3 vXn;`).replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -15459,7 +15460,7 @@ varying vec3 vXp; varying vec3 vXn;`).replace("#include <begin_vertex>", `#inclu
 #endif
   vXp = position * xs; vXn = normal / max(xs, vec3(1e-4)); }`);
     B.fragmentShader = B.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vXp; varying vec3 vXn; uniform sampler2D uDet; float xkLf = 0.0; vec3 xkLn = vec3(0.0);
+varying vec3 vXp; varying vec3 vXn; uniform sampler2D uDet; float xkLf = 0.0; vec3 xkLn = vec3(0.0);${bz ? "\nuniform sampler2DArray uBzC; uniform sampler2DArray uBzN; vec4 xkBt = vec4(0.0);" + xkBzPert : ""}
 float xkH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`).replace("#include <color_fragment>", `#include <color_fragment>
 {
   vec3 P = vXp, N = normalize(vXn), A = abs(N), C = diffuseColor.rgb;
@@ -15476,6 +15477,9 @@ ${mode === 2 ? "" : `  float mx = max(C.r, max(C.g, C.b)), mn = min(C.r, min(C.g
   float warm = step(C.b, C.r + 0.015) * (1.0 - leaf) * (1.0 - roof);
   float stone = ${mode === 4 ? "0.0" : "warm * (1.0 - smoothstep(0.55, 0.78, A.y)) * (1.0 - smoothstep(0.52, 0.64, L)) * smoothstep(0.015, 0.05, L) * (1.0 - smoothstep(0.50, 0.62, sat))"};
   float wood = warm * smoothstep(0.56, 0.66, sat) * smoothstep(0.38, 0.46, gr) * (1.0 - smoothstep(0.26, 0.36, L));
+${bz ? `  if (stone > 0.01) { vec3 uvb = vec3(q / 3.2, 0.0); vec3 T = pow(texture(uBzC, uvb).rgb, vec3(2.2)); K = mix(K, T / vec3(0.45, 0.37, 0.235) * (0.86 + 0.28 * n1.b), stone); xkBt = vec4(uvb, stone * fd); }
+  if (roof > 0.01) { vec2 t2 = normalize(vec2(N.z, -N.x) + 1e-4); vec3 uvb = vec3(dot(P.xz, t2) / 2.4, P.y / max(0.25, sqrt(1.0 - N.y * N.y)) / 2.4, 1.0); vec3 T = pow(texture(uBzC, uvb).rgb, vec3(2.2)); K = mix(K, T / vec3(0.50, 0.135, 0.055) * 0.9, roof); xkBt = vec4(uvb, roof * fd); }
+  stone = 0.0; roof = 0.0;` : ""}
   if (stone > 0.01 && near > 0.01) {
     vec2 b = vec2(q.x / 0.96, q.y / 0.44); float row = floor(b.y); b.x = b.x * (0.82 + 0.42 * xkH(vec2(row, 9.0))) + xkH(vec2(row, 3.0));
     vec2 f = fract(b), ce = floor(b); float d = min(min(f.x, 1.0 - f.x) * 0.96, min(f.y, 1.0 - f.y) * 0.44) + (n2.r - 0.5) * 0.03;
@@ -15501,7 +15505,8 @@ ${mode === 2 ? "" : `  float mx = max(C.r, max(C.g, C.b)), mn = min(C.r, min(C.g
   }`}
   diffuseColor.rgb = C * mix(vec3(1.0), K, 0.25 + 0.75 * fd);
 }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-normal = normalize(normal + (viewMatrix * vec4(xkLn, 0.0)).xyz * xkLf * 1.5);`);
+normal = normalize(normal + (viewMatrix * vec4(xkLn, 0.0)).xyz * xkLf * 1.5);${bz ? `
+if (xkBt.w > 0.02) { vec3 tn = texture(uBzN, xkBt.xyz).xyz * 2.0 - 1.0; tn.xy *= xkBt.w * 0.85; normal = normalize(xkTf(-vViewPosition, normal, xkBt.xy) * normalize(tn)); }` : ""}`);
   }
   // Facciate dei palazzi: finestre con cornice, davanzale, vetro sfumato, persiane e tende, tutto con filtro (niente sfarfallio da lontano)
   const XK_FACADE = `
@@ -15525,8 +15530,8 @@ vec3 xkFacade(inout vec3 C, vec2 g, float seed, float shut) { // ritorna: x vetr
   return vec3(win * (1.0 - clamp(bars, 0.0, 1.0)), cur, far);
 }`;
   function IB(g = {}, A = 0, B = "") {
-    let Q = new iE({ vertexColors: true, ...g }), mode = A >= 0.2 ? 0 : xkDetMode(B);
-    return Q.onBeforeCompile = PC(A, (S) => xkDetail(S, mode)), Q.customProgramCacheKey = () => "toon" + A + "d" + (XKDT.on ? mode : 0), Q;
+    let Q = new iE({ vertexColors: true, ...g }), mode = A >= 0.2 ? 0 : xkDetMode(B), bz = XKBZ.att && (mode === 1 || mode === 3);
+    return Q.onBeforeCompile = PC(A, (S) => xkDetail(S, mode, bz)), Q.customProgramCacheKey = () => "toon" + A + "d" + (XKDT.on ? mode + (bz ? "bz" : "") : 0), Q;
   }
   var bi = /* @__PURE__ */ new Map();
   function Bn(g, A = "#22181c") {
@@ -15577,6 +15582,7 @@ vec3 xkFacade(inout vec3 C, vec2 g, float seed, float shut) { // ritorna: x vetr
     g.setAttribute("aOutN", new UB(M, 3));
   }
   function uA(g, A = 0.04, B, Q) {
+    if (XKBZ.att) return g;
     let E = Q || g.geometry;
     eU(E);
     let D;
@@ -15717,6 +15723,122 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
     }
     return Q;
   }
+
+  // ===== Berat in Blender (22/12/2026) =====
+  // Modelli, materiali e rilievo fatti con tools/blender/berat/ (vedi README lì). XKBZ.ok = file caricati; XKBZ.att = si sta costruendo Berat:
+  // finché è acceso, i materiali del mondo usano pietra, coppi e ciottoli di Blender e i contorni neri si spengono. Se un file non si carica resta la grafica di prima.
+  const XKBZ = { ok: false, att: false, geo: {}, ex: {}, rim: { value: 0.3 } }; // rim = luce di rimbalzo sulle facciate in ombra (giorno 0,3; notte quasi 0)
+  const xkBzSrc = { glb: "__ASSET__04-game/berat/berat.glb__", materiali: "__ASSET__04-game/berat/materiali.webp__", rilievo: "__ASSET__04-game/berat/rilievo.webp__", finestre: "__ASSET__04-game/berat/finestre.webp__", foglie: "__ASSET__04-game/berat/foglie.webp__", tomorr: "__ASSET__04-game/berat/tomorr.webp__" };
+  async function xkBzLoad() {
+    try {
+      const img = (k) => new Promise((R, J) => { const i = new Image(); i.onload = () => R(i), i.onerror = () => J(new Error(k)), i.src = "data:image/webp;base64," + xkBzSrc[k]; });
+      const L = new Nf(); L.setMeshoptDecoder(fM);
+      const [G, ma, ri, fi, fo, to] = await Promise.all([new Promise((R, J) => L.parse($U(xkBzSrc.glb), "", R, J)), ...["materiali", "rilievo", "finestre", "foglie", "tomorr"].map(img)]);
+      const arr = (im) => {
+        const S = im.width, n = im.height / S, c = document.createElement("canvas"); c.width = S, c.height = S * n;
+        const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(im, 0, 0);
+        const d = g.getImageData(0, 0, S, S * n).data, o = new Uint8Array(d.length), w = S * 4;
+        for (let k = 0; k < n; k++) for (let y = 0; y < S; y++) o.set(d.subarray((k * S + y) * w, (k * S + y + 1) * w), (k * S + S - 1 - y) * w);
+        const t2 = new lw(o, S, S, n); return t2.wrapS = t2.wrapT = yQ, t2.magFilter = XKBZ.lin[0], t2.minFilter = XKBZ.lin[1], t2.generateMipmaps = true, t2.anisotropy = 4, t2.needsUpdate = true, t2;
+      }, tex = (im) => { const t2 = new PQ(im); return t2.colorSpace = gg, t2.anisotropy = 4, t2.needsUpdate = true, t2; };
+      { const q = new PQ(document.createElement("canvas")); XKBZ.lin = [q.magFilter, q.minFilter]; }
+      XKBZ.col = arr(ma), XKBZ.nor = arr(ri), XKBZ.fin = tex(fi), XKBZ.fog = tex(fo), XKBZ.tom = tex(to);
+      G.scene.updateMatrixWorld(true), G.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const g = new DB(); g.setIndex(o.geometry.index);
+        for (const [k, a] of Object.entries(o.geometry.attributes)) {
+          if (k === "color") { g.setAttribute(k, a); continue; }
+          const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) f[i * a.itemSize + j] = a.getComponent(i, j);
+          g.setAttribute(k, new UB(f, a.itemSize));
+        }
+        g.applyMatrix4(o.matrixWorld), g.computeBoundingSphere(), XKBZ.geo[o.name] = g, XKBZ.ex[o.name] = { ...o.parent && o.parent.userData, ...o.userData };
+      });
+      XKBZ.ok = true;
+    } catch (e) { console.warn("Berat: modelli non caricati", e); }
+  }
+  const xkBzPert = `
+mat3 xkTf(vec3 eye, vec3 n, vec2 uv) { vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2 a = dFdx(uv), b = dFdy(uv); vec3 q1p = cross(q1, n), q0p = cross(n, q0);
+  vec3 T = q1p * a.x + q0p * b.x, B = q1p * a.y + q0p * b.y; float d = max(dot(T, T), dot(B, B)); float k = d == 0.0 ? 0.0 : inversesqrt(d); return mat3(T * k, B * k, n); }`;
+  // materiale unico di case e monumenti: colore del vertice (tinta × ombra), uv in tessere, uv1.x × 8 = strato del materiale
+  function xkBzMat(glow) {
+    const Q = new iE({ vertexColors: true });
+    return Q.onBeforeCompile = PC(0, (B) => {
+      B.uniforms.uBzC = { value: XKBZ.col }, B.uniforms.uBzN = { value: XKBZ.nor }, B.uniforms.uRim = XKBZ.rim;
+      B.vertexShader = B.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 uv1; varying vec3 vBz;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvBz = vec3(uv, floor(uv1.x * 8.0 + 0.5));");
+      B.fragmentShader = B.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBz; uniform float uRim; uniform sampler2DArray uBzC; uniform sampler2DArray uBzN;" + xkBzPert).replace("#include <color_fragment>", `#include <color_fragment>
+{ vec3 T = texture(uBzC, vBz).rgb; T = pow(T, vec3(2.2)); diffuseColor.rgb *= T * 1.25; }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+{ vec3 tn = texture(uBzN, vBz).xyz * 2.0 - 1.0; float k = 1.0 - smoothstep(40.0, 130.0, length(vViewPosition)); tn.xy *= k * (vBz.z > 3.5 ? 1.0 : 0.85); normal = normalize(xkTf(-vViewPosition, normal, vBz.xy) * normalize(tn)); }`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+totalEmissiveRadiance += diffuseColor.rgb * uRim * (vBz.z > 3.5 ? vec3(1.12, 1.0, 0.86) : vec3(0.55, 0.5, 0.45));`);
+    }), Q.customProgramCacheKey = () => "bzcase" + (glow ? 1 : 0), Q;
+  }
+  function xkBzLeaf() {
+    const Q = new iE({ vertexColors: true, map: XKBZ.fog, alphaTest: 0.42, side: SB });
+    return Q.onBeforeCompile = PC(0, (B) => {
+      B.fragmentShader = B.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vec3(1.95, 1.85, 1.5);").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uRim * 0.45;").replace("#include <common>", "#include <common>\nuniform float uRim;"), B.uniforms.uRim = XKBZ.rim;
+    }), Q.customProgramCacheKey = () => "bzfoglie", Q;
+  }
+  // istanze di un modello: L = [{x,y,z,ry,sx,sy,sz,c}]
+  function xkBzInst(P, nome, L, mat, o = {}) {
+    if (!L.length || !XKBZ.geo[nome]) return null;
+    const m = new MB(XKBZ.geo[nome].clone(), mat, L.length), M = new gB(), q = new sB(), a = new V(0, 1, 0), p = new V(), s = new V(), c = new l();
+    L.forEach((i, k) => { q.setFromAxisAngle(a, i.ry || 0), M.compose(p.set(i.x, i.y, i.z), q, s.set(i.sx ?? i.s ?? 1, i.sy ?? i.s ?? 1, i.sz ?? i.s ?? 1)), m.setMatrixAt(k, M), (L[0].c || i.c) && m.setColorAt(k, c.set(i.c || "#ffffff")); });
+    return m.castShadow = o.ombra !== false, m.receiveShadow = o.riceve !== false, m.name = "bz-" + nome, P.add(m), m;
+  }
+  // distanza dalla strada (m dal bordo): decide chi riceve il modello ricco
+  function xkBzDist(g, x, z) { let d = 1e9; for (let i = 0; i < g.N; i += 3) d = Math.min(d, Math.hypot(g.PX[i] - x, g.PZ[i] - z) - g.W[i]); return d; }
+  const xkBzDim = [[7.9, 7.2, 6.4], [8.6, 7.4, 6.4], [10, 8, 6.6], [7, 6.6, 8.4], [8, 6.9, 6.2], [5, 4.6, 6], [7.4, 6.1, 5.4]];
+  function xkBzCase(g, E, D, P) {
+    const L = xkBzDim.map(() => [[], []]), lim = XKDT.on ? 58 : -99, tinte = ["#ffffff", "#fff8ea", "#fdf2de", "#ffffff", "#f7f4ee", "#fff1dc"], mat = xkBzMat(1);
+    E.forEach((O, a) => {
+      const h = Math.abs(Math.sin(O.x * 12.9 + O.z * 78.2) * 43758.5) % 1;
+      const k = O.w < 5.8 ? 5 : O.h > 7.5 ? 3 : O.w > 9 ? 2 : O.h < 5.7 && h < 0.6 ? 6 : [0, 1, 4, 0, 1, 6, 4][Math.floor(h * 7)], [w, d, H] = xkBzDim[k], q = (v, a0, b0) => Math.min(b0, Math.max(a0, v));
+      const sx = q(O.w / w, 0.86, 1.14), sz = q(O.d / d, 0.86, 1.14), sy = q(O.h / H, 0.9, 1.24), low = xkBzDist(g, O.x, O.z) > lim ? 1 : 0;
+      L[k][low].push({ x: O.x, y: O.y, z: O.z, ry: O.rot, sx, sy, sz, c: tinte[a % tinte.length] });
+      const F = XKBZ.ex["casa" + k + (low ? "_l" : "")].finestre || [], c = Math.cos(O.rot), s = Math.sin(O.rot);
+      for (let i = 0; i < F.length; i += 6) { const X = F[i] * sx, Z = -F[i + 1] * sz; D.push({ p: [O.x + X * c + Z * s, O.y + F[i + 2] * sy, O.z - X * s + Z * c], rot: O.rot + F[i + 3], s: [F[i + 4] / 1.15 * (Math.abs(Math.sin(F[i + 3])) > 0.5 ? sz : sx), F[i + 5] / 1.5 * sy] }); }
+    });
+    // case vicine alla strada: gruppi di 34 m con due versioni. Ogni telecamera sceglie la ricca o la leggera (stesse finestre, muri rientrati di 40 cm);
+    // i gruppi fuori vista non si disegnano, né nella scena né nelle ombre.
+    const celle = new Map(), R0 = XKDT.med ? 30 : 58;
+    L.forEach(([n, f], k) => {
+      n.forEach((i) => { const c = Math.round(i.x / 34) + "," + Math.round(i.z / 34); celle.has(c) || celle.set(c, []), celle.get(c).push([k, i]); });
+      xkBzInst(P, "casa" + k + "_l", f, mat, { ombra: false });
+    });
+    for (const q of celle.values()) {
+      const G = new NA(), ric = new NA(), leg = new NA(), m = q.length, cx = q.reduce((a, [, i]) => a + i.x, 0) / m, cy = q.reduce((a, [, i]) => a + i.y, 0) / m, cz = q.reduce((a, [, i]) => a + i.z, 0) / m, rag = Math.max(...q.map(([, i]) => Math.hypot(i.x - cx, i.z - cz)));
+      for (let k = 0; k < 7; k++) {
+        const l = q.filter((i) => i[0] === k).map((i) => i[1]), [w, d] = xkBzDim[k];
+        xkBzInst(ric, "casa" + k, l, mat, { ombra: false });
+        const e = xkBzInst(leg, "casa" + k + "_l", l.map((i) => ({ ...i, sx: i.sx - 0.8 / w, sz: i.sz - 0.8 / d })), mat);
+        // l'ombra la fa sempre la versione leggera; nella scena si disegna solo da lontano
+        e && (e.onBeforeShadow = () => { e.geometry.drawRange.count = Infinity; }, e.onBeforeRender = () => { e.geometry.drawRange.count = ric.visible ? 0 : Infinity; });
+      }
+      G.isGroup = false, G.isLOD = true, G.autoUpdate = true, G.update = (cam) => { const e = cam.matrixWorld.elements, v = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - rag < R0; ric.visible = v; }, G.add(ric, leg), P.add(G);
+    }
+    return mat;
+  }
+  function xkBzMonumenti(g) {
+    const P = new NA(), mat = xkBzMat(0), add = (n, x, y, z, s = 1, ry = 0) => { const m = new hA(XKBZ.geo[n], mat); m.position.set(x, y, z), m.scale.setScalar(s), m.rotation.y = ry, m.castShadow = m.receiveShadow = true, P.add(m); };
+    let z = -36 + Ug.z(-20), y = g.height(-20, z); add("moschea", -20, y - 0.2, z), add("minareto", -12.6, y - 0.4, z - 2.5);
+    z = -50 + Ug.z(-70), y = g.height(-70, z), add("moschea", -70, y - 0.2, z, 1.34), add("minareto", -60, y - 0.4, z + 2, 1.14);
+    z = -40 + Ug.z(22), y = g.height(22, z), add("moschea_cupola", 22, y - 0.2, z), add("minareto", 14, y - 0.4, z - 3, 1.02);
+    add("chiesa", 6, pE + 0.1, -240, 1.08);
+    { const m = new hA(GA([t(new MA(1.5, 1.8, 11, 10), "#b8603f", { x: -66, y: pE + 5.5, z: -222 }, { shadeY: [pE, pE + 11, 0.2] }), t(new MA(1.2, 1.5, 2, 10), "#a5543a", { x: -66, y: pE + 11.6, z: -222, rz: 0.12 })]), KA.flat); m.castShadow = true, P.add(m); }
+    return P;
+  }
+  // alberi e macchia: D = liste [x,y,z,scala] già scelte da zU
+  function xkBzVerde(g, A, D, libero, B, P) {
+    const fo = xkBzLeaf(), tr = xkBzMat(0), lim = XKDT.on ? 55 : -99, T = { cypress: ["cipresso", 1, ["#ffffff", "#e2efd9", "#d3e6cf"]], olive: ["olivo", 1, ["#ffffff", "#eef3dc", "#dfe8cd", "#f6f2da"]], plane: ["platano", 0.82, ["#ffffff", "#f1f5d8", "#e6f0d2"]] };
+    for (const k in T) {
+      const [n, S, C] = T[k], v = [], f = [];
+      D[k].list.forEach(([x, y, z, s], i) => { (!XKBZ.geo[n + "_f_l"] || xkBzDist(g, x, z) < lim ? v : f).push({ x, y: y - 0.15, z, ry: i * 2.4, s: s * S, sy: s * S * (0.92 + (i * 0.37 % 1) * 0.22), c: C[i % C.length] }); });
+      xkBzInst(P, n + "_f", v, fo), xkBzInst(P, n + "_f_l", f, fo, { ombra: XKDT.on }), xkBzInst(P, n + "_t", [...v, ...f].map((q) => ({ ...q, c: null })), tr, { ombra: false });
+    }
+    // macchia mediterranea a chiazze sui pendii
+    const M = [], n = XKDT.on ? 1150 : 350, rm = zB(63);
+    for (let i = 0; i < 6000 && M.length < n; i++) { const x = -330 + B() * 620, z = -300 + B() * 470; if (rm(x * 0.03, z * 0.03) < 0.02 || Xg(x, z) || !libero(x, z, 3)) continue; const s = 1 + B() * 1.7; M.push({ x, y: A.height(x, z) - 0.15, z, ry: B() * 6, s, sy: s * (0.8 + B() * 0.5), c: ["#ffffff", "#e9f0c8", "#d7e4bd", "#f4ecc0", "#cfe0c0"][i % 5] }); }
+    xkBzInst(P, "macchia_f", M, fo, { ombra: false });
+  }
   function _i() {
     let g = zB(7), A = zB(19);
     return (B, Q) => {
@@ -15734,6 +15856,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       C += WA((Math.abs(B + 30) - 340) * 0.3, 0, 190) * w;
       let P = cA(230, 520, Math.hypot(B + 30, Q + 80));
       C += (A(B * 5e-3 + 3, Q * 5e-3) * 22 + g(B * 0.013, Q * 0.013) * 7) * P * w;
+      if (XKBZ.att) { let a0 = Math.atan2(Q + 80, B + 30) - 0.497, r0 = Math.hypot(B + 30, Q + 80); C = VA(C, Math.min(C, 14 + g(B * 0.01, Q * 0.01) * 9), 0.86 * cA(250, 420, r0) * (1 - cA(0.2, 0.55, Math.abs(a0)))); } // valle aperta verso il Tomorr
       let H = 1 - cA(Ug.hw - 1.5, Ug.hw + 6, f);
       return VA(C, -2.8, H);
     };
@@ -15778,7 +15901,9 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
     }
     let P = new DB();
     P.setAttribute("position", new pA(f, 3)), P.setIndex(w), P.computeVertexNormals();
-    let H = P.attributes.position, o = P.attributes.normal, M = new Float32Array(H.count * 3), Y = { grass: new l("#78c95b"), grass2: new l("#63b552"), lush: new l("#52a84a"), dry: new l("#b9c85e"), wheat: new l("#e4c86a"), plough: new l("#c99a68"), olive: new l("#8fb35d"), rock: new l("#c2ad93"), rock2: new l("#a8927a"), sand: new l("#ead7a4"), bed: new l("#4f9a8c"), snow: new l("#f4f8fc"), far: new l("#9cc4a8"), haze: new l("#bfd9ec") }, h = zB(57), i = (F, x) => {
+    let H = P.attributes.position, o = P.attributes.normal, M = new Float32Array(H.count * 3), Y = { grass: new l("#78c95b"), grass2: new l("#63b552"), lush: new l("#52a84a"), dry: new l("#b9c85e"), wheat: new l("#e4c86a"), plough: new l("#c99a68"), olive: new l("#8fb35d"), rock: new l("#c2ad93"), rock2: new l("#a8927a"), sand: new l("#ead7a4"), bed: new l("#4f9a8c"), snow: new l("#f4f8fc"), far: new l("#9cc4a8"), haze: new l("#bfd9ec") }, h = zB(57);
+    XKBZ.att && Object.entries({ grass: "#93b05c", grass2: "#7f9f50", lush: "#5f8a45", dry: "#c3b768", wheat: "#dfc474", plough: "#bd9468", olive: "#8c9f60", rock: "#cbb998", rock2: "#a99a84", sand: "#d9c89c", bed: "#4a8a82", far: "#8fa9a4", snow: "#8ea58f", haze: "#a9bcd4" }).forEach(([k, v]) => Y[k].set(v));
+    let i = (F, x) => {
       let v = Math.sin(F * 127.1 + x * 311.7) * 43758.5453;
       return v - Math.floor(v);
     }, e = new l(), n = new l();
@@ -15793,7 +15918,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
         let j = (x * Math.cos(0.35) - G * Math.sin(0.35)) / 46, r = (x * Math.sin(0.35) + G * Math.cos(0.35)) / 30, u = i(Math.floor(j), Math.floor(r));
         n.copy(u < 0.25 ? Y.wheat : u < 0.45 ? Y.plough : u < 0.7 ? Y.dry : u < 0.85 ? Y.olive : Y.lush), e.lerp(n, 0.75 * cA(280, 360, R));
       }
-      v > 5 && d > 0.4 && e.lerp(Y.dry, 0.35), J < 0.8 && e.lerp(Y.rock, cA(0.8, 0.62, J)).lerp(Y.rock2, cA(0.62, 0.45, J) * 0.6), y < Ug.hw + 6 && v < 1.4 && e.lerp(Y.sand, cA(1.4, 0.6, v)), v < -0.5 && e.copy(Y.bed), v > 140 && e.lerp(Y.snow, cA(140, 200, v)), e.lerp(Y.haze, cA(500, 1150, R) * 0.55), M[F * 3] = e.r, M[F * 3 + 1] = e.g, M[F * 3 + 2] = e.b;
+      v > 5 && d > 0.4 && e.lerp(Y.dry, 0.35), J < 0.8 && (!XKBZ.att || R < 330) && e.lerp(Y.rock, cA(0.8, 0.62, J)).lerp(Y.rock2, cA(0.62, 0.45, J) * 0.6), y < Ug.hw + 6 && v < 1.4 && e.lerp(Y.sand, cA(1.4, 0.6, v)), v < -0.5 && e.copy(Y.bed), v > 140 && e.lerp(Y.snow, cA(140, 200, v)), e.lerp(Y.haze, cA(500, 1150, R) * 0.55), M[F * 3] = e.r, M[F * 3 + 1] = e.g, M[F * 3 + 2] = e.b;
     }
     P.setAttribute("color", new UB(M, 3));
     let c = new hA(P, KA.terrain || KA.flat);
@@ -15931,8 +16056,9 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       for (let r = 0; r < 3; r++) P[(y + r) * 3] = h.r * j, P[(y + r) * 3 + 1] = h.g * j, P[(y + r) * 3 + 2] = h.b * j;
     }
     C.setAttribute("color", new UB(P, 3));
-    let i = new hA(C, new mB({ vertexColors: true, fog: false }));
-    A.add(i), A.position.set(YD.x, -30, YD.z);
+    let i = new hA(C, new mB({ vertexColors: true, fog: false })), bzD = Math.atan2(-30 - YD.x, -80 - YD.z);
+    XKBZ.att && (i = new hA(XKBZ.geo.tomorr, new mB({ map: XKBZ.tom.clone(), fog: false, color: XKBZ.rim.value < 0.1 ? "#46507c" : "#ffffff" })), i.rotation.y = bzD, i.name = "bz-tomorr");
+    A.add(i), A.position.set(YD.x, -30, YD.z), XKBZ.att && A.scale.setScalar(1.25);
     let e = new NA(), n = Math.atan2(-80 - YD.z, -30 - YD.x), c = 0.36 * YD.R, F = Math.cos(n) * c * 1.35, x = Math.sin(n) * c, v = I(c, n) + 40, G = -Math.sin(n), J = Math.cos(n), d = [], U = [];
     for (let y of [-1, 1]) {
       let R = new NA(), N = new hA(new lA(80, 18, 12), new EB({ color: "#fffdf2", fog: false }));
@@ -15946,10 +16072,11 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       let k = u.clone();
       k.rotation.x = Math.PI;
       let O = new hA(new AA(190, 28, 46), new mB({ color: "#9a9289", fog: false }));
-      O.position.set(0, 96, 10), O.rotation.z = y * 0.22, R.add(N, j, r, u, k, O), R.position.set(F + G * y * 115, v, x + J * y * 115), R.lookAt(-30 - YD.x, 60, -80 - YD.z), e.add(R), d.push(u, k), U.push(j), R.userData = { white: N, pupil: j, shine: r };
+      O.position.set(0, 96, 10), O.rotation.z = y * 0.22, R.add(N, j, r, u, k, O), R.position.set(F + G * y * 115, v, x + J * y * 115), (() => { if (!XKBZ.att) return; let o3 = XKBZ.ex.tomorr.occhi, k3 = y < 0 ? 0 : 3, q3 = new V(o3[k3], o3[k3 + 2], -o3[k3 + 1] + 6).applyAxisAngle(new V(0, 1, 0), bzD); R.position.copy(q3), u.material.color.set("#d5d6e2"), k.material.color.set("#d5d6e2"), O.material.color.set("#a7a3b4"); })(), R.lookAt(-30 - YD.x, 60, -80 - YD.z), e.add(R), d.push(u, k), U.push(j), R.userData = { white: N, pupil: j, shine: r };
     }
+    let bzE = XKBZ.att;
     return e.visible = true, A.add(e), A.userData = { eyes: e, lids: d, balls: U, open: 0 }, A.userData.setOpen = (y) => {
-      A.userData.open = y;
+      A.userData.open = y, bzE && (e.visible = y > 0.02);
       for (let R = 0; R < d.length; R++) {
         let N = R % 2 === 0;
         d[R].rotation.x = N ? -y * 1.25 : Math.PI + y * 1.25;
@@ -16345,8 +16472,9 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
     let n = new hA(e, KA.flat);
     n.receiveShadow = true, A.add(n);
     let c = { stone: { h: 0.8, inner: "#d4c6ad", top: "#e8dcc4", outer: "#b9aa90" }, river: { h: 0.9, inner: "#cbbda4", top: "#efe6d2", outer: "#b0a089" }, castle: { h: 2.6, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" }, slab: { h: 1.05, inner: "#c2b39c", top: "#ddd0b8", outer: "#a99a82" }, concrete: { h: 1.05, inner: "#dcd8d1", top: "#f0ede7", outer: "#c4c0b8" }, house: { h: 3.4, inner: "#f2eadb", top: "#e07a3f", outer: "#e8dfcf" }, stripes: { h: 0.95, inner: "#e41e20", top: "#f6f1e7", outer: "#d9d2c6", stripes: true } };
-    Object.assign(c, { railing: { h: 1, inner: "#f6f1e7", top: "#ffffff", outer: "#e8e1d4", stripes: false }, sea: { h: 0.55, inner: "#d8cdb8", top: "#efe6d2", outer: "#bfb39c" }, quay: { h: 0.75, inner: "#ffc93c", top: "#3a3a3a", outer: "#8d8b86", stripes: true, stripeCol: "#1a1a1a" }, arena: { h: 1.6, inner: "#d6b98f", top: "#ead3ad", outer: "#c4a57a" }, tunnel: { h: 7.2, inner: "#c9ab80", top: "#d9bd93", outer: "#b39570" }, fence: { h: 0.9, inner: "#a8794e", top: "#c4925f", outer: "#8f663f", stripes: true, stripeCol: "#f6f1e7" }, dune: { h: 0.5, inner: "#e5cf9b", top: "#f0dfb3", outer: "#d9c08a" }, ...B.wallStyles || {} });
+    Object.assign(c, { railing: { h: 1, inner: "#f6f1e7", top: "#ffffff", outer: "#e8e1d4", stripes: false }, sea: { h: 0.55, inner: "#d8cdb8", top: "#efe6d2", outer: "#bfb39c" }, quay: { h: 0.75, inner: "#ffc93c", top: "#3a3a3a", outer: "#8d8b86", stripes: true, stripeCol: "#1a1a1a" }, arena: { h: 1.6, inner: "#d6b98f", top: "#ead3ad", outer: "#c4a57a" }, tunnel: { h: 7.2, inner: "#c9ab80", top: "#d9bd93", outer: "#b39570" }, fence: { h: 0.9, inner: "#a8794e", top: "#c4925f", outer: "#8f663f", stripes: true, stripeCol: "#f6f1e7" }, dune: { h: 0.5, inner: "#e5cf9b", top: "#f0dfb3", outer: "#d9c08a" }, ...B.wallStyles || {}, ...XKBZ.att ? { house: { h: 3.4, inner: "#c3ae92", top: "#d9c7aa", outer: "#a89277" } } : {} });
     let F = B.wallStyle ? (k, O) => B.wallStyle(g, k, O) : (k) => g.FL[k] & b.AIR ? null : "stone", x = [], v = [], G = [], J = [], d = new l("#cbb38a"), U = new l("#9fbf72"), y = new l("#b9a88e"), R = new l(), N = new l(), j = new l();
+    XKBZ.att && (d.set("#bfa884"), U.set("#8d9c5c"));
     for (let k = 0; k < C; k++) {
       let O = (k + 1) % C;
       for (let a of [-1, 1]) {
@@ -16426,7 +16554,10 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
     Q.name = "city";
     let E = [], D = [], I = [], C = [];
     g.obstacles = [];
+    // cartelli lungo la strada: davanti e intorno niente case
+    let bzS = XKBZ.att ? [[118, 1], [g.sOf(9, -4), 1], [g.sOf(20, 6), -1], [g.sOf(28, -8), 1]].flatMap(([s0, d]) => [-16, -7, 0].map((k) => { let i = g.idx(s0 + k), q = {}; return g.pointAt(s0 + k, d * (g.W[i] + g.SH[i] + 4.5), q), q; })) : [];
     let f = (O, a, Z) => {
+      if (bzS.some((q) => Math.hypot(q.x - O, q.z - a) < 8.5)) return false;
       let [gA, fA] = A.near(O, a);
       return gA < 0 || fA > g.W[gA] + g.SH[gA] + Z;
     }, w = (O, a, Z) => C.every((gA) => Math.hypot(gA.x - O, gA.z - a) > gA.r + Z), P = (O, a, Z, gA) => {
@@ -16446,7 +16577,8 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       for (let z of [-1, 1]) if (fA > 5.5 && B() < 0.7) for (let DA = 0; DA < L; DA++) D.push({ p: P(s, z * (gA / 2 + 0.07), 1.7 + DA * 2.7, 0), rot: Z + z * Math.PI / 2 });
       return s;
     }
-    for (let O = -44; O > -150; O -= 8.5) for (let a = -112; a < 34; a += 9.5) {
+    for (let O = -44; O > -150; O -= 8.5) for (let a = -112; a < (XKBZ.att ? 150 : 34); a += 9.5) {
+      if (a > 34 && B() < 0.3) continue;
       let Z = a + (B() - 0.5) * 4, gA = O + (B() - 0.5) * 3;
       if (Xg(Z, gA) || Math.abs(gA - Ug.z(Z)) < Ug.hw + 10) continue;
       let fA = 6.5 + B() * 3.5, W = 6.5 + B() * 2;
@@ -16474,6 +16606,15 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       g.island = { s0: O, s1: a, d: -4.6, r: 2.5, slowD: -7.4, slow: 0.84, bumpA: 0.16, respawnD: 4, mainMin: 3.2 };
       for (let gA = O + 1; gA < a - 1; gA += 2.6) g.pointAt(gA, -4.6, Z), g.obstacles.push({ x: Z.x, z: Z.z, r: 2.5 });
       for (let gA = O + 3; gA < a - 2; gA += 5.6) g.pointAt(gA, -4.6, Z), H(Z.x, Z.z, Z.heading - Math.PI / 2, 5, 4.6, 5.5 + B() * 2.2, { y: Z.y - 0.2, noDoor: B() < 0.5 });
+    }
+    if (XKBZ.att) {
+      D.length = 0;
+      let m = xkBzCase(g, E, D, Q);
+      Q.add(LU(g, A, B)), Q.add(xkBzMonumenti(A)), Q.add(lU(g)), Q.add(zU(g, A, B, C));
+      let u = [];
+      Q.add(OU(g, u)), Q.add(gQ(g, u));
+      let k = QQ(u);
+      return Q.add(k), Q.userData.tick = (O) => k.userData.tick(O), { group: Q, windows: D, houses: E, houseMats: { wall: m }, foot: C };
     }
     let M = E.length, Y = new AA(1, 1, 1);
     Y.translate(0, 0.5, 0);
@@ -16533,11 +16674,17 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
       }
     }
     g.castleCuts = w;
+    let bzM = [], bzT = [[], []];
     for (let M = 0; M < D.length; M++) {
       let [Y, h] = D[M], [i, e] = D[(M + 1) % D.length], n = i - Y, c = e - h, F = Math.hypot(n, c), x = Math.atan2(c, n), v = w.filter((J) => J.e === M).sort((J, d) => J.u - d.u), G = [[4, F - 4]];
       for (let J of v) G = G.flatMap(([d, U]) => J.u + J.half <= d || J.u - J.half >= U ? [[d, U]] : [[d, J.u - J.half], [J.u + J.half, U]].filter(([y, R]) => R - y > 0.5));
       for (let [J, d] of G) {
         let U = (J + d) / 2, y = d - J, R = Y + n / F * U, N = h + c / F * U;
+        if (XKBZ.att) {
+          let q = Math.max(1, Math.round(y / 4)), nx = c / F, nz = -n / F; Xg(R + nx * 4, N + nz * 4) && (nx = -nx, nz = -nz);
+          for (let j = 0; j < q; j++) { let u = J + (j + 0.5) * y / q; bzM.push({ x: Y + n / F * u, y: f, z: h + c / F * u, ry: Math.atan2(nx, nz), sx: y / q / 4 }); }
+          continue;
+        }
         Q.push(t(new AA(y, 16, 3.2), I, { x: R, y: f - 8, z: N, ry: -x }, { shadeY: [pE - 6, f, 0.22] }));
         for (let j = J + 0.8; j < d - 0.6; j += 2.3) {
           let r = Y + n / F * j, u = h + c / F * j, k = c / F, O = -n / F;
@@ -16547,6 +16694,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
     }
     D.forEach(([M, Y], h) => {
       if (!w.some((i) => Math.hypot(i.x - M, i.z - Y) < i.half + 5)) {
+        if (XKBZ.att) { bzT[h % 2].push({ x: M, y: f, z: Y, ry: 0.2 + h }); return; }
         h % 2 ? Q.push(t(new MA(4.3, 4.8, 18, 10), I, { x: M, y: f - 6, z: Y }, { shadeY: [pE - 6, f + 3, 0.2] })) : Q.push(t(new AA(8, 18, 8), I, { x: M, y: f - 6, z: Y, ry: 0.2 }, { shadeY: [pE - 6, f + 3, 0.2] }));
         for (let i = 0; i < 8; i++) {
           let e = h % 2 ? 4 : 3.8, n = i / 8 * Math.PI * 2;
@@ -16576,6 +16724,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
         g.lipPos = { x: M.x, y: M.y, z: M.z, ang: G };
       }
     }
+    if (XKBZ.att) { let m = xkBzMat(0); bzM.map((q) => Math.round(q.x / 60) + "," + Math.round(q.z / 60)).filter((q, i, a) => a.indexOf(q) === i).forEach((c) => xkBzInst(E, "mura", bzM.filter((q) => Math.round(q.x / 60) + "," + Math.round(q.z / 60) === c), m)), xkBzInst(E, "torre_quadra", bzT[0], m), xkBzInst(E, "torre_tonda", bzT[1], m); }
     let P = new hA(GA(Q), KA.flat);
     P.castShadow = true, P.receiveShadow = true, E.add(P), uA(P, 0.13);
     let H = g.sOf("lip", -12), o = VB(128, 128, (M, Y, h) => {
@@ -16644,6 +16793,11 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
     let h = new JE(df(C, P, -3.5, o), { depth: H, bevelEnabled: false, curveSegments: 10 });
     h.translate(0, 0, -H / 2);
     let i = Math.atan2(-w, f), e = new hA(t(h, "#c7b598", { x: Q, y: 0, z: E, ry: i }, { shadeY: [-3, 3, 0.25] }), KA.flat);
+    if (XKBZ.att) {
+      let G = [e.geometry];
+      for (let q of o) for (let S of [-1, 1]) for (let k = 0; k < 15; k++) { let a = Math.PI * (k + 0.5) / 15, r = q.r + 0.32, bx = new AA(0.62, Math.PI * (q.r + 0.3) / 15 * 0.93, 0.3); bx.rotateZ(a), bx.translate(q.c + Math.cos(a) * r, q.spring + Math.sin(a) * r, S * (H / 2 + 0.08)); G.push(t(bx, k === 7 ? "#e2d3b4" : k % 2 ? "#d4c3a2" : "#c4b190", { x: Q, z: E, ry: i })); }
+      e.geometry = GA(G);
+    }
     return e.castShadow = true, e.receiveShadow = true, uA(e, 0.1), e;
   }
   // chioma d'albero: una palla irregolare (n = 1) o più palle raccolte (n > 1), con le normali della chioma intera: niente facce piatte
@@ -16679,6 +16833,7 @@ varying vec3 vWp; varying vec3 vWn; uniform sampler2D uDetail; uniform sampler2D
     }
     let C = {};
     for (let Y = g.sOf(g.CP.length - 1, 10); Y < g.L + g.sOf(3, -20); Y += 15) g.pointAt(Y, g.W[g.idx(Y)] + g.SH[g.idx(Y)] + 4.5, C), I(C.x, C.z, 2) && D.plane.list.push([C.x, A.height(C.x, C.z), C.z, 0.95 + B() * 0.3]);
+    if (XKBZ.att) return xkBzVerde(g, A, D, I, B, E), E;
     let f = new gB(), w = new sB(), P = new V(), H = new V(), o = new l(), M = (Y, h, i, e, n) => {
       let c = new MB(new MA(0.22, 0.32, e, 5).translate(0, e / 2, 0), IB({ vertexColors: false, color: "#7a5a3e" }, 0, "trunk"), Y.length), F = h.index ? h.toNonIndexed() : h;
       h.userData.crown || F.computeVertexNormals();
@@ -16959,7 +17114,7 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
         let xA = W4(q);
         return xA.computeVertexNormals(), xA.translate(wA, YA, JA), xA.toNonIndexed();
       }, p = GA([S(1, 0, 0.55, 0), S(0.72, 0.62, 0.38, 0.2)]);
-      z.length && BA(p, z, m.bushColors || ["#4f9d45", "#5cad4e", "#468f3f", "#6bb85a", "#3f8a3c"], "bush", 0.06);
+      XKBZ.att ? xkBzInst(D, "cespuglio_f", z.map(([x, y, z2, s]) => ({ x, y: y - 0.1, z: z2, ry: E() * 6, s: s * 1.25, c: ["#ffffff", "#eef4d4", "#dfeccb", "#fff3cf"][Math.floor(E() * 4)] })), xkBzLeaf(), { ombra: false }) : z.length && BA(p, z, m.bushColors || ["#4f9d45", "#5cad4e", "#468f3f", "#6bb85a", "#3f8a3c"], "bush", 0.06);
       let CA = new eQ(1, 0);
       CA.computeVertexNormals(), DA.length && BA(CA, DA, m.rockColors || ["#b5aa9c", "#a39886", "#c4baa9", "#9a9083"], "rock", 0.07, 0.35);
       let EA = [];
@@ -17016,7 +17171,7 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
     let E = [];
     for (let i = 0; i < tf; i++) E.push(new Mg(0, 0, -99, 0));
     let D = Pg.merge([_A.fog, { map: { value: null }, uTime: { value: 0 }, uParty: { value: 0 }, uNight: { value: 0 }, uNightCut: { value: 0.32 } }]);
-    D.map.value = VU(), D.uWaves = { value: E };
+    D.map.value = XKBZ.att ? XKBZ.fin.clone() : VU(), D.uWaves = { value: E };
     let I = new RB({ uniforms: D, fog: true, vertexShader: `
       attribute float aSeed; uniform float uTime; uniform vec4 uWaves[${tf}]; uniform float uParty; uniform float uNight; uniform float uNightCut;
       varying vec2 vUv; varying float vLit; varying float vFrame;
@@ -17044,12 +17199,12 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`, fragmentShader: `
-      uniform sampler2D map; varying vec2 vUv; varying float vLit; varying float vFrame;
+      uniform sampler2D map; uniform float uNight; varying vec2 vUv; varying float vLit; varying float vFrame;
       #include <fog_pars_fragment>
       void main(){
         vec4 t = texture2D(map, vUv);
         vec3 col = t.rgb;
-        if (vFrame > 1.5) col *= 1. + vLit * 2.6; else col *= 0.92 + vLit * 0.8;
+        if (vFrame > 1.5) col *= 1. + vLit * 2.6; else col *= (0.92 + vLit * 0.8) * (1. - 0.62 * uNight);
         gl_FragColor = vec4(col, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -17072,7 +17227,7 @@ varying float vWave;`).replace("#include <emissivemap_fragment>", `#include <emi
     }
     let w = new gB(), P = new sB(), H = new V(0, 1, 0), o = new V(), M = new V(1, 1, 1);
     g.forEach((i, e) => {
-      P.setFromAxisAngle(H, i.rot), w.compose(o.set(...i.p), P, M), C.setMatrixAt(e, w);
+      P.setFromAxisAngle(H, i.rot), w.compose(o.set(...i.p), P, i.s ? M.set(i.s[0], i.s[1], 1) : M.set(1, 1, 1)), C.setMatrixAt(e, w);
     }), C.instanceMatrix.needsUpdate = true, C.frustumCulled = false, C.name = "windows";
     let Y = 0;
     return { mesh: C, patchHouse: f, wave(i, e, n = 1) {
@@ -18405,7 +18560,7 @@ varying float vWave;`).replace("#include <emissivemap_fragment>", `#include <emi
   };
   async function Jn() {
     let g = new Nf();
-    g.setMeshoptDecoder(fM), await Promise.all(Object.entries(Gn).map(([A, B]) => new Promise((Q) => {
+    g.setMeshoptDecoder(fM), await Promise.all([xkBzLoad(), ...Object.entries(Gn).map(([A, B]) => new Promise((Q) => {
       try {
         g.parse($U(B), "", (E) => {
           wM[A] = E.scene, Q();
@@ -18415,7 +18570,7 @@ varying float vWave;`).replace("#include <emissivemap_fragment>", `#include <emi
       } catch (E) {
         console.warn("monumento", A, E), Q();
       }
-    })));
+    }))]);
   }
   var xn = (g) => !!wM[g];
   function PM(g, { h: A, w: B, ry: Q = 0, outline: E = 0.035, tint: D, sy: I = 1, glow: C = 0 } = {}) {
@@ -20013,14 +20168,18 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
   }, build({ T: g, G: A, night: B = false }) {
     let Q = new NA();
     Q.name = "world";
+    const bzF = KA.flat;
+    XKBZ.att = XKBZ.ok, XKBZ.rim.value = B ? 0.03 : 0.3, XKBZ.att && (KA.flat = XKDT.on ? XKBZ.flat || (XKBZ.flat = IB({}, 0, "flat"), qi.add(XKBZ.flat), XKBZ.flat) : bzF);
     let E, D = null, I = null, C = null, f = null, w = Tg(g, _i()), P = En(), H;
     if (B) {
       A.setEnv(YX), E = Og({ top: "#060a22", hor: "#1e2858", band: "#3b2f72", bandK: 0.45, below: "#141a3e", sun: j9, sunCol: "#7d8cc8", sunSize: 3e3, haloK: 0.5 }), H = rg({ n: 9, seed: 41, color: "#ffffff", tint: "#2f3966", y0: 280, dy: 160 });
       let R = Vg({ noSnow: true, layers: [[2350, 160, 620, "#121835", "#1c2450", 3.1, 0], [1650, 90, 380, "#161d3d", "#222b57", 7.7, Math.atan2(640, 1180)]] });
       D = hX(), I = Sf(), Q.add(E, H, R, P, D.grp, I.pts);
-    } else A.setEnv({ sunDir: a8, sunColor: "#fff0d8", sunInt: 2.25, hemiSky: "#bcdcff", hemiGround: "#b29b78", hemiInt: 1.15, fogColor: "#cfe9fb", fogNear: 240, fogFar: 1500, exposure: 0.92 }), H = rg(), E = Og(), Q.add(E, H, Vg(), P);
+    } else if (XKBZ.att) { let S0 = new V(-0.55, 0.66, -0.4).normalize(); A.setEnv({ sunDir: S0, sunColor: "#ffe9c4", sunInt: 2.45, hemiSky: "#b9d4ff", hemiGround: "#bda27c", hemiInt: 1.1, fogColor: "#c3d8ee", fogNear: 260, fogFar: 1700, exposure: 0.92 }), H = rg({ n: 8, y0: 420, tint: "#fffaf0" }), E = Og({ sun: S0, top: "#2a86ea", hor: "#cfe4f6", cirri: 0.95 }), Q.add(E, H, Vg({ layers: [[2350, 130, 430, "#a3b4d6", "#b4c4e2", 3.1, 0], [1650, 50, 250, "#8ea6b4", "#9db0c6", 7.7, Math.atan2(640, 1180)]] }), P); }
+    else A.setEnv({ sunDir: a8, sunColor: "#fff0d8", sunInt: 2.25, hemiSky: "#bcdcff", hemiGround: "#b29b78", hemiInt: 1.15, fogColor: "#cfe9fb", fogNear: 240, fogFar: 1500, exposure: 0.92 }), H = rg(), E = Og(), Q.add(E, H, Vg(), P);
     Q.add(mg(w, g));
     let o = Qn();
+    XKBZ.att && !B && o.material.color.set("#3d8fa0");
     if (Q.add(o), B) {
       o.material.color.set("#1b4f6a"), o.material.roughness = 0.28, C = nX(), Q.add(C.pts);
       let R = Kf(g, w, [], { skip: b.AIR | b.ISLAND | b.GATE | b.LIP, streakK: 0.55, step: 24 });
@@ -20033,7 +20192,8 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     let Y = Zg(g, w, M.foot, { seed: 77, dry: (R, N) => Math.abs(N - Ug.z(R)) > Ug.hw + 1.5, people: [[g.L - 75, g.L + 105, 1, 2.8, 2], [g.L - 45, g.L + 45, -1, 3.6, 1, 1.5], [g.sOf("gate", -46), g.sOf("gate", -14), 1, 3.4], [g.sOf("gate", -46), g.sOf("gate", -14), -1, 3.4], [g.sOf("lip", -24), g.sOf("lip", -6), 1, 3, 1, 1.4], [g.sOf("lip", -24), g.sOf("lip", -6), -1, 3, 1, 1.4], [g.sOf("lip", 30), g.sOf("lip", 50), 1, 3.2], [g.sOf("lip", 30), g.sOf("lip", 50), -1, 3.2], [g.sOf("hump", 18), g.sOf("hump", 40), 1, 3.2], [g.sOf("hump", 18), g.sOf("hump", 40), -1, 3.2], [g.sOf(9, -12), g.sOf(9, 12), 1, 3.4], [g.sOf(13, -12), g.sOf(13, 12), -1, 3.4]], bunting: [30, 70, g.L - 30, g.sOf(20, 0), g.sOf(21, -8), g.sOf(22, 0), g.sOf(23, -6), g.sOf(24, -4), g.sOf("hump", -15), g.sOf(28, 6), g.sOf(11, 0), g.sOf(16, 0)], boats: [[-120, 1, "#3fa7ff"], [-35, -1, "#e41e20"], [55, 1, "#f6f1e7"], [235, -1, "#5dd39e"], [-300, 1, "#ffc93c"]].map(([R, N, j]) => [R, Ug.z(R) + N * (Ug.hw - 4), 1.45, j]), signs: [[118, 1, "MIR\xCB SE ERDH\xCBT N\xCB BERAT", "#ffc93c", "#e41e20"], [g.sOf(9, -4), 1, "BYREK I NGROHT\xCB", "#f6f1e7", "#e41e20"], [g.sOf(20, 6), -1, "KAFE TURKE", "#e41e20", "#ffc93c"], [g.sOf(28, -8), 1, "XHIRO KART", "#1a1a1a", "#ffc93c"]], plants: { skip: (R, N) => g.FL[R] & b.RIVERSIDE && N < 0 } });
     Q.add(Y.group);
     let h = Wg(M.windows);
-    Q.add(h.mesh), h.patchHouse(M.houseMats.wall, 0.75), h.patchHouse(M.houseMats.roof, 0.45), B && h.night(1, 0.86);
+    Q.add(h.mesh), h.patchHouse(M.houseMats.wall, 0.75), M.houseMats.roof && h.patchHouse(M.houseMats.roof, 0.45), B && h.night(1, 0.86);
+    KA.flat = bzF, XKBZ.att = false;
     let i = 0, e = false, n = 0, c = 0, F = -9, x = {};
     g.pointAt(0, 0, x);
     let v = new l(1.12, 1.12, 1.06), G = new l(0.7, 1.7, 0.8), J = new l(0.55, 0.62, 1), d = new l(0.35, 1.2, 0.45), U = new l("#7d8cc8"), y = new l("#6fd08a");
@@ -24787,7 +24947,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     let w = C.shadow.camera;
     w.left = -70, w.right = 70, w.top = 70, w.bottom = -70, w.near = 10, w.far = 420, Q.add(I, C, C.target);
     let P = { level: A || xkGpuLevel(B), composer: null, bloom: null, scale: 1 };
-    XKDT.on = P.level !== "bassa";
+    XKDT.on = P.level !== "bassa", XKDT.med = P.level === "media";
     // risoluzione: tetto del livello × scala (la scala cambia in gara senza toccare gli shader)
     function xkRes() {
       let c = P.level, F = Math.max(0.5, Math.min(devicePixelRatio || 1, c === "alta" ? 2 : c === "media" ? 1.75 : 1.5) * P.scale);
@@ -24803,7 +24963,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     function H() {
       let c = P.level, F = xkRes();
-      XKDT.on = c !== "bassa";
+      XKDT.on = c !== "bassa", XKDT.med = c === "media";
       B.shadowMap.enabled = c !== "bassa";
       let x = c === "alta" ? 2048 : 1024;
       if (C.shadow.mapSize.x !== x && (C.shadow.mapSize.set(x, x), C.shadow.map && (C.shadow.map.dispose(), C.shadow.map = null)), c === "alta") {
@@ -28801,17 +28961,21 @@ void main(){
   // variazioni larghe lungo la strada: la tessera di 8 m non si riconosce più
   function xkRoadDet(O, k) {
     if (!XKDT.on) return;
+    const bz = XKBZ.att && (k === "cobble" || k === "slab");
     const ob = O.onBeforeCompile, key = O.customProgramCacheKey === mB.prototype.customProgramCacheKey ? "" : O.customProgramCacheKey();
     O.onBeforeCompile = (S, r) => {
-      ob.call(O, S, r), S.uniforms.uDet = { value: xkDetTex() };
+      ob.call(O, S, r), S.uniforms.uDet = { value: xkDetTex() }, bz && (S.uniforms.uRim = XKBZ.rim, S.uniforms.uBzC = { value: XKBZ.col }, S.uniforms.uBzN = { value: XKBZ.nor });
       S.vertexShader = S.vertexShader.replace("#include <common>", `#include <common>
 varying vec3 vRp;`).replace("#include <project_vertex>", `#include <project_vertex>
 vRp = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
       S.fragmentShader = S.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>", `#include <color_fragment>
+varying vec3 vRp; uniform sampler2D uDet;${bz ? "\nuniform float uRim; uniform sampler2DArray uBzC; uniform sampler2DArray uBzN;" + xkBzPert : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
+${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(2.2)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.03, 1.0, 0.94), diffuseColor.rgb, 0.65) * (uRim < 0.1 ? 0.34 : 0.62);" : ""}
 { float a = texture2D(uDet, vRp.xz * 0.0052).g, b = texture2D(uDet, vRp.xz * 0.021 + 0.3).b;
   diffuseColor.rgb *= (0.80 + 0.40 * smoothstep(0.25, 0.75, a)) * (0.88 + 0.24 * smoothstep(0.3, 0.7, b)); }`);
-    }, O.customProgramCacheKey = () => "xkroad" + key;
+      bz && (S.fragmentShader = S.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+{ vec3 tn = texture(uBzN, vec3(vRp.xz / 3.2, 3.0)).xyz * 2.0 - 1.0; tn.xy *= 0.9 * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition))); normal = normalize(xkTf(-vViewPosition, normal, vRp.xz) * normalize(tn)); }`));
+    }, O.customProgramCacheKey = () => "xkroad" + (bz ? "bz" : "") + key;
   }
   // Dipinti delle città (quelli di Xhiro Mali, metà misura): scelta della pista, caricamento, lobby TV. xkCittaX = punto da inquadrare (%)
   const xkScelta = {/*XK_SCELTA*/}; // ritratti illustrati della scelta del pilota: li mette tools/build.py da assets/04-game/scelta/<id>.webp
