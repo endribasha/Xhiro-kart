@@ -134,8 +134,6 @@ var XK_I18N = {
   "Menu": ["Menu", "Menu", "Menü"],
   "Grafica": ["Graphics", "Grafika", "Grafik"],
   "Modalità di gioco": ["Game mode", "Mënyra e lojës", "Spielmodus"],
-  "Figura intera":["Full view","Pamje e plotë","Gesamtansicht"],
-  "Primo piano":["Close-up","Nga afër","Nahansicht"],
   "Prova ruote":["Wheel test","Prova e rrotave","Radtest"],
   "Inquadratura":["Camera view","Pamja","Kameraansicht"],
   "Grafica alta": ["High graphics", "Grafikë e lartë", "Hohe Grafik"],

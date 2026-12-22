@@ -230,11 +230,11 @@ Richiesta dell'utente: qualità 3D di tutto, piste molto più belle, nella scelt
 
 - **Berat a mezzanotte e Pogradec nella burrasca** sono in `ZM` (14 piste, menu e TV), testi senza Shtriga. Nella burrasca la Kuçedra è sempre tra i rivali (`E.setup`) e il pericolo `Qd` (ondate e fiammate) vale in gara e coppa, non a tempo; con i piloti da TV, se lei non c'è, gli attacchi arrivano dal lago. A mezzanotte le finestre si accendono al passaggio del giocatore.
 - **Ritratti illustrati per la scelta del pilota**: Endri li crea con ChatGPT dai prompt del calendario (`prompt_scelta` in `dati.py`). I primi 4 (22/12) sono in `docs/arte/scelta/` (di Baba Tomor usare il `-taglio`, testa più grande: rinominarlo). Quando arrivano tutti: `python3 tools/scelta.py <cartella>` → `assets/04-game/scelta/<id>.webp`, poi build. Il gioco li usa solo se ci sono tutti e 18 (`xkScelta`, classe `xk-scelta`); fino ad allora restano i ritratti fotografati da `J3`.
+- **Schermata di scelta del pilota** (22/12): solo i 18 quadratini tutti in vista più la scheda di quello scelto. Tolti «Figura intera/Primo piano» e il kart 3D dietro (`garageMode`, `renderFace`, `preview` ora vuota); in `Z === "select"` la scena 3D non si disegna. Misure in `src/shell.html`, `#select` (`--cw` lato carta, `--rows`/`--cols`: da cambiare se cambia il numero di piloti).
 - **Calendario Instagram** (pagina privata, slug `4aebf633-c96d-452d-bec1-c2c60bef91a3`): 45 post dal 7/1 al 20/2/2027 + uscite leggere dal 23/12. I poster li crea Endri con ChatGPT: noi diamo solo prompt e riferimenti. Sorgenti in `promo/calendario/strumenti/`: `dati.py` (testi e prompt), `riferimenti.py`, `schede.py`, `domani.py`, `pagina.py` + `modello.html`. Le immagini generate non sono nel repository. Stato dei post: collezione `fatti`. Le due piste nuove si promuovono solo dopo la pubblicazione sul sito; Jovan Bregu e Teto Ollga vengono da film: diritti da verificare.
 
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
-- Il menu di scelta del pilota scorre in orizzontale: con 20 piloti alcuni restano fuori schermo.
 - Su 4G alcune connessioni TV–telefono passano dal TURN gratuito di PeerJS (senza garanzie): da provare con un telefono vero in 4G.
 - iPhone: niente vibrazione sul joystick (limite del browser).

@@ -28380,7 +28380,6 @@ void main(){
     <p class="cupinfo">4 citt\xE0, 3 giri ciascuna. Punti: 10 \xB7 8 \xB7 6 \xB7 5 \xB7 4 \xB7 3 \xB7 2 \xB7 1. Dalla seconda gara chi guida la classifica parte ultimo.</p>
     <div class="row"><button class="btn" id="bCupCont">Continua</button><button class="btn red" id="bCupNew">Nuova coppa</button><button class="btn alt" id="bCupBack" aria-label="Indietro">\u2039</button></div>
     <div class="cupbest" id="cupBest"></div></div>`, A.appendChild(B.cupMenu), B.select = BE("div", "screen off"), B.select.id = "select", B.select.innerHTML = `<h2>Scegli il pilota</h2>
-    <div id="garageViews" aria-label="Inquadratura"><button type="button" class="chip" data-gview="full" aria-pressed="false">Figura intera</button><button type="button" class="chip on" data-gview="face" aria-pressed="true">Primo piano</button></div>
     <div class="info" id="pInfo"></div>
     <div class="selrow"><button class="btn alt" id="bBack" aria-label="Indietro">\u2039</button><div class="cards" id="cards" role="listbox" aria-label="Piloti"></div><button class="btn red" id="bGo">Avanti</button></div>`, A.appendChild(B.select), B.city = BE("div", "screen off"), B.city.id = "cityScr", B.city.innerHTML = `<h2>Scegli la citt\xE0</h2><div class="cities" id="cities" role="listbox" aria-label="Citt\xE0"></div>
     <div class="row"><button class="btn alt" id="bCityBack" aria-label="Indietro">\u2039 Pilota</button></div>`, A.appendChild(B.city), B.pause = BE("div", "screen off"), B.pause.style.background = "rgba(26,26,26,.45)", B.pause.innerHTML = `<div class="panel" style="text-align:center"><h2>Pausa</h2>
@@ -28936,7 +28935,7 @@ varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>",
       j = d ? d.id || 0 : j, PA("boss", d ? d.roster[0] : L.sel, d ? d.diff : L.diff);
     }, bossAnnounce: () => QB(), sfx: (iA) => {
       i.fx[iA] && i.fx[iA]();
-    }, pause: (iA) => q(iA), camView: () => D.cycleView(), toMenu: () => BA(), preview: (iA, XA) => S(iA, XA), onSelect: () => {
+    }, pause: (iA) => q(iA), camView: () => D.cycleView(), toMenu: () => BA(), preview: () => {}, onSelect: () => {
       Z = "select";
     }, onTitle: () => BA(), quality: (iA) => {
       z = iA !== "auto";
@@ -28970,64 +28969,6 @@ varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>",
     function BA() {
       E.forEach((m2) => m2.root.scale.setScalar(1)), Z = "title", gA = false, L.title(), n.enable(false), i.stopMusic(), i.engine(false, 0), i.mood = 0, SA && (SA.grp.visible = false), E.forEach((k2) => k2.silhouette(false)), O(), oA(), f.titleCam(D), CA(-1), o.party(0), EA();
     }
-    let garageMode="face",benchRot=0,benchTime=0;
-    const photoScene=new OD(),photoCam=new MQ(30,1,.04,100);
-    photoScene.background=new l("#394c55");
-    const fill=new $I("#fffaef","#c0c5d0",1.38),key=new WD("#fff5df",1.52),soft=new WD("#d7e9f4",.40);
-    key.position.set(-3,4,5);soft.position.set(3,1,3);photoScene.add(fill,key,soft);
-    let subject=null,photoKey=null,photoDirty=true,photoW=-1,photoH=-1;
-    function renderFace(model){
-      const q=model?.glb;
-      if(!q||!q.face){A.render();return;}
-      if(photoKey!==q){if(subject)photoScene.remove(subject);
-        subject=q.obj.clone(true);subject.position.set(0,0,0);subject.rotation.set(0,0,0);
-        photoScene.add(subject);photoKey=q;photoDirty=true;
-      }
-      const W=innerWidth,H=innerHeight;
-      if(photoDirty||W!==photoW||H!==photoH){
-        const panel=document.getElementById("pInfo").getBoundingClientRect();
-        const gallery=document.querySelector("#select .selrow").getBoundingClientRect();
-        const tools=document.getElementById("garageViews").getBoundingClientRect();
-        let left=Math.max(12,panel.right+10),right=W-14,top=Math.max(53,Math.min(tools.bottom+5,95)),bottom=gallery.top-12;
-        if(right-left<W*.38){left=W*.38;}
-        if(bottom-top<70){top=37;bottom=Math.max(top+70,gallery.top-4);}
-        const wid=Math.max(60,right-left),hei=Math.max(60,bottom-top);
-        const t=q.face,scale=q.obj.scale.x,v=t.span*scale,aspect=wid/hei;
-        const fov=photoCam.fov*Math.PI/180,dist=.54*v/Math.tan(fov*.5)*Math.max(1,1.13/aspect);
-        const centre=new V(t.x*scale,t.y*scale+.015*v,t.z*scale);
-        photoCam.position.copy(centre).add(new V(.115,.062,1).normalize().multiplyScalar(dist));
-        photoCam.lookAt(centre);photoCam.setViewOffset(wid,hei,-left,-top,W,H);
-        photoDirty=false;photoW=W;photoH=H;
-      }
-      const exposure=A.R.toneMappingExposure;
-      try{A.R.toneMappingExposure=1;A.R.render(photoScene,photoCam);}
-      finally{A.R.toneMappingExposure=exposure;}
-    }
-    if(typeof ResizeObserver!=="undefined"){
-      const watch=new ResizeObserver(()=>{photoDirty=true});
-      for(const sel of ["#pInfo","#select .selrow","#garageViews"])watch.observe(document.querySelector(sel));
-    }
-    const viewTools=document.getElementById("garageViews");
-    viewTools.addEventListener("click",ev=>{
-      const b=ev.target.closest("[data-gview]");if(!b||!p||Z!=="select")return;
-      garageMode=b.dataset.gview;photoDirty=true;benchTime=benchRot=0;
-      for(const btn of viewTools.children){btn.classList.toggle("on",btn===b);btn.setAttribute("aria-pressed",String(btn===b));}
-      S(ZB.indexOf(p.def),false);
-    });
-    function S(iA, XA) {
-      for (let rB of E) rB.root.visible = false;
-      for (let rB of x) rB.pool && (rB.pool.visible = false);
-      let mA = E[iA], qA = {};
-      mA.silhouette(!!XA), C.pointAt(f.previewS ?? 26, 0, qA), mA.root.visible = true, mA.root.scale.setScalar(1), mA.root.position.set(qA.x, qA.y, qA.z), mA.root.rotation.set(0, qA.heading + Math.PI * 0.75, 0), mA.vis.rotation.set(0, 0, 0), mA.vis.scale.set(1, 1, 1), D.mode = "orbit", D.orbit.c.set(qA.x, qA.y + 1.3, qA.z), D.orbit.sway = 0, p = mA;
-      const ht=mA.glb?.size.h||2.9, lift=mA.HOV||0, face=garageMode==="face",wheel=garageMode==="wheel";
-      D.orbit.c.y=qA.y+lift+ht*(face?.72:wheel?.26:.48);
-      D.orbit.r=face?ht*.94:wheel?Math.max(3.9,(mA.glb?.size.len||3.5)*1.12):Math.max(4.6,ht*1.67);
-      D.orbit.h=face?.24:wheel?.36:1.04;
-      D.orbit.a=Math.PI/2-mA.root.rotation.y-(wheel?1.26:face?.14:.54);
-      D.orbit.speed=garageMode==="full"&&!yt?.17:0;
-      for (let rB of x) rB.doll.visible = rB.bubble.visible = rB.aura.visible = false;
-    }
-    let p = null;
     function CA(iA) {
       (C.startLights || []).forEach((mA, qA) => {
         let rB = iA === 4 ? true : qA < iA;
@@ -29520,7 +29461,7 @@ varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>",
     window.__xkAd = xkAd;
     function xkAdapt(st, dt) {
       if (z || window.__xkViews) { xkAd.t = xkAd.n = 0; return; }
-      const racing = st === "race", menu = st === "title" || st === "select";
+      const racing = st === "race", menu = st === "title"; // nella scelta del pilota la scena non si disegna
       if (!racing && !menu) { xkAd.t = xkAd.n = 0; return; }
       xkAd.t += dt, xkAd.n++;
       if (xkAd.t < (racing ? 1.5 : 3)) return;
@@ -29561,16 +29502,7 @@ varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>",
       } else kQ.hopP = kQ.item = kQ.sup = false;
       let rB = qB / hw;
       if (Z === "podium" || Z === "bossAnn") Bg(XA);
-      else if (Z === "select" && p) {
-        benchTime+=XA;
-        const onBench=garageMode==="wheel",phase=benchTime%10,
-          vel=onBench?(phase<4?1.45:phase<5?0:phase<9?-1.45:0):0;
-        benchRot+=vel*XA/.36;
-        p.anim(YB,{speed:vel,steer:onBench?.72*Math.sin(benchTime*1.12):0,wheelRot:onBench?benchRot:0});
-        for (let TB of x) TB.blob.visible = false;
-        let kA = x[p.def ? ZB.indexOf(p.def) : 0];
-        kA.blob.visible = true, kA.blob.position.set(p.root.position.x, p.root.position.y + 0.06, p.root.position.z);
-      } else {
+      else {
         for (let TB of H.karts) TB.sync(Z === "race" || Z === "finish" ? rB : 1, YB), BB(TB, XA, YB, TB.pos.distanceToSquared(A.cam.position) < 8100);
         activeDrivers.clear(); for (const kart of H.karts) activeDrivers.add(kart.ch);
         x.forEach((TB, ZA) => {
@@ -29587,7 +29519,7 @@ varying vec3 vRp; uniform sampler2D uDet;`).replace("#include <color_fragment>",
         kA.isInstancedMesh && kA.frustumCulled && (kA.boundingSphere = null, kA.boundingBox = null, kA.computeBoundingSphere());
       }), Q.update(XA, A.cam, A.R), P.scale(A.cam, A.R), A.followShadow(Z === "race" || Z === "finish" || Z === "intro" ? qA.pos : D.look), i.tick(XA), Z === "race" && !gA ? i.engine(true, qA.v, qA.boost > 0 || qA.star > 0, qA.drift !== 0 && qA.ground, !qA.ground) : Z !== "finish" ? i.engine(false, 0) : i.engine(true, qA.v * 0.7, false, false, false), (Z === "race" || Z === "finish" || Z === "intro") && L.update(H, qA, H.mode), L.tick(XA), zA > 0 ? (zA -= XA * 3, A.R.toneMappingExposure = A.env.exposure + Math.max(0, zA) * 1.2) : A.R.toneMappingExposure = A.env.exposure;
       let vA = performance.now();
-      (Z==="select"&&garageMode==="face"&&p?renderFace(p):A.render()), PE.ren = PE.ren * 0.9 + (performance.now() - vA) * 0.1, PE.frame = PE.frame * 0.9 + (performance.now() - iA) * 0.1;
+      Z === "select" || A.render(), PE.ren = PE.ren * 0.9 + (performance.now() - vA) * 0.1, PE.frame = PE.frame * 0.9 + (performance.now() - iA) * 0.1;
       !gA && XA > 0 && xkAdapt(Z, XA);
       requestAnimationFrame(nw);
     }
