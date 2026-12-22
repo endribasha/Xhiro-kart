@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Visi: fotografa da vicino la testa di ogni pilota (fronte, 3/4, profilo) con la luce del gioco.
 Uso: python3 tests/faces.py [--ids genti,nora] [--track tirana] [--out tests/out/visi.png] [--size 220] [--html altro.html] [--chrome PATH]
+Con --guida fotografa il pilota mentre sterza a fondo e corre (testa, busto, capelli, vele).
 Con --portraits aggiunge accanto il ritratto 2D del menu, per confrontare lo stile.
 """
 import asyncio, argparse, os, base64, io
@@ -8,7 +9,7 @@ from playwright.async_api import async_playwright
 from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JS = r"""
-async ([ids, views, W, H]) => {
+async ([ids, views, W, H, guida]) => {
   const D = window.__xkDebug, C = window.__xkCore, A = C.A, R = A.R, sc = A.scene;
   window.__xkPause = true; await new Promise(r => setTimeout(r, 300));
   const all = D.karts, out = [], V = A.cam.position.constructor;
@@ -26,8 +27,9 @@ async ([ids, views, W, H]) => {
     const c = o.localToWorld(new V(f.x, f.y, f.z + f.rz * .3));
     const span = f.span * o.scale.x;
     const shots = [];
-    for (const [a, el] of views) {
-      const r = span * 2.9;
+    for (const [a, el, st] of views) {
+      const r = span * (guida ? 4.6 : 2.9);
+      if (guida) for (let q = 0; q < 25; q++) k.anim(2 + shots.length * 3 + q * .05, { speed: st ? 25 : 0, steer: st || 0, wheelRot: 0 });
       cam.position.set(c.x + Math.sin(a) * r, c.y + el * r, c.z + Math.cos(a) * r); cam.lookAt(c.x, c.y - span * .08, c.z);
       R.render(sc, cam); shots.push(R.domElement.toDataURL('image/png'));
     }
@@ -49,9 +51,9 @@ async def main(a):
             await pg.evaluate(f"window.__xkCore.start('gara', 0, 'normale', '{a.track}')")
             await pg.wait_for_function('window.__game.race && window.__game.race.go', timeout=300000)
         ids = a.ids.split(',') if a.ids else await pg.evaluate("window.__xkCore.ZB.map(d=>d.id)")
-        views = [[0, 0.05], [0.7, 0.08], [1.45, 0.05]]
+        views = [[0, .1, 1], [0, .1, -1], [2.6, .25, 1]] if a.guida else [[0, 0.05], [0.7, 0.08], [1.45, 0.05]]
         S0 = a.size
-        res = await pg.evaluate(JS, [ids, views, S0, S0])
+        res = await pg.evaluate(JS, [ids, views, S0, S0, a.guida])
         cols = len(views) + (1 if a.portraits else 0)
         S = Image.new('RGB', (S0 * cols, S0 * len(res)), (30, 30, 40))
         for r, (id, shots) in enumerate(res):
@@ -65,5 +67,5 @@ async def main(a):
 ap = argparse.ArgumentParser(); ap.add_argument('--ids'); ap.add_argument('--track')
 ap.add_argument('--q', default='alta', help='qualità grafica: alta, media o bassa')
 ap.add_argument('--out', default=os.path.join(ROOT, 'tests', 'out', 'visi.png')); ap.add_argument('--size', type=int, default=220)
-ap.add_argument('--portraits', action='store_true'); ap.add_argument('--gpu', action='store_true'); ap.add_argument('--chrome'); ap.add_argument('--init', help='JS da eseguire prima del gioco (prove)'); ap.add_argument('--html', help='un altro HTML da provare (default dist/index.html)')
+ap.add_argument('--portraits', action='store_true'); ap.add_argument('--guida', action='store_true', help='sterzo a fondo nei due sensi e vento, davanti e da dietro'); ap.add_argument('--gpu', action='store_true'); ap.add_argument('--chrome'); ap.add_argument('--init', help='JS da eseguire prima del gioco (prove)'); ap.add_argument('--html', help='un altro HTML da provare (default dist/index.html)')
 asyncio.run(main(ap.parse_args()))

@@ -26013,7 +26013,8 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       let tyre=codes[a]>=0||codes[b]>=0||codes[c]>=0;
       if(!tyre){xkV.set((p.getX(a)+p.getX(b)+p.getX(c))/3,(p.getY(a)+p.getY(b)+p.getY(c))/3,(p.getZ(a)+p.getZ(b)+p.getZ(c))/3);
         if(rel)xkV.applyMatrix4(rel);const x=xkV.x,y=xkV.y,z=xkV.z;
-        for(const q of cyl)if(Math.abs(x-q.cx)<=q.hw&&Math.hypot(y-q.cy,z-q.cz)<q.rr){tyre=true;break;}}
+        // anche i resti della vecchia ruota che sporgono all'esterno della gomma
+        for(const q of cyl)if((Math.abs(x-q.cx)<=q.hw||(x-q.cx)*Math.sign(q.cx)>0)&&Math.hypot(y-q.cy,z-q.cz)<q.rr){tyre=true;break;}}
       if(tyre)cut++;else kept.push(a,b,c);
     }
     if(!cut){rigidBodyCache.set(key,null);return null;}
@@ -26240,7 +26241,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     let I = (axles?[]:(B.meta.wheels || [])).map((w) => {
       let P = Q.getObjectByName(w.node);
       return P && (P.rotation.order = "YXZ"), { o: P, front: w.front, r: w.r * D };
-    }).filter((w) => w.o), C = [...E.values()].map((w) => ({ m: w, color: w.color.clone(), emissive: w.emissive ? w.emissive.clone() : null })), f = B.meta.motion ? Et([...E.values()], B.meta.motion,face) : null;
+    }).filter((w) => w.o), C = [...E.values()].map((w) => ({ m: w, color: w.color.clone(), emissive: w.emissive ? w.emissive.clone() : null })), f = B.meta.motion ? Et([...E.values()], B.meta.motion,face,B.meta.vita) : null;
     if(face.paint){
       const ws=atob(extraFaceData[face.paintID]?.w||jovanPaintW);
       Q.traverse(o=>{if(!o.isMesh||o.geometry.attributes.xkPaintWeight)return;
@@ -26261,25 +26262,72 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       for (let P of C) P.m.userData.sil = w, P.emissive && (P.m.color.copy(w ? new l(0.03, 0.025, 0.04) : P.color), P.m.envMapIntensity = w ? 0 : 1);
     } };
   }
-  function Et(g, A, face) {
+  // ===== Piloti vivi (23/12/2026) =====
+  // I kart hanno l'attributo _rif calcolato in Blender (tools/blender/piloti): x ombra nelle pieghe, y testa, z busto, w capelli, mantelli, vele e bandiere.
+  const xkVitaV=`attribute vec4 _rif;varying vec4 vRif;uniform vec3 xvP,xvT,xvB;uniform vec4 xvK;
+        vec3 xvGiro(vec3 v,vec3 w){float a=length(w);if(a<.0001)return v;vec3 k=w/a;return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}`;
+  const xkVitaN=`#include <beginnormal_vertex>
+        objectNormal=xvGiro(xvGiro(objectNormal,xvT*_rif.y),xvB*_rif.z);`;
+  const xkVitaP=`#include <begin_vertex>
+        vRif=_rif;
+        {float fa=dot(position,vec3(6.,5.,8.)),fo=_rif.w*xvK.z*xvK.x;
+        transformed+=vec3(.16*sin(xvK.y*7.-fa),.05*sin(xvK.y*9.-fa*1.4),.10*sin(xvK.y*8.3-fa*.8)-.10)*fo;
+        transformed=xvP+xvGiro(transformed-xvP,xvT*_rif.y);
+        vec3 base=xvP-vec3(0.,1.7*xvK.x,0.);transformed=base+xvGiro(transformed-base,xvB*_rif.z);}`;
+  // oro lucido, vernice e pelle dallo stesso colore della texture
+  const xkVitaMat=`#include <map_fragment>
+        vec3 xs=pow(max(diffuseColor.rgb,vec3(0.)),vec3(.4545));float xmx=max(xs.r,max(xs.g,xs.b)),xmn=min(xs.r,min(xs.g,xs.b)),xsa=(xmx-xmn)/max(xmx,.001);
+        float xhu=xs.r>=xs.g&&xs.g>=xs.b?(xs.g-xs.b)/max(xs.r-xs.b,.001):0.;
+        float xOro=smoothstep(.50,.62,xhu)*(1.-smoothstep(.93,1.,xhu))*smoothstep(.34,.50,xsa)*smoothstep(.30,.46,xmx)*(1.-.55*vRif.y);
+        float xLacca=(1.-max(vRif.y,vRif.z))*(1.-xOro);
+        diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))),diffuseColor.rgb,mix(1.12,.93,smoothstep(.5,.9,vRif.y)*(1.-xOro))),vec3(0.));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.0,.80),xOro);`;
+  const xkVitaFine=`float edge=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
+          float omb=smoothstep(.12,.80,vRif.x);vec3 pieghe=mix(vec3(.40,.33,.36),vec3(1.05),omb);
+          vec3 cielo=vec3(.62,.72,.92)*pow(edge,3.)*(.35+.65*max(normal.y,0.));
+          vec3 vernice=(totalDiffuse+diffuseColor.rgb*.07)*pieghe+totalSpecular*mix(.5,1.,omb)+cielo*.30;
+          vec3 stoffa=(totalDiffuse*.86+diffuseColor.rgb*.16)*pieghe+totalSpecular*.22+cielo*.16;
+          vec3 pelle=(totalDiffuse*.70+diffuseColor.rgb*vec3(.33,.29,.28))*mix(vec3(1.),pieghe,.8)+totalSpecular*.16+diffuseColor.rgb*vec3(.30,.16,.10)*pow(edge,2.)+cielo*.08;
+          float ts=smoothstep(.45,.95,vRif.y);
+          outgoingLight=mix(mix(vernice,stoffa,vRif.z*(1.-xOro)),mix(pelle,vernice,xOro*.7),ts)+totalEmissiveRadiance;`;
+  function xkVita(v,n){
+    const u={xvP:{value:new V(...v.p)},xvT:{value:new V()},xvB:{value:new V()},xvK:{value:new Mg(v.r,0,.3,0)}},T=u.xvT.value,B=u.xvB.value;let t0=null,st=0,vel=0;
+    // steer>0 gira verso -X: la testa guarda dentro la curva, il busto si piega dentro
+    return {u,tick(t,steer,speed,corpo){
+      const dt=t0===null?0:Math.min(.1,Math.max(0,t-t0));t0=t;const f=1-Math.exp(-7*dt);
+      st+=(steer-st)*f;vel+=(Math.min(1,Math.abs(speed)/26)-vel)*(1-Math.exp(-3*dt));
+      const fermo=1-Math.min(1,vel*4),s=t*.9+n,bp=corpo?corpo.rotation.x:0,br=corpo?corpo.rotation.z:0,by=corpo?corpo.position.y:0;
+      B.set(bp*1.5+.05*vel+.012*Math.sin(t*1.9+n),-st*.07,st*.13-br*.4);
+      T.set(-B.x*.6-by*2.2+.02*Math.sin(t*1.3+n*2),-st*.42+fermo*.16*Math.sin(s*.7)*Math.sin(s*.31+1),-st*.05+fermo*.03*Math.sin(s*.53));
+      u.xvK.value.y=t+n*1.7;u.xvK.value.z=.22+.78*vel;}};
+  }
+  let xkVitaN0=0;
+  function Et(g, A, face, vita) {
     let B = A.wheels || [], Q = { uMT: { value: 0 }, uMS: { value: 0 }, uWC: { value: [0, 1, 2, 3].map((E) => B[E] ? new Mg(B[E].x, B[E].cy ?? B[E].r, B[E].z, B[E].front ? 1 : 0) : new Mg(0, 1, 0, 0)) }, uWA: { value: [0, 1, 2, 3].map(() => new aA()) } };
+    const vi=vita?xkVita(vita,xkVitaN0++%11):null;if(vi)
     for (let E of g) E.onBeforeCompile = (D) => {
+      if(vi)Object.assign(D.uniforms,vi.u);
       D.uniforms.xkFaceC={value:new V(face.x,face.y,face.z)};
       D.uniforms.xkFaceR={value:new V(face.rx,face.ry,face.rz)};
       D.vertexShader=D.vertexShader.replace("#include <common>",`#include <common>
         varying float vXkHead;varying float vXkCloth;
-        uniform vec3 xkFaceC,xkFaceR;`)
-        .replace("#include <begin_vertex>",`#include <begin_vertex>
+        uniform vec3 xkFaceC,xkFaceR;${vi?xkVitaV:""}`)
+        .replace("#include <beginnormal_vertex>",vi?xkVitaN:"#include <beginnormal_vertex>")
+        .replace("#include <begin_vertex>",`${vi?xkVitaP:"#include <begin_vertex>"}
         vec3 localFace=(position-xkFaceC)/xkFaceR;
         vXkHead=1.0-smoothstep(.70,1.35,dot(localFace,localFace));
         vec3 torso=(position-(xkFaceC-vec3(0.,xkFaceR.y*1.35,xkFaceR.z*.1)))/(xkFaceR*vec3(1.55,1.10,1.06));
         vXkCloth=1.0-smoothstep(.55,1.15,dot(torso,torso));`);
       D.fragmentShader=D.fragmentShader.replace("#include <common>",`#include <common>
-        varying float vXkHead;varying float vXkCloth;`)
+        varying float vXkHead;varying float vXkCloth;${vi?"varying vec4 vRif;":""}`)
+        .replace("#include <map_fragment>",vi?xkVitaMat:"#include <map_fragment>")
+        .replace("#include <metalnessmap_fragment>",vi?`#include <metalnessmap_fragment>
+          metalnessFactor=mix(mix(metalnessFactor*.3,.12,xLacca),.62,xOro);roughnessFactor=mix(mix(.86,.40,xLacca),.36,xOro);`:"#include <metalnessmap_fragment>")
         .replace("#include <normal_fragment_maps>",`vec3 xkBaseNormal=normal;
           #include <normal_fragment_maps>
           normal=normalize(mix(normal,xkBaseNormal,.82*vXkHead));`)
-        .replace("#include <opaque_fragment>",`
+        .replace("#include <opaque_fragment>",vi?`${xkVitaFine}
+          #include <opaque_fragment>`:`
           float edge=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);
           vec3 lacquer=outgoingLight*mix(1.0,.82,smoothstep(.55,.95,edge))
             +vec3(.16,.19,.24)*smoothstep(.76,.97,edge)*(.35+.65*max(normal.y,0.0));
@@ -26322,8 +26370,8 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
           #include <alphamap_fragment>`);
       }
       // Paint only: the mesh stays rigid even during hits, reverse and tight steering.
-    }, E.customProgramCacheKey = () => (extraFaceData[face.paintID]?"xk-portrait-reference-roster":face.paint?"xk-portrait-reference-jovan":"xk-portrait-matte-2")+(xkCostume[face.paintID]?"-tailor":""), E.needsUpdate = true;
-    return { u: Q, n: B.length };
+    }, E.customProgramCacheKey = () => (vi?"xk-vita-1 ":"")+(extraFaceData[face.paintID]?"xk-portrait-reference-roster":face.paint?"xk-portrait-reference-jovan":"xk-portrait-matte-2")+(xkCostume[face.paintID]?"-tailor":""), E.needsUpdate = true;
+    return { u: Q, n: B.length, vita: vi };
   }
   var CQ = { emb: 0, fil: 1, eagle: 2, scales: 3, wood: 4, steel: 5, sail: 6, meander: 7 };
   function Dt(g, A, B, Q, E) {
@@ -27015,7 +27063,7 @@ void main(){
         Q.axles.update(A4,H);
       }
       if(Q.motion){
-        const u=Q.motion.u;u.uMT.value=f;u.uMS.value=Math.min(1,Math.abs(H)/22);
+        const u=Q.motion.u;u.uMT.value=f;u.uMS.value=Math.min(1,Math.abs(H)/22);if(Q.motion.vita)Q.motion.vita.tick(f,o,H,Q.corpo);
         for(let k=0;k<Q.motion.n;k++){
           const ang=u.uWA.value[k],r=Math.max(.001,Q.radii[k]);
           if(Q.axAng){ang.copy(Q.axAng[k]);continue;}

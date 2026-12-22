@@ -19,12 +19,13 @@ kart.setExtras(meta.extras);
 const holder = doc.createNode('holder'); holder.addChild(kart); scene.addChild(holder);
 for (const m of root.listMaterials()) { m.setDoubleSided(true).setMetallicFactor(0.3).setRoughnessFactor(1).setNormalTexture(null).setMetallicRoughnessTexture(null).setOcclusionTexture(null); }
 for (const t of root.listTextures()) t.setName('');
+// --texture-pronta: la texture è già quella del gioco, non si ricomprime
 await doc.transform(
-  dedup(), prune(),
-  textureCompress({ encoder: sharp, targetFormat: 'webp', quality: Q }),
+  dedup(), prune({ keepAttributes: true }),
+  ...(process.argv.includes('--texture-pronta') ? [] : [textureCompress({ encoder: sharp, targetFormat: 'webp', quality: Q })]),
   quantize({ quantizePosition: 14, quantizeNormal: 10, quantizeTexcoord: 12 }),
   meshopt({ encoder: MeshoptEncoder, level: 'high' }),
-  prune(),
+  prune({ keepAttributes: true }),
 );
 await io.write(out, doc);
 console.log(out, (fs.statSync(out).size / 1024).toFixed(0), 'KB');
