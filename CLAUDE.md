@@ -279,14 +279,12 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 - Prova: `tests/faces.py --guida` (sterzo a fondo nei due sensi e vento). Theth in media senza GPU: triangoli +3/+14%, tempo per fotogramma uguale entro il rumore. `dist/index.html` 21,94 MiB.
 - Limite: vestiti e kart di Shote, Teuta, Nora, Zana, Tereza e Mamica restano diversi dalle illustrazioni (disegno diverso, servirebbe rimodellarli).
 
-## Shote modellata da zero (22/12/2026, campione: NON pubblicata, Endri decide)
+## Viso di Shote rifatto sul modello esistente (22/12/2026, campione: NON pubblicato, Endri decide)
 
-Richiesta: «rifai Shote a mano in Blender, senza spendere, vediamo come viene prima di caricarlo».
-- `tools/blender/piloti/nuovi/`: `scultura.py` (attrezzi: volumi fusi, ciocche, tubi, torniti, GLB con `_RIF`), `shote_disegni.py` (atlante 2048: viso dall'illustrazione `docs/arte/scelta/`, ricami disegnati nel codice), `shote.py` (testa, capelli, vestiti, mani, scocca, cavallo). Servono bpy, scipy e scikit-image.
-- Rifarla: `python shote.py <cartella>` (30 s; `--veloce` senza ombre), poi `node tools/kart/wrapkart.mjs <c>/shote.glb <c>/shote.json assets/04-game/karts/shote.glb --texture-pronta`, `portraitMarks.shote` come stampato, build. `tutti.sh` la salta.
-- Circa 60.000 triangoli (prima 45.000), 991 KB (prima 683). Per rifarne altri 17 così serve alleggerire: il margine del file è 2,7 MiB.
-- Atlante: lasciare margine tra zone chiare e scure e mai uv che fanno il giro (puntini chiari nei capelli da lontano).
-- Tornare a quella di prima: `git checkout 60f6d45 -- assets/04-game/karts/shote.glb` e `portraitMarks` `shote:[.027,.77,.145,.53]`.
+- **Modellarla da zero è stata bocciata** («Piuttosto che creare da 0, forse si può migliorare viso di quella esistente»): commit precedente, `tools/blender/piloti/nuovi/`. I file restano perché il viso nuovo usa la forma di naso, labbra e occhi di `shote.py` e gli attrezzi di `scultura.py`.
+- `tools/blender/piloti/viso_shote.py <rifinita>.glb <rifinita>.json <cartella>` (40 s): parte dal kart uscito da `rifinisci.py`; alza la testa di 4 cm dal mento in su, toglie il vecchio naso e il sorriso, rimodella naso, labbra e palpebre, liscia la mandibola, e dipinge il viso dall'illustrazione (`docs/arte/scelta/`) in una zona nuova di 896 px sotto la texture di prima (1024×1920). Capelli, vestiti, mani e kart invariati. Poi `wrapkart.mjs --texture-pronta`, `portraitMarks`, build. `tutti.sh` salta Shote.
+- 54.000 triangoli, 758 KB (prima 45.000 e 683).
+- Metodo per gli altri: misurare occhi, naso, bocca e mento sul modello, scala e rotazione del viso, contorno del viso nell'illustrazione. Attenzione: spostare in profondità solo dove la superficie guarda avanti, altrimenti i lati si ripiegano (triangoli neri).
 
 ## Altri problemi noti
 
