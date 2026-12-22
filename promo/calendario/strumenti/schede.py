@@ -31,6 +31,22 @@ h3{font-size:44px;color:#c4161b;margin-bottom:12px}
 .ft{width:100%;border:6px solid #1a1a1a;border-radius:24px;object-fit:cover;display:block}
 .road{position:absolute;left:0;right:0;bottom:0;background:repeating-linear-gradient(97deg,#fff0 0 13px,#ffffff08 13px 15px),linear-gradient(#5a5a62,#3a3a41 45%,#2a2a30);border-top:7px solid #1a1a1a}.road::before{content:"";position:absolute;left:0;right:0;top:0;height:30px;background:repeating-linear-gradient(90deg,#e41e20 0 90px,#fff6e2 90px 180px);border-bottom:6px solid #1a1a1a}
 li{list-style:none;font-size:39px;line-height:1.2;padding-left:46px;position:relative}li+li{margin-top:11px}li::before{content:"";position:absolute;left:0;top:9px;width:26px;height:26px;border-radius:8px;background:var(--c);border:4px solid #1a1a1a}"""
+CSS+="""
+.a .pan{inset:auto 40px 40px;padding:26px 40px 22px;border-radius:38px;min-height:0;box-shadow:0 10px 0 #1a1a1a}
+.a h3{font-size:37px;margin-bottom:5px}.a .t{line-height:1.2;--t:36px}.a .sec+.sec{margin-top:17px}
+.a .bars{display:grid;grid-template-columns:1fr 1fr;gap:9px 40px}.a .bar{grid-template-columns:150px 1fr;gap:12px;font-size:28px}.a .bar+.bar{margin-top:0}.a .bar i{height:22px}
+.a .fin{text-align:center;font-size:29px;font-weight:700;margin-top:15px;padding-top:12px;border-top:4px dashed #1a1a1a40}
+.a .top{top:40px}.a.s .top{top:270px}.a .lg2{position:absolute;right:22px;top:-66px;width:126px}.a .sub{margin-top:14px;font-size:35px;padding:5px 28px 7px}.a.s .sub{font-size:42px}.a .q{top:1405px}"""
+# Illustrazioni del pilota sul suo kart (docs/arte/kart/NN-id.webp, le crea Endri con ChatGPT)
+ARTE=os.path.join(Q,'../../../docs/arte/kart')
+def arte(i): f=os.path.join(ARTE,d.NUM[i]+'.webp');return f if os.path.exists(f) else None
+def tela(i,H,lato,y):  # quadrato al centro, sfondo prolungato oltre i bordi senza stacco
+    import numpy as np
+    from PIL import Image,ImageFilter
+    a=np.asarray(Image.open(arte(i)).convert('RGB').resize((lato,lato),1));x=(1080-lato)//2
+    big=Image.fromarray(np.pad(a,((y,H-y-lato),(x,1080-lato-x),(0,0)),'edge'));m=Image.new('L',(1080,H),255);m.paste(0,(x+14 if x else 0,y+14,x+lato-(14 if x else 0),y+lato-14))
+    big=Image.composite(big.filter(ImageFilter.GaussianBlur(70)),big,m.filter(ImageFilter.GaussianBlur(7)))
+    f=f'/tmp/claude-0/s/671134871394/scratchpad/tela-{i}-{H}.jpg';big.save(f,quality=94);return f'<div class="bg" style="background-image:url(file://{f})"></div>'
 LOGO=f'<img class="logo" src="{U}logo.png">'
 def fs(t,mx=170):
     w=max(len(x) for x in t.split('\n'));return min(mx,int(1560/w))
@@ -39,6 +55,7 @@ def tit(n,sub,mx=170):
     if len(n)>11 and ' ' in n:
         a=n.split(' ');k=min(range(1,len(a)),key=lambda j:abs(len(' '.join(a[:j]))-len(' '.join(a[j:]))));n2=' '.join(a[:k])+'\n'+' '.join(a[k:])
     return f'<div class="top"><h1 class="st" style="font-size:{fs(n2,mx)}px;white-space:pre-line">{e(n2)}</h1><div class="sub">{e(sub)}</div></div>'
+def tit1(n,sub,mx): return f'<div class="top"><h1 class="st" style="font-size:{min(mx,int(1640/len(n)))}px;white-space:nowrap">{e(n)}</h1><div class="sub">{e(sub)}</div></div>'
 def sf(c,s,sc=''):
     x=d.C[c][9]
     return f'<div class="bg" style="background-image:url({SF}{c}.webp);background-size:auto {128 if not s else 122}%;background-position:{x}% 0"></div><div class="bg" style="background:radial-gradient(circle at 50% 62%,#fff4,#0000 46%),linear-gradient(#0005,#0000 34%,#0000 66%,#0007)"></div>'
@@ -53,6 +70,8 @@ def kart(i,w,x,y,v='a',h=None):  # x = centro, y = base
 def copertina(t,i,s=False):
     H=1920 if s else 1350; b='' if s else None
     q=lambda x:f'<div class="q">{e(x)}</div>'
+    if t=='Pilota' and s and arte(i):
+        p=d.P[i];return f'<div class="p s a">{tela(i,1920,940,462)}{tit1(p[0],p[1],150)}{q(p[6])}<img class="logo" src="{U}logo.png" style="position:absolute;left:465px;top:100px"></div>'
     if t=='Pilota':
         p=d.P[i];o=sf(p[5],s)+tit(p[0],p[1])
         D2=due(p[0]);o+=strada(1140 if s else 985)+kart(i,900,540,1290 if s else 1140,'a',(600 if D2 else 730) if s else (655 if D2 else 750))
@@ -73,6 +92,7 @@ def scheda(t,i):
     if t=='Pilota':
         p=d.P[i];c=p[8][0];st=STAT[i]
         bars=''.join(f'<div class="bar"><span>{n}</span><i><u style="width:{round(v*100)}%"></u></i></div>' for n,v in st)
+        if arte(i): return f'<div class="p a" style="--c:{c}">{tela(i,1350,640,205)}{tit1(p[0],p[1],100)}<div class="pan"><img class="lg2" src="{U}logo.png"><div class="sec"><h3>Kush është?</h3><div class="t">{e(p[2])}</div></div><div class="sec"><h3>Superfuqia: {e(p[3])}</h3><div class="t">{e(p[4])}</div></div><div class="sec bars">{bars}</div><div class="fin">Luaj falas · link në bio</div></div></div>'
         return f'<div class="p" style="--c:{c};background:{c}">{raggi(c,c+"dd") if 0 else ""}<div class="pan"><div class="row" style="margin-bottom:22px"><img src="{U}ritagli/{i}-b.webp" style="width:400px;max-height:360px;object-fit:contain"><div><div class="lg" style="font-size:{min(84,int(690/max(map(len,p[0].split()))))}px;color:{c}">{e(p[0])}</div><div style="font-size:38px;font-weight:700;margin-top:10px">{e(p[1])}</div></div></div><div class="sec"><h3>Kush është?</h3><div class="t">{e(p[2])}</div></div><div class="sec"><h3>Superfuqia: {e(p[3])}</h3><div class="t">{e(p[4])}</div></div><div class="sec">{bars}</div>{cta}</div></div>'
     if t=='Città':
         c=d.C[i];f=c[4];im=lambda n,h:f'<img class="ft" style="height:{h}px" src="{U}foto/{i}_{n}.jpg">'
@@ -93,7 +113,7 @@ async def main(ids):
             tmp=f'/tmp/claude-0/s/671134871394/scratchpad/c{id(pg)}.html'
             for t,i,n,h in q:
                 open(tmp,'w',encoding='utf8').write(f'<meta charset=utf-8><style>{CSS}</style>'+h);await pg.goto('file://'+tmp);await pg.evaluate('document.fonts.ready')
-                ov=await pg.evaluate("(()=>{const o=[];const P=document.querySelector('.pan'),K=document.querySelector('.cta'),sp=()=>K.getBoundingClientRect().top-[...P.children].filter(x=>x!==K).pop().getBoundingClientRect().bottom;if(P&&document.querySelector('.t'))for(let z=41;z<=56;z++){P.style.setProperty('--t',z+'px');if(sp()<34){P.style.setProperty('--t',z-1+'px');break}}const p=document.querySelector('.pan'),c=document.querySelector('.cta');if(p){const l=[...p.children].filter(x=>x!==c).pop().getBoundingClientRect().bottom,k=c.getBoundingClientRect().top;if(l>k-4)o.push('testo sul fondo '+Math.round(l-k))}for(const x of document.querySelectorAll('h1,.lg,.pw,.sub,.q'))if(x.scrollWidth>x.clientWidth+2||x.getBoundingClientRect().right>1062)o.push('largo '+x.textContent);const t=document.querySelector('.top'),q=document.querySelector('.k');return o})()")
+                ov=await pg.evaluate("(()=>{const o=[];const P=document.querySelector('.pan'),K=document.querySelector('.cta'),sp=()=>K.getBoundingClientRect().top-[...P.children].filter(x=>x!==K).pop().getBoundingClientRect().bottom;if(P&&K&&document.querySelector('.t'))for(let z=41;z<=56;z++){P.style.setProperty('--t',z+'px');if(sp()<34){P.style.setProperty('--t',z-1+'px');break}}const p=document.querySelector('.pan'),c=document.querySelector('.cta');if(p&&!c&&p.getBoundingClientRect().top<770)o.push('pannello alto '+Math.round(p.getBoundingClientRect().top));if(p&&c){const l=[...p.children].filter(x=>x!==c).pop().getBoundingClientRect().bottom,k=c.getBoundingClientRect().top;if(l>k-4)o.push('testo sul fondo '+Math.round(l-k))}for(const x of document.querySelectorAll('h1,.lg,.pw,.sub,.q'))if(x.scrollWidth>x.clientWidth+2||x.getBoundingClientRect().right>1062)o.push('largo '+x.textContent);const t=document.querySelector('.top'),q=document.querySelector('.k');return o})()")
                 if ov: print(i,n,ov)
                 await pg.locator('.p').screenshot(path=f'{M}/{i}-{n}.jpg',type='jpeg',quality=86)
             os.remove(tmp)

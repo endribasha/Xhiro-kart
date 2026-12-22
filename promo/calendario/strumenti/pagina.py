@@ -6,7 +6,7 @@ def F(f,l,n): return {'f':f,'l':l,'n':n}
 def st(i): return f'rif/stile-{i}.jpg'
 L=[]
 def add(data,tipo,tit,nota,**k): L.append(dict(dict(data=data,tipo=tipo,titolo=tit,nota=nota,stato='pronto',ora=ORA,rif=[],prompt='',img=[],cap='',extra=[]),**k))
-add('2026-12-22','Prepara','Prepara i primi poster','Da oggi al 6 gennaio pubblichi poco. Usa questi giorni per creare con ChatGPT i poster della prima settimana (dal 7 gennaio) e i 18 ritratti per il gioco, in fondo alla pagina.',ora='quando vuoi')
+add('2026-12-22','Prepara','Prepara i primi poster','Da oggi al 6 gennaio pubblichi poco. Usa questi giorni per creare con ChatGPT i poster della prima settimana (dal 7 gennaio) e le immagini dei piloti sul loro kart. I 18 ritratti per il gioco sono già fatti.',ora='quando vuoi')
 E='I poster che mi hai mandato sono schermate piccole: pubblica i tuoi file originali. L\'anteprima qui serve solo a riconoscerlo.'
 add('2026-12-23','Poster','Otto piloti a Pogradec',E,img=[F(st(4),'Anteprima','anteprima')],cap='Tetë pilotë, një rrugë buzë liqenit të Pogradecit.\n\nKë zgjedh ti? Shkruaje emrin 👇\nLuaj falas, link në bio.\n\n#xhirokart #lojeshqip #pogradec')
 add('2026-12-25','Storia','Auguri di Natale','Facoltativa. Una storia con un tuo poster e questo testo.',stato='facoltativa',cap='Gëzuar Krishtlindjet nga Xhiro Kart! 🎄')
@@ -20,12 +20,13 @@ for data,(t,i) in sorted(d.D.items()):
     p,r=d.prompt(t,i);D={'Pilota':d.P,'Città':d.C,'Oggetto':d.O}[t][i]
     q={'Pilota':D[6],'Città':D[5],'Oggetto':D[6]}[t] if t!='Oggetto' else D[6]
     nota={'Pilota':'Chi è e qual è il suo potere.','Città':'La pista e che cosa si trova correndo.','Oggetto':'A che cosa serve in gara.'}[t]+' Il poster va per primo, tagliato in 4:5. Poi la scheda. La storia esce lo stesso giorno, con l\'adesivo delle domande.'
-    s='pronto';ver=''
+    s='pronto';ver='';A=t=='Pilota' and os.path.exists(os.path.join(Q,'../../../docs/arte/kart',d.NUM[i]+'.webp'))
+    if A: nota='Chi è e qual è il suo potere. La scheda ha già la tua illustrazione, quindi il post può uscire anche solo con quella. Se fai il poster, mettilo per primo, tagliato in 4:5. La storia esce lo stesso giorno, con l\'adesivo delle domande.'
     if i in('beratnata','pogradecstuhi'): s='dopo l\'aggiornamento del gioco';ver='Pubblica solo quando la versione del gioco con questa pista è sul sito.'
     if i in('jovanbregu','ollga'): s='da confermare';ver='Il personaggio viene da un film ('+('«Pallati 176»' if i=='jovanbregu' else '«Zonja nga qyteti»')+'). Prima di promuoverlo controlla di poterlo usare.'
     L.append(dict(data=data,tipo=t,titolo=D[0],nota=nota,stato=s,ver=ver,ora=ORA,rif=[F(f,l,f'riferimento {n+1}') for n,(f,l) in enumerate(r)],prompt=p,
-      img=[F(f'media/{i}-2.jpg','Scheda (dopo il poster)','scheda'),F(f'media/{i}-storia.jpg','Storia','storia')],
-      cap=d.didascalia(t,i),extra=[['Testo alternativo',d.alt(t,i)]]))
+      img=[F(f'media/{i}-2.jpg','Scheda' if A else 'Scheda (dopo il poster)','scheda'),F(f'media/{i}-storia.jpg','Storia','storia')],
+      cap=d.didascalia(t,i),extra=[['Testo alternativo'+(' del poster' if A else ''),d.alt(t,i)]]+([['Testo alternativo della scheda',f'{D[0]}, pilot i lojës Xhiro Kart, në kartin e vet. Poshtë shkruhet kush është dhe superfuqia «{D[3]}».']] if A else [])))
 R=[]
 for i,n in sorted(d.NUM.items(),key=lambda x:x[1]):
     p,r=d.prompt_scelta(i);R.append(dict(id=i,file=n+'.png',titolo=d.P[i][0],mini=f'rif/{n}.jpg',prompt=p,rif=[F(f,l,f'riferimento {k+1}') for k,(f,l) in enumerate(r)]))
