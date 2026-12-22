@@ -17218,9 +17218,10 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
           float behind = step(d, r) * exp(-age * 1.0) * 0.6 * step(d, 300.);
           lit = max(lit, (front + behind) * (1. - smoothstep(2.6, 3.4, age)) * (0.75 + 0.25 * w.w));
         }
+        lit *= step(0.66, fract(aSeed * 5.31)); // al passaggio si affaccia una finestra su tre
         float idle = step(0.93, fract(sin(aSeed * 91.7 + floor(uTime * 0.35 + aSeed * 7.) * 13.1) * 43758.5)) * 0.35;
         lit = max(lit, idle);
-        lit = max(lit, uParty * (0.55 + 0.45 * step(0.5, fract(aSeed * 7.3 + uTime * 1.7))));
+        lit = max(lit, step(0.62, fract(aSeed * 5.31)) * uParty * (0.55 + 0.45 * step(0.5, fract(aSeed * 7.3 + uTime * 1.7))));
         lit = max(lit, uNight * step(uNightCut, fract(aSeed * 13.7)) * 0.5); // di sera la gente accende la luce
         vLit = lit;
         float fr = lit > 0.42 ? (2. + step(0.5, fract(uTime * 2.6 + aSeed * 3.))) : (aSeed > 0.45 ? 1. : 0.);
@@ -17235,13 +17236,14 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
       void main(){
         vec4 t = texture2D(map, vUv);
         vec3 col = t.rgb;
-        if (vFrame > 1.5) col *= 1. + vLit * 2.6; else col *= (0.92 + vLit * 0.8) * (1. - 0.62 * uNight);
+        if (vFrame > 1.5) col *= 1. + vLit * mix(0.35, 1.7, uNight); else col *= (0.92 + vLit * 0.8) * (1. - 0.62 * uNight);
         gl_FragColor = vec4(col, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
       }` }), C = new MB(B, I, A);
     function f(i, e = 1) {
+      return; // 22/12/2026: le facciate non si illuminano più al passaggio (richiesta di Endri), solo alcune finestre
       let n = i.onBeforeCompile, c = i.customProgramCacheKey ? i.customProgramCacheKey() : "";
       i.customProgramCacheKey = () => "house" + e + c, i.onBeforeCompile = (F, x) => {
         n && n(F, x), F.uniforms.uTime = D.uTime, F.uniforms.uWaves = D.uWaves, F.uniforms.uParty = D.uParty, F.vertexShader = F.vertexShader.replace("#include <common>", `#include <common>
@@ -25865,6 +25867,57 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     if(xkBlurGeo)return xkBlurGeo;
     return xkBlurGeo=GA([-1,1].map(side=>t(new MA(.63,.63,.02,28),"#ffffff",{x:side*.52,rz:Math.PI/2},{jitter:0})));
   }
+  const xkGiu=new sB().setFromAxisAngle(new V(1,0,0),-Math.PI/2);
+  let xkOmbM=null;
+  function xkOmbraMat(){
+    if(xkOmbM)return xkOmbM;
+    const m=VB(64,64,(g,A)=>{const q=g.createRadialGradient(32,32,2,32,32,31);q.addColorStop(0,"rgba(0,0,0,.95)");q.addColorStop(.5,"rgba(0,0,0,.78)");q.addColorStop(1,"rgba(0,0,0,0)");g.clearRect(0,0,A,A);g.fillStyle=q;g.fillRect(0,0,A,A);});
+    xkOmbM=new EB({map:m,transparent:true,depthWrite:false,opacity:.8,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});qi.add(xkOmbM);return xkOmbM;
+  }
+  // ===== Sospensioni (22/12/2026) =====
+  // La fisica di gioco non cambia: qui si decide solo come il kart sta sulla strada. Ogni ruota legge l'altezza della strada disegnata nel suo punto;
+  // il piano delle quattro ruote dà inclinazione e altezza del kart, la differenza la prende la corsa della ruota. Il telaio sta sopra su tre molle
+  // (altezza, beccheggio, rollio) spinte da curve, frenate, dossi e atterraggi.
+  const xkSq={},xkSe=new eg(),xkS4=[{x:.75,z:1.05},{x:-.75,z:1.05},{x:.75,z:-1.05},{x:-.75,z:-1.05}];
+  function xkStrada(T,q){ // altezza della strada disegnata (pg la campiona ogni ds metri, con 0,6 del sobbalzo)
+    const i=Math.floor(q.s/T.ds),t=q.s/T.ds-i;
+    return q.y+.02+.6*(T.bump(i*T.ds,q.d,T.FL[(i+T.N)%T.N])*(1-t)+T.bump((i+1)*T.ds,q.d,T.FL[(i+1)%T.N])*t);
+  }
+  function xkSosp(k,A,tempo){
+    const T=k.T,E=k.model.root,glb=k.model.glb,ax=glb&&glb.axles,P=ax?ax.ws:xkS4,p=E.position,yaw=E.rotation.y,c=Math.cos(yaw),n=Math.sin(yaw);
+    let u=k.sus;const dt=u?tempo-u.t:0,nuovo=!u||!(dt>0&&dt<.25)||Math.hypot(p.x-u.x,p.z-u.z)>8;
+    if(!u)u=k.sus={gq:new sB(),h:[0,0,0,0]};
+    if(u.t===tempo&&!nuovo)return;
+    T.query(p.x,p.z,k.hint,xkSq);const y0=xkSq.y,piatto=!!k.ride;
+    let m=0,mx=0,mz=0;for(let i=0;i<4;i++){const w=P[i];T.query(p.x+w.x*c+w.z*n,p.z-w.x*n+w.z*c,k.hint,xkSq);u.h[i]=piatto?0:xkStrada(T,xkSq)-y0;m+=u.h[i]/4;mx+=w.x/4;mz+=w.z/4;}
+    let sx=0,sz=0,xx=0,zz=0;for(let i=0;i<4;i++){const a=P[i].x-mx,b=P[i].z-mz;sx+=a*(u.h[i]-m);sz+=b*(u.h[i]-m);xx+=a*a;zz+=b*b;}
+    const ka=sx/xx,kb=sz/zz,gp=Math.atan(kb),gr=Math.atan(ka),alto=m-ka*mx-kb*mz;
+    u.gq.setFromEuler(xkSe.set(-gp,yaw,gr,"YXZ"));u.gy=y0+alto;
+    const terra=k.ground&&!(k.fly>0),va=nuovo?0:(p.y-u.y0)/dt;
+    if(nuovo)Object.assign(u,{p:gp,r:gr,a:alto,by:0,bv:0,bp:0,bpv:0,br:0,brv:0,v:k.v,phi:k.phi,vy:0,al:0,aw:0,terra});
+    else{
+      const f=1-Math.exp(-(terra?38:3.2)*dt),tp=terra?gp:WA(k.vy*.03,-.35,.26);
+      u.p+=(tp-u.p)*f;u.r+=((terra?gr:0)-u.r)*f;u.a+=((terra?alto:0)-u.a)*f;
+      // accelerazioni sentite dal telaio
+      const l=1-Math.exp(-9*dt);u.al+=(WA((k.v-u.v)/dt,-34,34)-u.al)*l;u.aw+=(WA(_D(u.phi,k.phi)/dt*k.v,-42,42)-u.aw)*l;
+      if(terra&&!u.terra)u.bv-=Math.min(1.5,Math.max(0,-u.vy)*.13+.25);
+      else if(terra)u.bv-=WA(va-u.vy,-2.5,2.5)*.16;
+      const buca=terra&&k.flagsCob?Math.sin(tempo*31+k.idx)*Math.min(1,Math.abs(k.v)/20)*.9:0,ruote=ax?1:.35,sm=Math.ceil(dt/.012),q=dt/sm;
+      const tr=terra?WA(u.aw*.0026,-.085,.085)*ruote:0,tb=terra?WA(-u.al*.0024,-.055,.06)*ruote:0,ty=terra?-.012:.05*ruote;
+      for(let i=0;i<sm;i++){
+        u.bv+=((ty-u.by)*210-u.bv*13+buca)*q;u.by+=u.bv*q;
+        u.brv+=((tr-u.br)*150-u.brv*12)*q;u.br+=u.brv*q;
+        u.bpv+=((tb-u.bp)*165-u.bpv*12)*q;u.bp+=u.bpv*q;
+      }
+      if(u.by<-.085){u.by=-.085;u.bv=Math.max(0,u.bv);}else if(u.by>.08){u.by=.08;u.bv=Math.min(0,u.bv);}
+    }
+    u.y0=p.y;u.vy=va;u.v=k.v;u.phi=k.phi;u.t=tempo;u.x=p.x;u.z=p.z;u.terra=terra;
+    E.rotation.x=-u.p;E.rotation.z=u.r;E.position.y=p.y+u.a;
+    if(!glb)return;
+    if(ax)for(let i=0;i<4;i++){const w=P[i],posa=u.a+Math.tan(u.r)*w.x+Math.tan(u.p)*w.z,t=terra?WA(u.h[i]-posa,-.13,.13):-.085;ax.off[i]+=(t-ax.off[i])*(nuovo||terra?1:1-Math.exp(-14*dt));}
+    if(ax)ax.ombra.visible=terra&&!k.hurt;
+    const b=glb.corpo;if(b){b.position.y=(ax?Math.max(u.by,-.085):Math.max(0,u.by*.4))/(ax?ax.scale:glb.obj.scale.x);b.rotation.set(u.bp,0,u.br);}
+  }
   function xkBuildAxles(root,ws,scale,strip,f){
     if(!ws||ws.length!==4)return null;
     const R=XK_TYRE.r/scale,Wd=XK_TYRE.w/scale;
@@ -25878,20 +25931,24 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     mesh.castShadow=true;mesh.receiveShadow=false;blur.visible=false;
     // 12/12/2026: le gomme si disegnano solo se il kart è nell'inquadratura (prima: sempre, anche dietro la telecamera)
     let far=-1;const hi=mesh.geometry,lo=xkTyreLo();
+    const off=[0,0,0,0],ombra=new MB(new GB(1,1).rotateX(-Math.PI/2),xkOmbraMat(),5);ombra.name="Ombre di contatto";ombra.instanceMatrix.setUsage(fC);ombra.renderOrder=1;root.add(ombra);const qi0=new sB(),osc=new V(2.3*Wd,1,3*R);
+    // la quinta è l'ombra della scocca, larga quanto le quattro ruote
+    const osX=ws.map(w=>w.x),osZ=ws.map(w=>w.z),oc=new V((Math.max(...osX)+Math.min(...osX))/2,0,(Math.max(...osZ)+Math.min(...osZ))/2),oss=new V((Math.max(...osX)-Math.min(...osX)+Wd)*1.7,1,(Math.max(...osZ)-Math.min(...osZ)+2*R)*1.6);
     const mx=new gB(),rot=new sB(),eu=new eg(),at=new V(),sc=new V(Wd,R,R);
     function update(angles,speed){
       const k0=Math.max(0,Math.min(1,(Math.abs(speed||0)-XK_TYRE.blurFrom)/(XK_TYRE.blurTo-XK_TYRE.blurFrom)));
       bmat.opacity=.82*k0;blur.visible=k0>.01;
       for(let k=0;k<4;k++){
-        const w=ws[k],u=angles?.[k];at.set(w.x,R,w.z);eu.set(u?.x||0,w.front?(u?.y||0):0,0,"YXZ");
+        const w=ws[k],u=angles?.[k];at.set(w.x,ombra.visible?off[k]/scale+.028/scale:0,w.z);mx.compose(at,qi0,osc);ombra.setMatrixAt(k,mx);at.y=R+off[k]/scale;eu.set(u?.x||0,w.front?(u?.y||0):0,0,"YXZ");
         rot.setFromEuler(eu);mx.compose(at,rot,sc);mesh.setMatrixAt(k,mx);blur.setMatrixAt(k,mx);
-      }mesh.instanceMatrix.needsUpdate=true;blur.instanceMatrix.needsUpdate=true;}
+      }oc.y=(off[0]+off[1]+off[2]+off[3])/4/scale+.024/scale;mx.compose(oc,qi0,oss);ombra.setMatrixAt(4,mx);
+      mesh.instanceMatrix.needsUpdate=true;blur.instanceMatrix.needsUpdate=true;ombra.instanceMatrix.needsUpdate=true;}
     update(null,0);
     {let mx0=0;for(const w of ws)mx0=Math.max(mx0,Math.hypot(w.x,w.z)+Math.max(R,Wd));
-      const bs=new gE(new V(0,R,0),mx0+R);for(const o of [mesh,blur])o.boundingSphere=bs.clone(),o.frustumCulled=true;}
+      const bs=new gE(new V(0,R,0),mx0+R);for(const o of [mesh,blur,ombra])o.boundingSphere=bs.clone(),o.frustumCulled=true;}
     // lontano (oltre 30 m): gomma semplice e senza ombra
     function lod(d){const f=d>30?1:0;if(f===far)return;far=f;mesh.geometry=f?lo:hi;mesh.castShadow=!f;}
-    return {mesh,blur,update,lod,R:XK_TYRE.r,silhouette(on){mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#a47f3a");}};
+    return {mesh,blur,ombra,off,ws:ws.map(w=>({x:w.x*scale,z:w.z*scale})),scale,update,lod,R:XK_TYRE.r,silhouette(on){ombra.visible=!on;mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#a47f3a");}};
   }
   // ===== Visi dalle illustrazioni dell'utente (11/12/2026) =====
   // Un'illustrazione frontale del pilota, ritagliata sul viso con un ovale morbido, proiettata dal davanti sulla testa 3D.
@@ -26735,6 +26792,7 @@ void main(){
     for (let f of B.vis.children) f !== B.hov && (f.visible = false);
     for (let f of B.hov.children) f.visible = false;
     let Q = U3(ZB[g].id, 3.5);
+    { const c = new NA(), fissi = Q.axles ? [Q.axles.mesh, Q.axles.blur, Q.axles.ombra] : []; c.name = "corpo"; for (const o of [...Q.obj.children]) fissi.includes(o) || c.add(o); Q.obj.add(c), Q.corpo = c; }
     B.hov.add(Q.obj);
     let E = B.X.sword, D = Q.obj.position.y;
     const xkLodP = new V();
@@ -26770,7 +26828,7 @@ void main(){
         }
       }
       for (const M of Q.wheels){M.o.rotation.x=travel===null?M.o.rotation.x+H*P/M.r:travel/M.r;if(M.front)M.o.rotation.y=-o*.42;}
-      Q.obj.position.y = D + Math.sin(f * 23) * 0.012 * Math.min(1, Math.abs(H) / 18) + (w && w.air ? 0.04 : 0), Q.obj.rotation.z = -o * 0.03, E && (E.visible = !!(w && w.swordT > 0), E.visible && E.parent !== B.hov && B.hov.add(E));
+      Q.obj.position.y = D, E && (E.visible = !!(w && w.swordT > 0), E.visible && E.parent !== B.hov && B.hov.add(E));
     }, B.setExpr = (f) => Q.hit(f === "hit"), B.silhouette = (f) => Q.silhouette(f), B;
   }
   function Jt(g, A) {
@@ -27629,6 +27687,7 @@ void main(){
     return new ag({map:tex,vertexColors:true,metalness:0,roughness:k?.77:.99,side:SB});}
   function xkPickupIcon(ctx,k){const img=ctx.createImageData(104,106);img.data.set(new Uint8Array(gt(xkFoodAssets[k].icon)));ctx.putImageData(img,12,11);}
   function Xt(){return xkPickupMesh(0);}
+  const wgI = (k) => k.hint >= 0 ? k.hint % k.T.N : 0;
   var wg = {}, BD = {}, oo = class {
     constructor(A, B, Q, E, D) {
       this.idx = A, this.ch = B, this.def = ZB[B], this.st = this.def.st, this.model = Q, this.T = E, this.isPlayer = D, this.pos = new V(), this.prev = new V(), this.input = { steer: 0, brake: false, hop: false, hopP: false, item: false, sup: false }, this.events = [], this.speedMul = 1, this.reset();
@@ -27837,9 +27896,9 @@ void main(){
     }
     sync(A, B) {
       let Q = this.model, E = Q.root;
-      E.position.lerpVectors(this.prev, this.pos, A), E.position.y += this.yVis + (this.blown > 0, 0);
+      E.position.lerpVectors(this.prev, this.pos, A);
       let D = this.prevYaw + _D(this.prevYaw, this.yaw) * A;
-      E.rotation.set(0, 0, 0), E.rotation.order = "YXZ", E.rotation.y = D + this.spinYaw, E.rotation.x = -this.pitch, E.rotation.z = this.bank - (this.drift ? this.drift * 0.08 : 0);
+      E.rotation.set(0, 0, 0), E.rotation.order = "YXZ", E.rotation.y = D + this.spinYaw, this.flagsCob = !!(this.T.FL[wgI(this)] & (b.COBBLE | b.ISLAND)), xkSosp(this, A, B);
       let I = this.squash;
       Q.vis.scale.setScalar(1), Q.vis.rotation.z = this.blown > 0 ? this.flipA * this.spinDir : 0, Q.vis.position.y = this.blown > 0 ? Math.sin(this.flipA / 2) * 0.6 : 0, Q.anim(B + this.idx, { speed: this.v, steer: this.steerS, air: !this.ground, wheelRot: this.wheelRot, fly: this.fly > 0, flagT: this.flagT, swordT: this.swordT }), Q.vis.visible = !(this.inv > 0 && this.inv < 1 && !this.hurt && Math.floor(B * 16) % 2 === 0) || this.star > 0, this.ghost > 0 && (Q.vis.visible = Math.floor(B * 22) % 3 !== 0);
     }
@@ -29099,7 +29158,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
     addEventListener("pointerdown", (iA) => {
       i.init(), iA.pointerType === "touch" && (e = true);
     }, { capture: true }), addEventListener("keydown", () => i.init(), { capture: true });
-    let c = HQ(64), F = new EB({ map: c, color: "#2a2a4a", transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), x = E.map(() => {
+    let c = HQ(64), F = new EB({ map: c, color: "#16161f", transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }), x = E.map(() => {
       let iA = new hA(new GB(3.4, 4), F);
       iA.rotation.x = -Math.PI / 2, B.add(iA);
       let XA = P.dollModel();
@@ -29313,7 +29372,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
       let rB = iA.model, vA = rB.root;
       vA.updateMatrixWorld();
       let kA = x[iA.ch], TB = Math.max(0, iA.pos.y - HB(iA));
-      kA.blob.position.set(vA.position.x, HB(iA) + 0.06, vA.position.z), kA.blob.rotation.z = -iA.yaw, kA.blob.scale.setScalar(Math.max(0.35, 1 - TB * 0.12)), kA.blob.material.opacity = 0.5, kA.blob.visible = vA.visible, kA.pool && (kA.pool.visible = vA.visible, kA.pool.position.set(vA.position.x, kA.blob.position.y + 0.02, vA.position.z), kA.pool.scale.setScalar(0.9 + Math.sin(mA * 3.1) * 0.08 + (iA.fly > 0 ? 0.35 : 0)));
+      kA.blob.position.set(vA.position.x, iA.sus && !iA.ride ? iA.sus.gy + 0.045 : HB(iA) + 0.06, vA.position.z), iA.sus ? kA.blob.quaternion.copy(iA.sus.gq).multiply(xkGiu) : kA.blob.rotation.z = -iA.yaw, kA.blob.scale.setScalar(Math.max(0.45, 1 - TB * 0.10)), kA.blob.material.opacity = 0.62 * Math.max(0.4, 1 - TB * 0.16), kA.blob.visible = vA.visible, kA.pool && (kA.pool.visible = vA.visible, kA.pool.position.set(vA.position.x, kA.blob.position.y + 0.02, vA.position.z), kA.pool.scale.setScalar(0.9 + Math.sin(mA * 3.1) * 0.08 + (iA.fly > 0 ? 0.35 : 0)));
       xkLamps(iA, vA, kA, mA);
       let ZA = iA.shield > 0;
       if (kA.doll.visible = kA.bubble.visible = ZA && vA.visible, ZA) {
