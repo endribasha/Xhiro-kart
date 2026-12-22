@@ -20062,7 +20062,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
         I.u.uTime.value = N, C.u.uTime.value = N;
         let r = j.G.R.domElement.height / (2 * Math.tan(j.cam.fov * Math.PI / 360));
         C.u.uScale.value = f.u.uScale.value = r, n += (c - n) * _B(0.8, R), D.mat.color.lerpColors(v, G, n), D.hmat.color.lerpColors(J, d, n), E.material.uniforms.sunCol.value.lerpColors(U, y, n);
-        let u = j.race, k = u && u.mode === "boss" ? u.karts.find((O) => O.boss) : null;
+        let u = j.race, k = u && u.mode === "boss" ? u.karts.find((O) => O.boss) : B && u ? u.player : null; // a mezzanotte le finestre si accendono al passaggio del giocatore
         k && j.racing && u.go && N - F > 0.32 && (F = N, h.wave(k.pos.x, k.pos.z, 0.7));
       }
       if (i > 0 && i < 1 && (i = Math.min(1, i + R * 0.6), P.userData.setOpen(i), i >= 1 && (e = true)), e && j.racing) {
@@ -20070,7 +20070,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
         for (let u = 0; u < 5; u++) j.fx.emit({ x: r.x + eA(-26, 26), y: r.y + eA(6, 16), z: r.z + eA(-26, 26), vx: eA(-0.6, 0.6), vy: -eA(2, 3.5), vz: eA(-0.6, 0.6), life: 4, size: 0.22, size1: 0.2, color: "#ffffff", drag: 1, fade: 1, alpha: 0.95 });
       }
     } };
-  } }, Re = { ...GM, id: "beratnata", name: "Berat a mezzanotte", tag: "La sfida della Shtriga", hidden: true, desc: "Luna piena, nebbia sul fiume e le mille finestre che si accendono al passaggio della strega.", win: "Berat \xE8 libera dalla Shtriga", recSuffix: "_nata", poster(g, A, B) {
+  } }, Re = { ...GM, id: "beratnata", name: "Berat a mezzanotte", tag: "Luna piena sulle mille finestre", desc: "Luna piena, nebbia sul fiume e le mille finestre che si accendono al tuo passaggio.", win: "Berat ti applaude sotto la luna", recSuffix: "_nata", poster(g, A, B) {
     let Q = g.createLinearGradient(0, 0, 0, B);
     Q.addColorStop(0, "#060a22"), Q.addColorStop(1, "#2a2f66"), g.fillStyle = Q, g.fillRect(0, 0, A, B), g.fillStyle = "#f4f0e2", g.beginPath(), g.arc(A * 0.78, B * 0.24, 26, 0, 7), g.fill(), g.fillStyle = "#1c2450", g.beginPath(), g.moveTo(0, B * 0.62), g.quadraticCurveTo(A * 0.45, B * 0.3, A, B * 0.58), g.lineTo(A, B), g.lineTo(0, B), g.fill();
     for (let E = 0; E < 40; E++) g.fillStyle = E % 5 ? "#33305a" : "#ffd27a", g.fillRect(20 + E % 10 * 44, B * 0.6 + Math.floor(E / 10) * 22, 12, 9);
@@ -22649,7 +22649,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       f.next = 4;
       for (let H of I) H.t = -1, H.ring.visible = H.ball.visible = H.band.visible = false;
     }, tick(H, o, M, Y) {
-      let h = M.race, i = h && h.go && h.mode === "boss" && M.state === "race", e = h && h.karts && h.karts.find((n) => n.boss);
+      let h = M.race, i = h && h.go && h.mode !== "tempo" && M.state === "race", src = h && h.karts && (h.karts.find((n) => n.boss) || h.karts.find((n) => n.def.id === "kulshedra")), e = src || h && h.player && { pos: { x: h.player.pos.x + 30, y: h.player.pos.y + 26, z: h.player.pos.z + 30 } }; // la Ku\xE7edra manda onde e fiammate anche in gara libera
       i && e && (f.next -= H, f.next <= 0 && (f.next = P(h, e) ? eA(...Y ? Y.cd : f.cd) : 0.5));
       for (let n of I) {
         if (n.t < 0) continue;
@@ -22663,12 +22663,12 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
         if (c >= 1) if (n.t = -1, n.ring.visible = n.ball.visible = n.band.visible = false, n.kind === "fire") {
           if (M.fx.explosion(n.x, n.y + 0.5, n.z, 1), h) {
             h.event("boom", { x: n.x, y: n.y, z: n.z });
-            for (let F of h.karts) !F.boss && Math.hypot(F.pos.x - n.x, F.pos.z - n.z) < 3.4 && Math.abs(F.pos.y - n.y) < 3 && F.hit("burn") && F.isPlayer && M.ui.toast("Fiammata della Ku\xE7edra!", 1.2);
+            for (let F of h.karts) F !== src && Math.hypot(F.pos.x - n.x, F.pos.z - n.z) < 3.4 && Math.abs(F.pos.y - n.y) < 3 && F.hit("burn") && F.isPlayer && M.ui.toast("Fiammata della Ku\xE7edra!", 1.2);
           }
         } else {
           for (let F = -4; F <= 4; F++) g.pointAt(n.s + F * 2, n.d + eA(-2, 2), C), M.fx.burst(C.x, C.y + 0.4, C.z, 10, { color: "#ffffff", color1: "#cfe6f2", life: 0.9, size: 0.9, size1: 0.3, min: 2, max: 7, grav: 12, vy0: 5, alpha: 0.85, drag: 0.94 });
           if (M.audio && M.audio.fx.plunge && M.audio.fx.plunge(0.7), h) for (let F of h.karts) {
-            if (F.boss) continue;
+            if (F === src) continue;
             let x = F.s - n.s;
             x > g.L / 2 ? x -= g.L : x < -g.L / 2 && (x += g.L), Math.abs(x) < 5 && F.d < n.d + g.W[g.idx(n.s)] * 0.6 && F.ground && !(F.inv > 0) && F.star <= 0 && (F.slip = 0.9, F.v *= 0.55, F.kx += sQ.x * 7, F.kz += sQ.z * 7, F.emit("wave"), F.isPlayer && M.ui.toast("Ondata! La Ku\xE7edra smuove il lago", 1.3));
           }
@@ -22826,7 +22826,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       }
       oA.audio.windLoop && oA.audio.windLoop((B ? 0.55 : 0.3) + T * 0.7);
     } };
-  } }, gc = { ...LM, id: "pogradecstuhi", name: "Pogradec nella burrasca", tag: "La sfida della Ku\xE7edra", hidden: true, desc: "Il lago in tempesta al crepuscolo: la Ku\xE7edra corre con te, manda ondate sul lungolago e fiammate sulla strada.", win: "La tempesta si placa", recSuffix: "_pogradecstuhi", poster: Bc(true), build(g) {
+  } }, gc = { ...LM, id: "pogradecstuhi", name: "Pogradec nella burrasca", tag: "La sfida della Ku\xE7edra", desc: "Il lago in tempesta al crepuscolo: la Ku\xE7edra corre con te, manda ondate sul lungolago e fiammate sulla strada.", win: "La tempesta si placa", recSuffix: "_pogradecstuhi", poster: Bc(true), build(g) {
     return LM.build({ ...g, storm: true });
   } };
   var dE = 1 << 20, DI = 1 << 21, Qc = 1 << 22, JD = 1 << 23, XQ = { x: (g) => 12 + 14 * Math.sin(g / 95), hw: 9 }, Ed = [[-76, -240, 10, 6.2, "sq0"], [-78, -190, 10, 6, "start"], [-70, -133, 9.5, 5.4, "church"], [-55, -80, 9, 4.8], [-59, -27, 8.5, 4.6, "village"], [-63, 23, 8.5, 4.6, "kulla"], [-48, 70, 9, 4.4], [-13, 99, 9, 4.6, "br1"], [34, 110, 9, 5, "goats1"], [80, 133, 9, 6.4], [106, 175, 9, 9, "rim0"], [114, 220, 9, 13.6, "ramp"], [110, 276, 9.5, 7.8, "land"], [91, 319, 10, 6.4], [49, 342, 10.5, 5.4, "hp"], [10, 334, 10, 5, "br2"], [-27, 304, 9.5, 5.4], [-44, 255, 9, 6.6, "mule1"], [-66, 201, 9, 7.6], [-104, 152, 9, 8.6, "beech"], [-135, 91, 9, 9.4, "goats2"], [-150, 23, 9.5, 9.4], [-152, -49, 9.5, 8.6, "mule2"], [-142, -122, 10, 7.6], [-129, -190, 10, 6.8], [-134, -232, 10.5, 6.4], [-118, -262, 11, 6.3], [-90, -268, 11, 6.2]], Dd = [["ramp", -14, 13.2], ["ramp", -5, 13.55], ["ramp", 1, 12.6], ["ramp", 3, 11.5], ["ramp", 8, 10.3], ["ramp", 16, 9], ["ramp", 26, 8.2]], Id = new l("#6fae4a"), Cd = new l("#b9a37c"), fd = new l("#b8b0a2"), Ec = { CP: Ed, EXTRA: Dd, start: "start", startOff: 10, marks({ S: g, mark: A, N: B, PX: Q, PZ: E, FL: D }) {
@@ -24314,7 +24314,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       }
     } };
   } };
-  var ZM = [GM, Xe, de, ye, be, MF, KF, LM, Gc, sc, Zc, P3], pd = [...ZM, Re, gc], WM = (g) => pd.find((A) => A.id === g) || ZM[0];
+  var ZM = [GM, Xe, de, ye, be, MF, KF, LM, Gc, sc, Zc, P3, Re, gc], pd = ZM, WM = (g) => pd.find((A) => A.id === g) || ZM[0];
   var ww = { name: "CopyShader", uniforms: { tDiffuse: { value: null }, opacity: { value: 1 } }, vertexShader: `
 
 		varying vec2 vUv;
@@ -27738,6 +27738,7 @@ void main(){
       E.mode = w, E.diffKey = H, E.diff = dD[H], E.bot = o, E.obstacles = [...A.obstacles], E.finishOrder = [], E.timers = [], E.events = [], E.time = 0, E.raceTime = 0, E.go = false, E.countdown = 3.8, E.state = "countdown", E.ghostRec = [], E.recT = 0;
       for (let e of B) e.root.visible = false;
       let Y = M.roster ? [...M.roster] : RY(P);
+      if (!M.roster && A.city && A.city.id === "pogradecstuhi") { let kq = ZB.findIndex((c) => c.id === "kulshedra"); Y.includes(kq) || (Y[Y.length - 1] = kq); } // nella burrasca la Ku\xE7edra corre sempre
       w === "tempo" && (Y = [P]), E.bossCfg = M.boss && M.boss.cfg || $8, w === "boss" && (Y = [P, M.boss ? M.boss.ch : XKB[0].ch]);
       let h = w === "tempo" ? [0] : w === "boss" ? [0, 1] : M.slots || [5, 0, 1, 2, 3, 4, 6, 7];
       E.karts = Y.map((e, n) => {

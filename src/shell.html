@@ -169,7 +169,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 #loading .bar2 i{display:block;height:100%;width:5%;background:var(--red);transition:width .2s}
 @media (max-height:430px){.info .bar{font-size:12px;margin-top:3px}.info .prof{font-size:12px}#select h2{font-size:28px}.card span{font-size:11px}#pos{font-size:50px}#lap{top:calc(62px + var(--st));font-size:17px}#map{width:92px;height:92px;right:calc(66px + var(--sr))}#msg{font-size:46px}.info{top:calc(58px + var(--st));padding:8px 10px}.info h3{font-size:24px}.card{width:70px}.logo{font-size:clamp(44px,9vw,90px)}}
 @media (prefers-reduced-motion:reduce){#pos.bump,#bSuper.ready{animation:none}}
-/* ---------- coppa, podio, sfida della Shtriga ---------- */
+/* ---------- coppa, podio, sfide ---------- */
 [hidden]{display:none!important}
 #dazzle,#inkfx,#featherfx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s}
 #dazzle{background:radial-gradient(ellipse at 50% 45%,rgba(255,252,235,.95),rgba(255,236,170,.75) 45%,rgba(255,220,120,.25) 80%)}
@@ -309,6 +309,7 @@ body #mpLobby button.go{background:var(--sun);color:var(--pit);box-shadow:var(--
 #cityScr .city::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,16,22,.10) 40%,rgba(10,16,22,.80))}
 #cityScr .city canvas{position:absolute;top:5px;right:6px;width:30%;height:auto;aspect-ratio:216/162;max-height:none;border:0;border-radius:0;margin:0;object-fit:contain;filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))}
 #cityScr .city b{position:relative;font-size:clamp(18px,2.4vw,30px);line-height:1.12;padding:0 8px 7px;color:#fff6e2;-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 2px 0 var(--ink);white-space:nowrap}
+#cityScr .city:nth-child(n+13) b{white-space:normal;text-wrap:balance;line-height:1;font-size:clamp(16px,2.9vh,34px)}
 #cityScr .city.on{box-shadow:0 0 0 4px var(--sun),var(--lift)}#cityScr .city.on b{color:var(--sun)}
 @media(hover:hover) and (pointer:fine){#cityScr .city:hover img{transform:scale(1.05)}}
 #loading.viaggio::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(12,18,26,.15),rgba(12,18,26,.62)),var(--citta) 50% 0/cover;animation:xkviaggio 9s ease-out both}
