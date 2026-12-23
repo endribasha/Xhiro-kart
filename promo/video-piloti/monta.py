@@ -32,7 +32,7 @@ def monta(p):
     F.append(f"[{u}][11:v]overlay=x=0:y='900*pow(max(0,1-(t-8.8)/.25),3)':enable='gte(t,8.8)',format=yuv420p[out]")
     m, da = MUSICA[p]; I += ['-ss', str(da), '-t', '10', '-i', f'{R}/tests/out/musica-{m}.mp3', '-f', 'lavfi', '-t', '10', '-i', 'anoisesrc=color=pink:r=44100:a=.5']
     sw = '+'.join(f'between(t,{x}-.22,{x}+.25)*pow(1-abs(t-{x})/.26,2)' for x in (2, 4, 6, 8))
-    F.append(f"[13:a]highpass=f=500,lowpass=f=5000,volume='{sw}':eval=frame[w];[12:a]aresample=44100[mu];[mu][w]amix=inputs=2:normalize=0,afade=t=in:d=.05,afade=t=out:st=9.5:d=.5,loudnorm=I=-14:TP=-1.5,aresample=44100[au]")
+    F.append(f"[13:a]highpass=f=500,lowpass=f=5000,volume='{sw}':eval=frame[w];[12:a]aresample=44100[mu];[mu][w]amix=inputs=2:normalize=0,afade=t=in:d=0.05,afade=t=out:st=9.5:d=0.5,loudnorm=I=-14:TP=-1.5,aresample=44100[au]")
     o = f'{Q}/{p}.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *I, '-filter_complex', ';'.join(F), '-map', '[out]', '-map', '[au]', '-t', '10', '-r', '30', '-c:v', 'libx264', '-crf', '19', '-preset', 'medium', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', o], check=True); print(o, os.path.getsize(o)//1024, 'KB')
 if __name__ == '__main__':

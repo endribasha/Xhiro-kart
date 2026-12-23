@@ -26,10 +26,10 @@ async def scena(p, i, a):
     city, tipo, warp = PIANO[a.pilota]['scene'][i][:3]; seme = (PIANO[a.pilota]['scene'][i][3:] or [i*77+5])[0]; W, H = (270, 480) if a.anteprima else (720, 1280); t0 = time.time()
     b = await p.chromium.launch(executable_path='/opt/pw-browsers/chromium', args=['--no-sandbox', '--allow-file-access-from-files', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
     pg = await b.new_page(viewport={'width': W, 'height': H}); er = []; pg.on('pageerror', lambda e: er.append(str(e)[:200])); await pg.add_init_script(INIT.replace('__SEME__', str(seme)))
-    ch = PIANO[a.pilota]['n']; await pg.goto(f'file://{ROOT}/dist/index.html?unlock&nostat&noads&q=alta&bot&autostart&skip&city={city}&char={ch}&warp={warp}', timeout=60000)
-    await pg.wait_for_function("window.__game&&window.__game.state==='race'&&window.__game.race.go&&window.__game.city", timeout=100000)
+    ch = PIANO[a.pilota]['n']; await pg.goto(f'file://{ROOT}/dist/index.html?unlock&nostat&noads&q=alta&bot&autostart&skip&city={city}&char={ch}&warp={warp}', timeout=180000)
+    await pg.wait_for_function("window.__game&&window.__game.state==='race'&&window.__game.race.go&&window.__game.city", timeout=300000)
     nome = await pg.evaluate("window.__game.race.player.def.id+' '+window.__game.city"); assert nome == f'{a.pilota} {city}', nome
-    await pg.evaluate("window.__v.on=true"); await pg.wait_for_function("window.__v.q.length>0"); await pg.evaluate("(%s)('%s')" % (CAM, tipo)); await pg.add_style_tag(content=CSS)
+    await pg.evaluate("window.__v.on=true"); await pg.wait_for_function("window.__v.q.length>0", timeout=120000); await pg.evaluate("(%s)('%s')" % (CAM, tipo)); await pg.add_style_tag(content=CSS)
     await pg.evaluate("for(let i=0;i<4;i++)window.__v.passo(33.333)")   # avvio, non registrato
     N = 63; presi = []; ff = None
     if not a.anteprima:
