@@ -289,7 +289,7 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 
 - `promo/video-piloti/`: un pilota in 5 città, 10 s, 1080×1920, testi solo in albanese, musica del gioco. Prima Skënderbeu, Ismail Qemali, Jovan Bregu, Teto Ollga, Isa Boletini.
 - `piano.py` = città, inquadratura e secondi di gara per scena; `gira.py <pilota> --anteprima [--scene 1,3]` = 3 foto per scena (15 s l'una); `tutti.sh ["pilota n" ...]` = riprese vere (~80 s a scena, due alla volta); `monta.py [pilota]` = montaggio. La gara è vera, guidata dall'autopilota, e i fotogrammi si disegnano uno alla volta (30 al secondo esatti anche senza GPU). I rivali tra telecamera e pilota vengono nascosti.
-- Per la musica servono i `tests/out/musica-*.mp3` (non sono nel repository).
+- **Musica**: Endri ha bocciato le canzoni sintetiche del gioco («pessime»), e anche l'idea folk («più musica da gioco, non da matrimonio albanese»). Le genera lui con Suno dai nostri prompt (strumentale, arcade, solo un accento albanese). Prima arrivata: `musica/turbo-balkan-boost.mp3` (2:50, 167-169 battiti al minuto, ritornello a 24,95 s e a 104 s). `monta.py <pilota> [--parti]`: cambi di città a tempo (`BATTITI`), `--parti` fa anche la versione dall'inizio della canzone. Da fare dopo il suo sì: gli altri 4 video e la musica in gara (file a parte sul sito, non dentro l'HTML).
 
 ## Altri problemi noti
 
