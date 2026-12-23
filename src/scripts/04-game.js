@@ -25910,7 +25910,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     alipasha:[0,.69,.10,.64],babatomor:[0,.854,.147,.55],boletini:[0,.823,.106,.50],
     drangue:[0,.788,.13,.55],genti:[0,.79,.155,.57],kostandini:[0,.751,.147,.56],
     kulshedra:[0,.79,.32,.82],mamica:[0,.804,.145,.55],nora:[0,.79,.145,.55],
-    qemali:[0,.81,.13,.54],shote:[.040,.784,.140,.53],
+    qemali:[0,.81,.13,.54],shote:[.027,.77,.145,.53],
     skenderbeu:[0,.68,.12,.75],tereza:[0,.776,.17,.62],teuta:[0,.623,.137,.76],
     zana:[0,.77,.17,.61],jovanbregu:[-.026,.816,.137,.57],ollga:[-.03,.80,.145,.55],
     bukura:[0,.78,.149,.58]

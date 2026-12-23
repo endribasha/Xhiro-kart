@@ -279,12 +279,11 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 - Prova: `tests/faces.py --guida` (sterzo a fondo nei due sensi e vento). Theth in media senza GPU: triangoli +3/+14%, tempo per fotogramma uguale entro il rumore. `dist/index.html` 21,94 MiB.
 - Limite: vestiti e kart di Shote, Teuta, Nora, Zana, Tereza e Mamica restano diversi dalle illustrazioni (disegno diverso, servirebbe rimodellarli).
 
-## Viso di Shote rifatto sul modello esistente (22/12/2026, campione: NON pubblicato, Endri decide)
+## Shote: cambia solo il sorriso (23/12/2026, NON pubblicato, Endri decide)
 
-- **Modellarla da zero è stata bocciata** («Piuttosto che creare da 0, forse si può migliorare viso di quella esistente»): commit precedente, `tools/blender/piloti/nuovi/`. I file restano perché il viso nuovo usa la forma di naso, labbra e occhi di `shote.py` e gli attrezzi di `scultura.py`.
-- `tools/blender/piloti/viso_shote.py <rifinita>.glb <rifinita>.json <cartella>` (40 s): parte dal kart uscito da `rifinisci.py`; alza la testa di 4 cm dal mento in su, toglie il vecchio naso e il sorriso, rimodella naso, labbra e palpebre, liscia la mandibola, e dipinge il viso dall'illustrazione (`docs/arte/scelta/`) in una zona nuova di 896 px sotto la texture di prima (1024×1920). Capelli, vestiti, mani e kart invariati. Poi `wrapkart.mjs --texture-pronta`, `portraitMarks`, build. `tutti.sh` salta Shote.
-- 54.000 triangoli, 758 KB (prima 45.000 e 683).
-- Metodo per gli altri: misurare occhi, naso, bocca e mento sul modello, scala e rotazione del viso, contorno del viso nell'illustrazione. Attenzione: spostare in profondità solo dove la superficie guarda avanti, altrimenti i lati si ripiegano (triangoli neri).
+- Endri ha **bocciato** Shote modellata da zero e il viso preso dall'illustrazione: «non è naturale. Lasciamo stare. Se proprio cambia solo il sorriso, lascia com'è tutto il resto». Non riproporre visi nuovi per gli altri piloti; gli script scartati sono nella cronologia di git (22/12).
+- `tools/blender/piloti/sorriso_shote.py <rifinita>.glb <cartella>`: tocca solo i triangoli della bocca (sorriso chiuso al posto dei denti), disegnati in una striscia in più sotto la texture (1024×1344). Poi `wrapkart.mjs --texture-pronta` con lo stesso `.json` di `rifinisci.py`. `portraitMarks` invariati. `tutti.sh` salta Shote: rifarla con `tutti.sh ... shote` e poi `sorriso_shote.py`.
+- Per tornare al ghigno: `git checkout 60f6d45 -- assets/04-game/karts/shote.glb`.
 
 ## Altri problemi noti
 
