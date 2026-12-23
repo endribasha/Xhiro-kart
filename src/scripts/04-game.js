@@ -28416,7 +28416,7 @@ void main(){
       let n = window.AudioContext || window.webkitAudioContext;
       if (!n) return;
       let c = g.ctx = new n();
-      E = c.createDynamicsCompressor(), E.threshold.value = -16, E.ratio.value = 4, A = c.createGain(), A.gain.value = 0.8, A.connect(E).connect(c.destination), B = c.createGain(), B.gain.value = g.sfxOn ? 1 : 0, B.connect(A), Q = c.createGain(), Q.gain.value = g.musicOn ? 0.55 : 0, Q.connect(A), f = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
+      E = c.createDynamicsCompressor(), E.threshold.value = -16, E.ratio.value = 4, A = c.createGain(), A.gain.value = 0.8, A.connect(E).connect(c.destination), B = c.createGain(), B.gain.value = g.sfxOn ? 1 : 0, B.connect(A), Q = c.createGain(), Q.gain.value = g.musicOn ? 0.62 : 0, Q.connect(A), g.canali = { effetti: B, musica: Q }, f = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
       let F = f.getChannelData(0);
       for (let d = 0; d < F.length; d++) F[d] = Math.random() * 2 - 1;
       D = { o1: c.createOscillator(), o2: c.createOscillator(), f: c.createBiquadFilter(), g: c.createGain() }, D.o1.type = "sawtooth", D.o2.type = "square", D.f.type = "lowpass", D.f.frequency.value = 500, D.f.Q.value = 4, D.g.gain.value = 0, D.o1.connect(D.f), D.o2.connect(D.f), D.f.connect(D.g).connect(B), D.o1.start(), D.o2.start();
@@ -28680,124 +28680,40 @@ void main(){
       let G = w(), J = 46 + Math.abs(c) * 3.3 * (F ? 1.16 : 1) + (v ? 25 : 0);
       D.o1.frequency.setTargetAtTime(J, G, 0.05), D.o2.frequency.setTargetAtTime(J * 0.5 + 1.5, G, 0.05), D.f.frequency.setTargetAtTime(380 + Math.abs(c) * 38 + (F ? 900 : 0), G, 0.06), D.g.gain.setTargetAtTime(n ? 0.05 + Math.min(0.03, Math.abs(c) * 1e-3) : 0, G, 0.08), I.gain.setTargetAtTime(n && x ? 0.045 : 0, G, 0.05);
     };
-    let h = [[[0, 7, 2], [2, 8, 1], [3, 7, 1], [4, 5, 1], [5, 4, 1], [6, 5, 1]], [[0, 7, 2], [2, 12, 2], [4, 10, 1], [5, 8, 1], [6, 7, 1]], [[0, 5, 2], [2, 8, 1], [3, 7, 1], [4, 5, 1], [5, 4, 1], [6, 1, 1]], [[0, 0, 3], [3, 4, 1], [4, 5, 1], [5, 7, 2]]], i = [[0, 7], [5, 12], [-2, 5], [0, 7]];
-    function e(n, c, F) {
-      let x = g.ctx, v = x.createOscillator(), G = x.createOscillator(), J = x.createOscillator(), d = x.createGain(), U = x.createBiquadFilter(), y = x.createGain();
-      v.type = "square", G.type = "sawtooth", v.frequency.value = n, G.frequency.value = n * 1.003, J.frequency.value = 5.6, d.gain.value = n * 7e-3, J.connect(d), d.connect(v.frequency), d.connect(G.frequency), U.type = "lowpass", U.frequency.value = 1900, U.Q.value = 2, y.gain.setValueAtTime(0, F), y.gain.linearRampToValueAtTime(0.05, F + 0.02), y.gain.setValueAtTime(0.045, F + c * 0.7), y.gain.exponentialRampToValueAtTime(8e-4, F + c), v.connect(U), G.connect(U), U.connect(y).connect(Q);
-      for (let R of [v, G, J]) R.start(F), R.stop(F + c + 0.05);
+    // ===== Musica di gara (23/12/2026): le canzoni di Endri (fatte con Suno), file a parte in musica/ =====
+    // Se ne tiene in memoria una sola (decodificata pesa ~35 MB). Il giro [da, a] gira senza stacchi: tagli e punti da tools/musica.py.
+    const xkGiri = /*XK_GIRI*/{};
+    let xkB = null, xkId = "", xkSrc = null, xkG = null, xkPrende = "", xkRiprova = 0;
+    g.mood = 0, g.song = "";
+    g.prepara = (id) => {
+      if (!g.ctx || !g.musicOn || !xkGiri[id] || xkId === id || xkPrende === id || performance.now() < xkRiprova) return;
+      xkPrende = id;
+      fetch("musica/" + id + ".mp3?v=" + xkGiri[id][2]).then((r) => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then((d) => new Promise((ok, no) => g.ctx.decodeAudioData(d, ok, no))).then((buf) => {
+        xkPrende === id && (xkB = buf, xkId = id, xkPrende = "");
+      }).catch(() => { xkPrende === id && (xkPrende = "", xkRiprova = performance.now() + 8e3); });
+    };
+    function xkFerma(t = 0.35) {
+      if (!xkSrc) return;
+      let n = g.ctx.currentTime;
+      try { xkG.gain.cancelScheduledValues(n), xkG.gain.setTargetAtTime(0, n, t / 3), xkSrc.stop(n + t * 2); } catch (e) {}
+      xkSrc = xkG = null;
     }
-    // ===== Altri brani (13/12/2026): melodie originali nello stile della musica popolare albanese =====
-    // 1 Veriu: çifteli (due corde: melodia con tremolo + bordone) e def. 2 Polifonia del Sud: iso, marrësi e kthyesi, def.
-    // 3 Valle in 9/8 (2+2+2+3): zurna, tupan, basso e accordi. Note in semitoni dalla tonica; [posizione, nota, durata] in passi.
-    function xkPluck(fr, dur, t, vol) {
-      let x = g.ctx, o = x.createOscillator(), o2 = x.createOscillator(), lp = x.createBiquadFilter(), gn = x.createGain();
-      o.type = "sawtooth", o2.type = "triangle", o.frequency.value = fr, o2.frequency.value = fr * 2.003, lp.type = "lowpass", lp.Q.value = 3;
-      lp.frequency.setValueAtTime(Math.min(9e3, fr * 9), t), lp.frequency.exponentialRampToValueAtTime(Math.max(200, fr * 1.6), t + Math.min(0.5, dur));
-      gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + 4e-3), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur);
-      o.connect(lp), o2.connect(lp), lp.connect(gn).connect(Q), o.start(t), o2.start(t), o.stop(t + dur + 0.05), o2.stop(t + dur + 0.05);
-    }
-    function xkVoice(fr, dur, t, vol, vow = 750, slide = 0) {
-      let x = g.ctx, o = x.createOscillator(), o2 = x.createOscillator(), lf = x.createOscillator(), lg = x.createGain(), bp = x.createBiquadFilter(), bp2 = x.createBiquadFilter(), gn = x.createGain();
-      o.type = "sawtooth", o2.type = "sawtooth", o2.detune.value = 9;
-      if (slide) for (let z of [o, o2]) z.frequency.setValueAtTime(fr * 2 ** (slide / 12), t), z.frequency.exponentialRampToValueAtTime(fr, t + 0.12);
-      else o.frequency.value = fr, o2.frequency.value = fr;
-      lf.frequency.value = 5.2, lg.gain.value = fr * 0.012, lf.connect(lg), lg.connect(o.frequency), lg.connect(o2.frequency);
-      bp.type = "bandpass", bp.frequency.value = vow, bp.Q.value = 2.2, bp2.type = "bandpass", bp2.frequency.value = vow * 1.9 + 400, bp2.Q.value = 3;
-      gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + Math.min(0.12, dur * 0.3)), gn.gain.setValueAtTime(vol * 0.85, t + dur * 0.8), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur);
-      o.connect(bp), o2.connect(bp), o.connect(bp2), o2.connect(bp2), bp.connect(gn), bp2.connect(gn), gn.connect(Q);
-      for (let z of [o, o2, lf]) z.start(t), z.stop(t + dur + 0.05);
-    }
-    function xkDrum(t, low, vol = 1) {
-      if (low) P(low === 2 ? 70 : 95, 0.2, "sine", 0.32 * vol, 0.45, t, Q), H(0.05, 0.06 * vol, "lowpass", 900, 200, t, Q);
-      else H(0.07, 0.09 * vol, "bandpass", 2600, 1400, t, Q, 1.5), P(330, 0.04, "triangle", 0.03 * vol, 0.7, t, Q);
-    }
-    const xkSongs = [null, {
-      name: "Veriu", dt: 0.125, len: 8, root: 146.83, bars: [
-        [[0, 7, 2], [2, 9, 1], [3, 7, 1], [4, 5, 1], [5, 4, 1], [6, 5, 2]], [[0, 4, 1], [1, 5, 1], [2, 7, 2], [4, 5, 1], [5, 4, 1], [6, 2, 2]],
-        [[0, 4, 2], [2, 5, 1], [3, 4, 1], [4, 2, 1], [5, 0, 1], [6, 2, 2]], [[0, 0, 3], [3, -2, 1], [4, 0, 4]],
-        [[0, 12, 2], [2, 10, 1], [3, 9, 1], [4, 7, 2], [6, 9, 1], [7, 10, 1]], [[0, 12, 1], [1, 10, 1], [2, 9, 2], [4, 7, 1], [5, 5, 1], [6, 7, 2]],
-        [[0, 9, 2], [2, 7, 1], [3, 5, 1], [4, 4, 1], [5, 5, 1], [6, 4, 1], [7, 2, 1]], [[0, 0, 4], [4, 7, 1], [5, 5, 1], [6, 4, 1], [7, 2, 1]]],
-      play(b, j, t, c, r, ev) {
-        for (let [pos, n, d] of ev) if (pos === j) { let fr = r * 2 * 2 ** (n / 12); xkPluck(fr, c * d + 0.25, t, 0.09); if (d >= 2) for (let k = 1; k < d * 2; k++) xkPluck(fr, c * 0.6, t + k * c / 2, 0.05); }
-        j % 2 === 0 && xkPluck(r * (j % 4 === 0 ? 1 : 1.5), c * 1.8, t, 0.06);
-        j === 0 || j === 4 ? xkDrum(t, 1, 0.9) : j % 2 === 1 && xkDrum(t, 0, 0.7);
-      } }, {
-      name: "Polifonia e Jugut", dt: 0.15, len: 8, root: 98, second: [5, 3, 5, -2], bars: [
-        [[0, 7, 3], [3, 10, 1], [4, 12, 2], [6, 10, 2]], [[0, 7, 2], [2, 5, 2], [4, 7, 4]],
-        [[0, 10, 2], [2, 12, 1], [3, 10, 1], [4, 7, 2], [6, 5, 2]], [[0, 3, 2], [2, 5, 2], [4, 0, 4]]],
-      play(b, j, t, c, r, ev) {
-        j === 0 && (xkVoice(r, c * 8.4, t, 0.075, 520), xkVoice(r * 2 * 2 ** (this.second[b % 4] / 12), c * 8.2, t, 0.055, 700));
-        for (let [pos, n, d] of ev) if (pos === j) xkVoice(r * 4 * 2 ** (n / 12), c * d * 1.02, t, 0.08, 880, n > 6 ? -1 : 0);
-        b % 8 === 7 && j === 6 && xkVoice(r * 8, c * 2, t, 0.02, 1300, 2);
-        j === 0 || j === 3 ? xkDrum(t, 1, 0.8) : j === 6 ? xkDrum(t, 2, 0.6) : (j === 2 || j === 5 || j === 7) && xkDrum(t, 0, 0.6);
-      } }, {
-      name: "Valle 9/8", dt: 0.1, len: 9, root: 146.83, bars: [
-        [[0, 12, 2], [2, 10, 2], [4, 8, 2], [6, 7, 3]], [[0, 8, 1], [1, 7, 1], [2, 5, 2], [4, 4, 2], [6, 5, 1], [7, 4, 1], [8, 1, 1]],
-        [[0, 0, 2], [2, 4, 2], [4, 5, 2], [6, 7, 1], [7, 8, 1], [8, 10, 1]], [[0, 12, 2], [2, 13, 1], [3, 12, 1], [4, 10, 2], [6, 7, 3]],
-        [[0, 8, 2], [2, 7, 2], [4, 5, 1], [5, 4, 1], [6, 5, 1], [7, 4, 1], [8, 1, 1]], [[0, 0, 6], [6, 1, 1], [7, 4, 1], [8, 5, 1]]],
-      play(b, j, t, c, r, ev) {
-        let up = Math.floor(b / 6) % 2 ? 2 : 1;
-        for (let [pos, n, d] of ev) if (pos === j) e(r * up * 2 ** (n / 12), c * d * 0.95, t);
-        j === 0 ? xkDrum(t, 2, 1) : j === 6 ? xkDrum(t, 1, 0.9) : (j === 2 || j === 4 || j === 7 || j === 8) && xkDrum(t, 0, 0.8);
-        (j === 0 || j === 6) && P(r / 2 * (j ? 1.5 : 1), c * 2, "triangle", 0.13, 1, t, Q);
-        (j === 2 || j === 4) && [0, 4, 7].forEach((k) => P(r * 2 ** (k / 12), c * 0.8, "square", 0.012, 1, t, Q));
-      } }, {
-      // 4 Napolon: ballo cittadino veloce in 2/4 (melodia originale): clarinetto, fisarmonica a contrattempo, basso "um-pa", def
-      name: "Napolon", dt: 0.105, len: 8, root: 110, chords: [0, 7, 0, 7, 0, 5, 7, 0], bars: [
-        [[0, 7, 1], [1, 8, 1], [2, 7, 1], [3, 5, 1], [4, 3, 2], [6, 5, 1], [7, 3, 1]], [[0, 2, 1], [1, 3, 1], [2, 5, 1], [3, 3, 1], [4, 2, 2], [6, -1, 2]],
-        [[0, 0, 1], [1, 2, 1], [2, 3, 1], [3, 5, 1], [4, 7, 1], [5, 8, 1], [6, 7, 1], [7, 5, 1]], [[0, 7, 3], [3, 8, 1], [4, 7, 2], [6, 11, 1], [7, 12, 1]],
-        [[0, 12, 2], [2, 11, 1], [3, 12, 1], [4, 14, 1], [5, 12, 1], [6, 11, 1], [7, 8, 1]], [[0, 8, 2], [2, 12, 1], [3, 8, 1], [4, 5, 1], [5, 3, 1], [6, 2, 2]],
-        [[0, 3, 1], [1, 5, 1], [2, 3, 1], [3, 2, 1], [4, -1, 1], [5, 2, 1], [6, 5, 1], [7, 2, 1]], [[0, 0, 4], [4, 7, 1], [5, 5, 1], [6, 3, 1], [7, 2, 1]]],
-      clar(fr, dur, t, vol) {
-        let x = g.ctx, o = x.createOscillator(), o2 = x.createOscillator(), lf = x.createOscillator(), lg = x.createGain(), lp = x.createBiquadFilter(), gn = x.createGain();
-        o.type = "square", o2.type = "triangle", o.frequency.value = fr, o2.frequency.value = fr, lf.frequency.value = 6.2, lg.gain.value = fr * 6e-3;
-        lf.connect(lg), lg.connect(o.frequency), lg.connect(o2.frequency), lp.type = "lowpass", lp.frequency.value = Math.min(6e3, fr * 4.5), lp.Q.value = 1.2;
-        gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + 0.015), gn.gain.setValueAtTime(vol * 0.8, t + dur * 0.85), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur);
-        o.connect(lp), o2.connect(lp), lp.connect(gn).connect(Q);
-        for (let z of [o, o2, lf]) z.start(t), z.stop(t + dur + 0.05);
-      },
-      acc(fr, dur, t, vol) {
-        let x = g.ctx, lp = x.createBiquadFilter(), gn = x.createGain();
-        lp.type = "lowpass", lp.frequency.value = 2400, gn.gain.setValueAtTime(0, t), gn.gain.linearRampToValueAtTime(vol, t + 0.01), gn.gain.exponentialRampToValueAtTime(6e-4, t + dur), lp.connect(gn).connect(Q);
-        for (let dt of [-7, 7]) { let o = x.createOscillator(); o.type = "sawtooth", o.frequency.value = fr, o.detune.value = dt, o.connect(lp), o.start(t), o.stop(t + dur + 0.05); }
-      },
-      play(b, j, t, c, r, ev) {
-        let ch = this.chords[b % 8], tones = ch === 7 ? [7, 11, 14] : ch === 5 ? [5, 8, 12] : [0, 3, 7], up = Math.floor(b / 8) % 2 ? 2 : 1;
-        for (let [pos, n, d] of ev) if (pos === j) this.clar(r * 4 * up * 2 ** (n / 12), c * d * 0.97, t, 0.085);
-        (j === 0 || j === 4) && P(r / 2 * 2 ** ((ch + (j ? 7 : 0)) / 12), c * 1.6, "triangle", 0.16, 1, t, Q);
-        (j === 2 || j === 6) && tones.forEach((k) => this.acc(r * 2 * 2 ** (k / 12), c * 1.2, t, 0.022));
-        j === 0 ? xkDrum(t, 2, 1) : j === 4 ? xkDrum(t, 1, 0.8) : j === 2 || j === 6 ? xkDrum(t, 0, 0.9) : (j === 3 || j === 7) && xkDrum(t, 0, 0.4);
-      } }];
-    g.song = 0;
-    g.songs = ["Xhiro", ...xkSongs.slice(1).map((z) => z.name)];
-    function xkMusic() {
-      let n = g.ctx, S = xkSongs[g.song], c = S.dt / g.tempo;
-      for (; g.next < n.currentTime + 0.25; ) {
-        let x = g.step++, b = Math.floor(x / S.len), j = x % S.len;
-        S.play(b, j, g.next, c, S.root, S.bars[b % S.bars.length]), g.next += c;
-      }
-    }
-    return g.mood = 0, g.music = () => {
+    return g.music = () => {
       if (!g.ctx || !g.playing) return;
-      if (g.song && !g.mood) return xkMusic();
-      let n = g.ctx, c = 0.118 / g.tempo * (g.mood ? 1.1 : 1), F = g.mood ? 2 ** (-5 / 12) : 1;
-      for (; g.next < n.currentTime + 0.25; ) {
-        let x = g.step++, v = g.next, G = Math.floor(x / 7) % 4, J = x % 7, d = Math.floor(x / 28);
-        if ((J === 0 || J === 4) && (P(J === 0 ? 92 : 80, 0.16, "sine", J === 0 ? 0.36 : 0.26, 0.45, v, Q), H(0.03, 0.08, "highpass", 2500, 1500, v, Q)), (J === 2 || J === 6) && H(0.06, 0.07, "highpass", 5e3, 3e3, v, Q), J === 0 || J === 4) {
-          let U = i[G][J === 0 ? 0 : 1];
-          P(73.42 * F * 2 ** (U / 12), c * (J === 0 ? 3.5 : 2.5), "triangle", 0.16, 1, v, Q);
-        }
-        for (let [U, y, R] of h[G]) U === J && d % 4 !== 3 && e(293.66 * F * 2 ** ((y + (d % 2 && !g.mood ? 12 : 0)) / 12), c * R * 0.95, v);
-        J % 2 === 1 && P(587 * F * 2 ** (i[G][0] / 12), 0.05, "triangle", 0.025, 1, v, Q), g.mood && J === 0 && G % 2 === 0 && (P(55 * F, c * 12, "sine", 0.12, 0.99, v, Q), P(1318 * F, 0.9, "sine", 0.018, 1, v, Q)), g.next += c;
+      if (!xkSrc) {
+        if (xkId !== g.song) return g.prepara(g.song);
+        if (!g.musicOn) return;
+        xkSrc = g.ctx.createBufferSource(), xkG = g.ctx.createGain(), xkSrc.buffer = xkB, xkSrc.loop = true, xkSrc.loopStart = xkGiri[xkId][0], xkSrc.loopEnd = xkGiri[xkId][1], xkSrc.connect(xkG).connect(Q), xkSrc.start(), xkSrc.xkT = 1;
       }
-    }, g.startMusic = () => {
-      g.ctx && (g.playing = true, g.next = Math.max(g.next, g.ctx.currentTime + 0.05));
+      xkSrc.xkT !== g.tempo && (xkSrc.xkT = g.tempo, xkSrc.playbackRate.setTargetAtTime(g.tempo, g.ctx.currentTime, 0.25));
+    }, g.startMusic = (id) => {
+      g.ctx && (xkFerma(0.1), g.song = id, g.playing = true, g.prepara(id));
     }, g.stopMusic = () => {
-      g.playing = false;
+      g.playing = false, xkFerma();
     }, g.setSfx = (n) => {
       g.sfxOn = n, B && (B.gain.value = n ? 1 : 0), window.XAD && XAD.sound(g.sfxOn || g.musicOn);
     }, g.setMusic = (n) => {
-      g.musicOn = n, Q && (Q.gain.value = n ? 0.55 : 0), window.XAD && XAD.sound(g.sfxOn || g.musicOn);
+      g.musicOn = n, Q && (Q.gain.value = n ? 0.62 : 0), window.XAD && XAD.sound(g.sfxOn || g.musicOn);
     }, g.tick = (n) => {
       g.comboT > 0 && (g.comboT -= n), g.music();
     }, g.suspend = (n) => {
@@ -29511,14 +29427,14 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
       wA(iA, XA, mA);
     }
     function wA(iA, XA, mA) {
-      L.setMode(iA), L.setRun(XA, mA), L.show(null), E.forEach((k2) => k2.silhouette(false)), H.setup(iA, XA, mA, sC, iA === "coppa" ? { roster: J.roster, slots: k() } : iA === "boss" ? { boss: N[j] } : window.__mp && window.__mp.opts() || {}), H.bossId = iA === "boss" ? j : -1, E.forEach((m2, k2) => m2.root.scale.setScalar(iA === "boss" && k2 === N[j].ch ? 1.2 : 1)), iA === "boss" && XK.ev("boss_start_" + N[j].id), f.setBoss && f.setBoss(iA === "boss" ? N[j].cfg[mA] || N[j].cfg.normale : null), H.botDiff = fQ.get("botdiff") || "difficile", S3(H.karts.map((aB) => ZB[aB.ch ?? aB.char ?? aB.idx]?.id).filter(Boolean)), i.mood = iA === "boss" ? 1 : 0, YA = { curse: false, laughT: 0 }, xA("#bSuper img").src = G[XA];
+      L.setMode(iA), L.setRun(XA, mA), L.show(null), E.forEach((k2) => k2.silhouette(false)), H.setup(iA, XA, mA, sC, iA === "coppa" ? { roster: J.roster, slots: k() } : iA === "boss" ? { boss: N[j] } : window.__mp && window.__mp.opts() || {}), H.bossId = iA === "boss" ? j : -1, E.forEach((m2, k2) => m2.root.scale.setScalar(iA === "boss" && k2 === N[j].ch ? 1.2 : 1)), iA === "boss" && XK.ev("boss_start_" + N[j].id), f.setBoss && f.setBoss(iA === "boss" ? N[j].cfg[mA] || N[j].cfg.normale : null), H.botDiff = fQ.get("botdiff") || "difficile", S3(H.karts.map((aB) => ZB[aB.ch ?? aB.char ?? aB.idx]?.id).filter(Boolean)), i.mood = iA === "boss" ? 1 : 0, i.prepara(i.mood ? "mali" : xkSongFor(I.id)), YA = { curse: false, laughT: 0 }, xA("#bSuper img").src = G[XA];
       for (let aB of x) aB.doll.visible = aB.bubble.visible = aB.aura.visible = false;
       EA(), CA(0), o.party(0), Z = "intro", fA = 0, gA = false, W = 0, X = 1, a = false;
       let qA = H.player;
       for (let aB of H.karts) aB.sync(1, 0);
       let rB = Math.sin(qA.camYaw), vA = Math.cos(qA.camYaw), kA = new V(qA.pos.x - rB * 5.5, qA.pos.y + qA.model.top + 0.55, qA.pos.z - vA * 5.5), TB = new V(qA.pos.x + rB * 7, qA.pos.y + 0.9, qA.pos.z + vA * 7), ZA = sC || fQ.has("skip") ? 0.4 : 3, AB = f.intro(qA);
       window.__mp && window.__mp.onStart(H), D.fly([...AB.pos, kA], [...AB.look, TB.clone(), TB], window.__mp && window.__mp.split() ? 0.4 : ZA, () => {
-        Z = "race", D.mode = "chase", D.snapBehind(qA), i.song = xkSongFor(I.id), i.step = 0, i.startMusic(), i.tempo = 1;
+        Z = "race", D.mode = "chase", D.snapBehind(qA), i.tempo = 1, i.startMusic(i.mood ? "mali" : xkSongFor(I.id));
         window.__xkT && window.__xkT("race", { mode: (H.players && H.players.length > 1 ? "tv-" : "") + H.mode, track: I.id, pilot: qA.def.id, n: H.players ? H.players.length : 1 });
       }), L.racing(true, e), n.enable(true), n.clear(), L.msg(iA === "tempo" ? `PROVA A TEMPO<small>${I.name} \xB7 3 giri contro il cronometro</small>` : iA === "coppa" ? `GARA ${J.race + 1}/4<small>${I.name} \xB7 ${H.diff.name} \xB7 ${r(J).name}</small>` : iA === "boss" ? `${N[j].Name.toUpperCase()}<small>${N[j].where} \xB7 uno contro uno \xB7 ${hg.laps} giri</small>` : `${I.name.toUpperCase()}<small>${H.diff.name} \xB7 ${hg.laps} giri</small>`, 2.4), iA === "boss" && setTimeout(() => {
         (Z === "intro" || Z === "race") && JA(0.9);
@@ -29530,14 +29446,12 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
     // (oggetti lanciati, scie delle ruote, scudi, aure), con le luci e il bersaglio di disegno della gara: niente scatti al primo uso.
     // Con KHR_parallel_shader_compile la compilazione va in parallelo e non ferma il disegno.
     // Gli shader dell'ombra si preparano solo disegnando: un esemplare minuscolo degli oggetti passa qualche fotogramma accanto al pilota.
-    // musica per città: nord, sud con la polifonia, valle per le città del centro e del Kosovo; Berat tiene il brano di sempre
+    // musica per città: neon = Neon Velocity (città e notte), mali = Final Lap of the Mountain (montagne, burrasca e boss), turbo = Turbo Balkan Boost (le altre)
     function xkSongFor(id) {
       id = String(id || "");
-      if (/shkoder|theth/.test(id)) return 1;
-      if (/gjirokaster|valona|ksamil|gumenica/.test(id)) return 2;
-      if (/prizren|pogradec|kruje/.test(id)) return 3;
-      if (/tirana|durres/.test(id)) return 4;
-      return 0;
+      if (/tirana|durres|valona|beratnata/.test(id)) return "neon";
+      if (/theth|shkoder|kruje|pogradecstuhi/.test(id)) return "mali";
+      return "turbo";
     }
     function xkWarm(pl) {
       const R = A.R, w = P && P.warm ? P.warm() : null, prev = R.getRenderTarget();

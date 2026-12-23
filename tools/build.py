@@ -2,7 +2,7 @@
 """Ricompone il gioco in un solo HTML: dist/index.html (+ dist/pad/index.html per i telefoni).
 Uso: python3 tools/build.py            (controlla anche il limite di 25 MiB del sito)
 """
-import re, os, json, base64, sys, shutil
+import re, os, json, base64, sys, shutil, hashlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMIT = 25 * 1024 * 1024
 def build():
@@ -16,6 +16,10 @@ def build():
             d = os.path.join(ROOT, 'assets', '04-game', 'scelta')
             ids = sorted(f[:-5] for f in os.listdir(d) if f.endswith('.webp')) if os.path.isdir(d) else []
             code = code.replace('/*XK_SCELTA*/', ', '.join(f'{i}: "data:image/webp;base64,__ASSET__04-game/scelta/{i}.webp__"' for i in ids))
+        if '/*XK_GIRI*/{}' in code:  # canzoni di gara (tools/musica.py): punti del giro + sigla del file, che resta a parte in dist/musica/
+            m = os.path.join(ROOT, 'assets', 'musica'); g = {k: v for k, v in json.load(open(os.path.join(m, 'giri.json'))).items() if os.path.exists(os.path.join(m, k + '.mp3'))}
+            if len(g) < 3: print('ATTENZIONE: mancano le canzoni in assets/musica/ (non sono nel repository pubblico: scaricale dal sito, musica/<id>.mp3, o rifalle con tools/musica.py)')
+            code = code.replace('/*XK_GIRI*/{}', json.dumps({k: v + [hashlib.sha1(open(os.path.join(m, k + '.mp3'), 'rb').read()).hexdigest()[:8]] for k, v in g.items()}))
         code = re.sub(r'__ASSET__([A-Za-z0-9_./-]+?)__', asset, code)
         shell = shell.replace(f'<!--SCRIPT:{n}-->', code, 1)
     os.makedirs(os.path.join(ROOT, 'dist'), exist_ok=True)
@@ -111,6 +115,9 @@ def build_app_files(shell_html):
     open(os.path.join(out, 'sw.js'), 'w', encoding='utf-8').write(GAME_SW % hashlib.sha1(shell_html.encode()).hexdigest()[:8])
     for f in ['icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']:
         shutil.copyfile(os.path.join(ROOT, 'assets', 'app', f), os.path.join(out, f))
+    os.makedirs(os.path.join(out, 'musica'), exist_ok=True)
+    for f in sorted(os.listdir(os.path.join(ROOT, 'assets', 'musica'))):
+        if f.endswith('.mp3'): shutil.copyfile(os.path.join(ROOT, 'assets', 'musica', f), os.path.join(out, 'musica', f))
     # pagina "Scarica": le due app con la loro icona
     ff = re.search(r"@font-face\s*\{font-family:'Luckiest Guy'[^}]*\}", shell_html).group(0)
     ff += '\n' + '\n'.join(m for m in re.findall(r"@font-face\s*\{font-family:'Fredoka'[^}]*\}", shell_html)[:1])
@@ -120,4 +127,4 @@ def build_app_files(shell_html):
     print('dist/: manifest.json, sw.js, icone · dist/scarica/index.html', f'{len(page.encode())/1024:.0f} KiB')
 if __name__ == '__main__':
     h, m = build(); build_app_files(h); build_pad(h, m)
-    print('Pubblicare: index.html, manifest.json, sw.js, le 4 icone, e le cartelle pad/ e scarica/ intere.')
+    print('Pubblicare: index.html, manifest.json, sw.js, le 4 icone, e le cartelle pad/, scarica/ e musica/ intere.')

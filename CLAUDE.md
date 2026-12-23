@@ -43,7 +43,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 - **Limite di peso: 25 MiB** per file (Cloudflare). Dal 12/12/2026 `dist/index.html` è a 16,72 MiB: margine ~8,3 MiB (i nuovi kart pesano 250–540 KB l'uno; tolti 54 file non più usati e i kart di Hija e Shtriga). Leve se servisse spazio: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora 1063 KB, Zana, Qemali, Genti, Shote), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
-- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e anche `manifest.json`, `sw.js` e le 4 icone (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) di `dist/`, più **le cartelle intere** `dist/pad/` (app Xhiro Pad) e `dist/scarica/` (pagina con le due app) in `.../xhirokart/`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
+- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e anche `manifest.json`, `sw.js` e le 4 icone (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) di `dist/`, più **le cartelle intere** `dist/pad/` (app Xhiro Pad) e `dist/scarica/` (pagina con le due app) e `dist/musica/` (canzoni) in `.../xhirokart/`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
 - Generazioni a pagamento su Higgsfield: stimare i crediti e chiedere conferma prima.
 - Non aggiungere personaggi o marchi protetti.
@@ -172,7 +172,7 @@ Da fare dopo: provare su PC vero e TV (fluidità con i fari su 8 kart e in split
 
 ## Musica, tasti e notte (12/12/2026)
 
-- **Musica per città** (in `04-game.js`, audio sintetizzato): `xkSongs` (1 Veriu: çifteli a tremolo e bordone; 2 Polifonia e Jugut: iso + seconda voce + voce guida con formanti; 3 Valle 9/8: zurna, tupan, basso; 4 Napolon: ballo cittadino in 2/4 con clarinetto, fisarmonica a contrattempo e basso um-pa, melodia originale), `xkMusic()` sequencer, `xkSongFor(id)`: Scutari/Theth → Veriu; Argirocastro/Valona/Ksamil/Gumenica → Polifonia; Prizren/Pogradec/Kruja → Valle; Tirana/Durazzo → Napolon; le altre (Berat) la canzone originale 7/8. Ascolto offline: `tests/out/musica-*.mp3`.
+- **Musica per città** (SUPERATA il 23/12, vedi «Musica») (in `04-game.js`, audio sintetizzato): `xkSongs` (1 Veriu: çifteli a tremolo e bordone; 2 Polifonia e Jugut: iso + seconda voce + voce guida con formanti; 3 Valle 9/8: zurna, tupan, basso; 4 Napolon: ballo cittadino in 2/4 con clarinetto, fisarmonica a contrattempo e basso um-pa, melodia originale), `xkMusic()` sequencer, `xkSongFor(id)`: Scutari/Theth → Veriu; Argirocastro/Valona/Ksamil/Gumenica → Polifonia; Prizren/Pogradec/Kruja → Valle; Tirana/Durazzo → Napolon; le altre (Berat) la canzone originale 7/8. Ascolto offline: `tests/out/musica-*.mp3`.
 - **Tasti PC**: C (o L) = super, V = cambia telecamera (prima C faceva tutte e due).
 - **Scelta del pilota**: vedi «Schermata di scelta del pilota» più sotto (solo quadratini).
 - **Notte**: in `setEnv` un fattore k dalla luminanza della nebbia abbassa emisfera (×1−0,5k) e luna (×1−0,6k) e alza un po' il bloom (`xkBloom`); `xkFill` 0,4. FOV in boost più stretto (+3,5).
@@ -289,7 +289,15 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 
 - `promo/video-piloti/`: un pilota in 5 città, 10 s, 1080×1920, testi solo in albanese, musica del gioco. Prima Skënderbeu, Ismail Qemali, Jovan Bregu, Teto Ollga, Isa Boletini.
 - `piano.py` = città, inquadratura e secondi di gara per scena; `gira.py <pilota> --anteprima [--scene 1,3]` = 3 foto per scena (15 s l'una); `tutti.sh ["pilota n" ...]` = riprese vere (~80 s a scena, due alla volta); `monta.py [pilota]` = montaggio. La gara è vera, guidata dall'autopilota, e i fotogrammi si disegnano uno alla volta (30 al secondo esatti anche senza GPU). I rivali tra telecamera e pilota vengono nascosti.
-- **Musica**: Endri ha bocciato le canzoni sintetiche del gioco («pessime»), e anche l'idea folk («più musica da gioco, non da matrimonio albanese»). Le genera lui con Suno dai nostri prompt (strumentale, arcade, solo un accento albanese). Prima arrivata: `musica/turbo-balkan-boost.mp3` (2:50, 167-169 battiti al minuto, ritornello a 24,95 s e a 104 s). `monta.py <pilota> [--parti]`: cambi di città a tempo (`BATTITI`), `--parti` fa anche la versione dall'inizio della canzone. Da fare dopo il suo sì: gli altri 4 video e la musica in gara (file a parte sul sito, non dentro l'HTML).
+- Canzone di ogni video in `monta.py` (`QUALE`): cambi di città sui battiti, si parte dal punto in cui la canzone entra nel vivo. Niente «5 qytete · 10 sekonda» (tolto da Endri).
+
+## Musica (23/12/2026)
+
+- Endri ha bocciato le canzoni sintetiche («pessime»: tolte dal codice) e l'idea folk («più musica da gioco, non da matrimonio albanese»). Le canzoni le fa lui con Suno dai nostri prompt: strumentali, arcade, solo un accento albanese.
+- Tre canzoni, file a parte in `dist/musica/` (**da pubblicare con il resto**): `neon` = Neon Velocity (Tirana, Durazzo, Valona, Berat a mezzanotte), `mali` = Final Lap of the Mountain (Theth, Scutari, Kruja, burrasca, tutti i boss), `turbo` = Turbo Balkan Boost (le altre). Scelta in `xkSongFor`.
+- `tools/musica.py <cartella originali>`: taglio, giro senza stacchi, -16 LUFS → `assets/musica/<id>.mp3` + `giri.json`. Gli mp3 **non** sono nel repository (è pubblico): originali da Endri, tagli dal sito.
+- Nel gioco (`g.prepara`, `g.music`): si scarica solo la canzone della pista, durante il volo d'inizio; ultimo giro ×1,08; se il file non arriva la gara resta senza musica e riprova ogni 8 s.
+- Prova: `tests/musica.py --piste tirana` (anche `boss`). Uso commerciale: serve l'abbonamento Suno attivo quando si genera (da confermare con Endri).
 
 ## Altri problemi noti
 
