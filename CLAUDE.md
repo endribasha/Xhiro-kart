@@ -279,11 +279,17 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 - Prova: `tests/faces.py --guida` (sterzo a fondo nei due sensi e vento). Theth in media senza GPU: triangoli +3/+14%, tempo per fotogramma uguale entro il rumore. `dist/index.html` 21,94 MiB.
 - Limite: vestiti e kart di Shote, Teuta, Nora, Zana, Tereza e Mamica restano diversi dalle illustrazioni (disegno diverso, servirebbe rimodellarli).
 
-## Shote: cambia solo il sorriso (23/12/2026, NON pubblicato, Endri decide)
+## Shote: cambia solo il sorriso (23/12/2026, pubblicato con l'ok di Endri, commit 1097d44 del sito)
 
 - Endri ha **bocciato** Shote modellata da zero e il viso preso dall'illustrazione: «non è naturale. Lasciamo stare. Se proprio cambia solo il sorriso, lascia com'è tutto il resto». Non riproporre visi nuovi per gli altri piloti; gli script scartati sono nella cronologia di git (22/12).
 - `tools/blender/piloti/sorriso_shote.py <rifinita>.glb <cartella>`: tocca solo i triangoli della bocca (sorriso chiuso al posto dei denti), disegnati in una striscia in più sotto la texture (1024×1344). Poi `wrapkart.mjs --texture-pronta` con lo stesso `.json` di `rifinisci.py`. `portraitMarks` invariati. `tutti.sh` salta Shote: rifarla con `tutti.sh ... shote` e poi `sorriso_shote.py`.
 - Per tornare al ghigno: `git checkout 60f6d45 -- assets/04-game/karts/shote.glb`.
+
+## Video dei piloti per Instagram (23/12/2026)
+
+- `promo/video-piloti/`: un pilota in 5 città, 10 s, 1080×1920, testi solo in albanese, musica del gioco. Prima Skënderbeu, Ismail Qemali, Jovan Bregu, Teto Ollga, Isa Boletini.
+- `piano.py` = città, inquadratura e secondi di gara per scena; `gira.py <pilota> --anteprima [--scene 1,3]` = 3 foto per scena (15 s l'una); `tutti.sh ["pilota n" ...]` = riprese vere (~80 s a scena, due alla volta); `monta.py [pilota]` = montaggio. La gara è vera, guidata dall'autopilota, e i fotogrammi si disegnano uno alla volta (30 al secondo esatti anche senza GPU). I rivali tra telecamera e pilota vengono nascosti.
+- Per la musica servono i `tests/out/musica-*.mp3` (non sono nel repository).
 
 ## Altri problemi noti
 
