@@ -297,7 +297,11 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 - Tre canzoni, file a parte in `dist/musica/` (**da pubblicare con il resto**): `neon` = Neon Velocity (Tirana, Durazzo, Valona, Berat a mezzanotte), `mali` = Final Lap of the Mountain (Theth, Scutari, Kruja, burrasca, tutti i boss), `turbo` = Turbo Balkan Boost (le altre). Scelta in `xkSongFor`.
 - `tools/musica.py <cartella originali>`: taglio, giro senza stacchi, -16 LUFS → `assets/musica/<id>.mp3` + `giri.json`. Gli mp3 **non** sono nel repository (è pubblico): originali da Endri, tagli dal sito.
 - Nel gioco (`g.prepara`, `g.music`): si scarica solo la canzone della pista, durante il volo d'inizio; ultimo giro ×1,08; se il file non arriva la gara resta senza musica e riprova ogni 8 s.
-- Prova: `tests/musica.py --piste tirana` (anche `boss`). Uso commerciale: serve l'abbonamento Suno attivo quando si genera (da confermare con Endri).
+- Prova: `tests/musica.py --piste tirana` (anche `boss`). Pubblicate sul sito il 24/12/2026 (commit 9d5fc2f). Le canzoni vengono dal piano gratuito di Suno (uso solo personale secondo Suno): Endri lo sa e ha deciso di metterle comunque; se si abbona, rigenerarle e sostituirle.
+
+## Meme per Instagram (24/12/2026)
+
+- Richiesta: «umorismo stupido, che parla alla pancia», in albanese, da mandare agli amici. `promo/meme/meme.py` fa 6 immagini 1080×1350 con i piloti illustrati (`docs/arte/`). Mai Nënë Tereza né Baba Tomor; evitati anche Jovan Bregu e Teto Ollga (diritti). `foto/` viene da `video-piloti/scene/` (non nel repository).
 
 ## Altri problemi noti
 
