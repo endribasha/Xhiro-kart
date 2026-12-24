@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Luckiest+Guy&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fffdf6,#15161a);--ink:light-dark(#1a1a1a,#f6f1e7);--soft:light-dark(#625d52,#b8b2a4);--sun:#ffc93c;--red:light-dark(#c4161b,#ff7066);--line:light-dark(#e6dfce,#34363d);--card:light-dark(#f6f1e7,#20222a);--ok:light-dark(#1f7a45,#57c98a);
---Pilota:light-dark(#c4161b,#ff7066);--Città:light-dark(#1f5fbf,#7db4ff);--Oggetto:light-dark(#8a5200,#ffb347);--Poster:light-dark(#6a35a8,#c79bff);--Storia:light-dark(#625d52,#b8b2a4);--Prepara:light-dark(#1f7a45,#57c98a)}
+--Pilota:light-dark(#c4161b,#ff7066);--Città:light-dark(#1f5fbf,#7db4ff);--Oggetto:light-dark(#8a5200,#ffb347);--Poster:light-dark(#6a35a8,#c79bff);--Storia:light-dark(#625d52,#b8b2a4);--Prepara:light-dark(#1f7a45,#57c98a);--Meme:light-dark(#b0186f,#ff8fcf)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-top:16px}
@@ -36,7 +36,9 @@ header{color-scheme:light}
 .day.has::after{content:"";width:100%;height:9px;border-radius:4px;background:var(--c);margin-top:auto}
 .day.wait::after{background:repeating-linear-gradient(90deg,var(--c) 0 6px,transparent 6px 10px)}
 .day.done::after{content:"✓";background:none;color:var(--ok);height:auto;font-weight:700;line-height:1}
+.day.due:not(.done)::after{background:linear-gradient(90deg,var(--Meme) 0 50%,var(--c) 50%)}
 .day.sel{outline:3px solid var(--ink)}
+.due-t{margin-top:44px;padding-top:26px;border-top:3px solid var(--line)}
 .day.today b{background:var(--red);color:var(--bg);border-radius:99px;padding:0 7px}
 button:focus-visible,label:focus-within,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .det{background:var(--card);border-radius:18px;padding:clamp(16px,3vw,30px)}
@@ -75,8 +77,8 @@ dialog img{max-width:96vw;max-height:94vh;display:block;border-radius:8px}
 <body>
 <header class="band"><div class="wrap">
 <h1>Calendario Instagram di Xhiro Kart</h1>
-<p>Tocca un giorno. Trovi il prompt e le immagini di riferimento per creare il poster con ChatGPT, poi la scheda, la storia e la didascalia in albanese. Dopo aver pubblicato, segna «Fatto».</p>
-<div class="legend"><span style="--c:var(--Pilota)">Pilota</span><span style="--c:var(--Città)">Città</span><span style="--c:var(--Oggetto)">Oggetto</span><span style="--c:var(--Poster)">Poster già pronto</span><span style="--c:var(--Storia)">Solo storia</span><span style="--c:var(--Prepara)">Da preparare</span></div>
+<p>Tocca un giorno. Trovi il prompt e le immagini di riferimento per creare il poster con ChatGPT, poi la scheda, la storia e la didascalia in albanese. I meme sono già pronti. Dopo aver pubblicato, segna «Fatto».</p>
+<div class="legend"><span style="--c:var(--Pilota)">Pilota</span><span style="--c:var(--Città)">Città</span><span style="--c:var(--Oggetto)">Oggetto</span><span style="--c:var(--Poster)">Poster già pronto</span><span style="--c:var(--Storia)">Solo storia</span><span style="--c:var(--Meme)">Meme già pronto</span><span style="--c:var(--Prepara)">Da preparare</span></div>
 </div></header>
 <main class="band"><div class="wrap layout"><div id="cal"></div><section id="det" class="det" aria-live="polite"></section></div></main>
 <section class="band alt"><div class="wrap">
@@ -87,7 +89,7 @@ dialog img{max-width:96vw;max-height:94vh;display:block;border-radius:8px}
 <section class="band alt"><div class="wrap">
 <h2>Per i giorni vuoti</h2>
 <ul>
-<li>I 5 video clickbait di Xhiro Kart che hai già: uno a settimana come reel, se non li hai ancora usati.</li>
+<li>I reel che hai già: i 5 video dei piloti e i 5 video clickbait. Uno a settimana, se non li hai ancora usati.</li>
 <li>Una sfida tra due piloti: due poster affiancati nella storia e il sondaggio «Kush fiton?».</li>
 <li>Se un post al giorno è troppo, salta prima gli oggetti: piloti e città contano di più.</li>
 </ul>
@@ -107,6 +109,7 @@ const byDay=Object.fromEntries(POST.map((p,i)=>[p.data,i])),oggi=key(new Date())
 let done={},db=null,DL=null,cur,rit=0,scelto=false;
 try{done=JSON.parse(localStorage.getItem('xk-fatti')||'{}')}catch(e){}
 const idFatto=k=>k+'-instagram';
+const fatto=p=>!!(done[p.data]&&(!p.anche||done[p.anche.k]));
 async function segna(k,v){
   if(v)done[k]=1;else delete done[k];
   try{localStorage.setItem('xk-fatti',JSON.stringify(done))}catch(e){}
@@ -118,28 +121,33 @@ function mese(y,m,da,a){
   let h='<div class="month"><h2>'+MM[m]+' '+y+'</h2><div class="grid">'+['lun','mar','mer','gio','ven','sab','dom'].map(w=>'<div class="wd">'+w+'</div>').join('')+'<div></div>'.repeat(off);
   for(let g=da;g<=n;g++){
     const k=key(new Date(y,m,g)),p=POST[byDay[k]];
-    const c='day'+(p?' has':'')+(k===oggi?' today':'')+(p&&done[k]?' done':'')+(p&&p.ver?' wait':'')+(k===cur?' sel':'');
-    h+=p?'<button class="'+c+'" data-k="'+k+'" style="--c:var(--'+p.tipo+')" aria-label="'+g+' '+MM[m]+': '+esc(p.tipo+', '+p.titolo)+(done[k]?', fatto':'')+'"><b>'+g+'</b></button>':'<div class="'+c+'"><b>'+g+'</b></div>';
+    const c='day'+(p?' has':'')+(k===oggi?' today':'')+(p&&p.anche?' due':'')+(p&&fatto(p)?' done':'')+(p&&p.ver?' wait':'')+(k===cur?' sel':'');
+    h+=p?'<button class="'+c+'" data-k="'+k+'" style="--c:var(--'+p.tipo+')" aria-label="'+g+' '+MM[m]+': '+esc((p.anche?'Meme, '+p.anche.titolo+'; ':'')+p.tipo+', '+p.titolo)+(fatto(p)?', fatto':'')+'"><b>'+g+'</b></button>':'<div class="'+c+'"><b>'+g+'</b></div>';
   }
   return h+'</div></div>';
 }
 const liscio=()=>matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth';
-function drawCal(){$('#cal').innerHTML=mese(2026,11,21)+mese(2027,0,1)+mese(2027,1,1,28)+'<p class="hint">Tratteggio: c\'è una cosa da verificare prima di pubblicare. Fino al 6 gennaio il ritmo è leggero.</p>'}
+function drawCal(){$('#cal').innerHTML=mese(2026,11,21)+mese(2027,0,1)+mese(2027,1,1,28)+'<p class="hint">Tratteggio: c\'è una cosa da verificare prima di pubblicare. Due colori: quel giorno escono un meme a pranzo e un post la sera.</p>'}
 $('#cal').onclick=e=>{const b=e.target.closest('button.day');if(!b)return;scelto=true;show(b.dataset.k);if(innerWidth<980)$('#det').scrollIntoView({behavior:liscio()})};
 let nb=0;
 const testo=(t,v,lungo)=>{const id='x'+nb++;return '<div class="blk"><div class="t"><h3>'+esc(t)+'</h3><button class="bt p copy" data-c="'+id+'">Copia</button></div><pre id="'+id+'"'+(lungo?' class="lungo" tabindex="0"':'')+'>'+esc(v)+'</pre></div>'};
 const gal=(t,fs,cl,base)=>'<div class="blk"><div class="t"><h3>'+esc(t)+'</h3>'+(fs.length>1?'<button class="bt sv tutte">Salva tutte</button>':'')+'</div><div class="gal '+cl+'">'+fs.map((f,i)=>'<figure><img src="'+esc(f.f)+'" alt="'+esc(f.l)+'" loading="lazy" data-z><figcaption>'+(cl==='rif'?'<b>'+(i+1)+'.</b> ':'')+esc(f.l)+'</figcaption><button class="bt sv uno" data-f="'+esc(f.f)+'" data-n="'+esc(base+' '+f.n)+'">Salva</button></figure>').join('')+'</div></div>';
 const crea=(o,base)=>gal('1. Carica queste immagini, in ordine',o.rif,'rif',base)+testo('2. Incolla il prompt',o.prompt,true);
 const semplice=s=>s.replace(/[«»?!:/·]/g,'').replace(/\s+/g,' ').trim();
-function show(k){
-  cur=k;const i=byDay[k],p=POST[i],d=parse(k),base=k+' '+semplice(p.titolo);
+const spunta=k=>'<div class="navb"><label class="bt"><input type="checkbox" data-k="'+k+'"'+(done[k]?' checked':'')+'> Fatto</label></div>';
+function uscita(p,k,d,base,due){
   let h='<p class="meta" style="--c:var(--'+p.tipo+')"><b>'+esc(p.tipo)+'</b>, '+GG[d.getDay()]+' '+d.getDate()+' '+MM[d.getMonth()]+', '+(/\d/.test(p.ora)?'ore ':'')+esc(p.ora)+'</p><h2>'+esc(p.titolo)+'</h2><p>'+esc(p.nota)+'</p>';
   if(p.ver)h+='<p class="ver"><b>Prima di pubblicare.</b> '+esc(p.ver)+'</p>';
   if(p.prompt)h+=crea(p,base);
   if(p.img.length)h+=gal(p.prompt?'3. Pubblica il poster con questi':'Immagine',p.img,'',base);
   if(p.cap)h+=testo(p.tipo==='Storia'?'Testo della storia':'Didascalia',p.cap);
   p.extra.forEach(([t,v])=>h+=testo(t,v));
-  h+='<div class="navb"><button class="bt" data-v="-1"'+(i?'':' disabled')+'>Precedente</button><button class="bt" data-v="1"'+(i<POST.length-1?'':' disabled')+'>Successivo</button><label class="bt"><input type="checkbox" data-k="'+k+'"'+(done[k]?' checked':'')+'> Fatto</label></div>';
+  return h+spunta(k);
+}
+function show(k){
+  cur=k;const i=byDay[k],p=POST[i],d=parse(k),a=p.anche;
+  let h=a?uscita(a,a.k,d,k+' '+semplice(a.titolo))+'<div class="due-t">'+uscita(p,k,d,k+' '+semplice(p.titolo))+'</div>':uscita(p,k,d,k+' '+semplice(p.titolo));
+  h+='<div class="navb"><button class="bt" data-v="-1"'+(i?'':' disabled')+'>Precedente</button><button class="bt" data-v="1"'+(i<POST.length-1?'':' disabled')+'>Successivo</button></div>';
   $('#det').innerHTML=h;drawCal();try{history.replaceState(null,'','#g'+k)}catch(e){}
 }
 function drawPil(){$('#pil').innerHTML=RITR.map((r,i)=>'<button data-i="'+i+'" class="'+(i===rit?'sel ':'')+(done['ritratto-'+r.id]?'done':'')+'"><img src="'+r.mini+'" alt="" loading="lazy">'+esc(r.titolo)+'</button>').join('')}
@@ -171,11 +179,11 @@ window.claude?.use?.('db').then(d=>{if(!d)return;db=d;d.collection('fatti').onSn
   drawCal();drawPil();document.querySelectorAll('input[data-k]').forEach(i=>i.checked=!!done[i.dataset.k]);
   if(!scelto&&!location.hash.startsWith('#g2')){const n=prossimo();if(n!==cur)show(n)}
 },()=>{})}).catch(()=>{});
-const prossimo=()=>(POST.find(p=>p.data>=oggi&&!done[p.data])||POST[POST.length-1]).data;
+const prossimo=()=>(POST.find(p=>p.data>=oggi&&!fatto(p))||POST[POST.length-1]).data;
 const h=location.hash.slice(2);
 showRit(0);show(byDay[h]!==undefined?h:prossimo());
 if(byDay[h]===undefined)try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
-addEventListener('claude:export',e=>e.detail.setRows('#cal',POST.map(p=>({Data:p.data,Ora:p.ora,Tipo:p.tipo,Titolo:p.titolo,Stato:p.stato,Didascalia:p.cap,Prompt:p.prompt,Fatto:done[p.data]?'sì':''}))));
+addEventListener('claude:export',e=>e.detail.setRows('#cal',POST.flatMap(p=>p.anche?[{...p.anche,data:p.data,stato:'pronto',prompt:''},p]:[p]).map(p=>({Data:p.data,Ora:p.ora,Tipo:p.tipo,Titolo:p.titolo,Stato:p.stato,Didascalia:p.cap,Prompt:p.prompt,Fatto:done[p.k||p.data]?'sì':''}))));
 }
 </script>
 </body>

@@ -301,7 +301,8 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 
 ## Meme per Instagram (24/12/2026)
 
-- Richiesta: «umorismo stupido, che parla alla pancia», in albanese, da mandare agli amici. `promo/meme/meme.py` fa 6 immagini 1080×1350 con i piloti illustrati (`docs/arte/`). Mai Nënë Tereza né Baba Tomor; evitati anche Jovan Bregu e Teto Ollga (diritti). `foto/` viene da `video-piloti/scene/` (non nel repository).
+- Richiesta: «umorismo stupido, che parla alla pancia», in albanese, da mandare agli amici. `promo/meme/meme.py` fa 18 immagini 1080×1350 con i piloti illustrati (`docs/arte/`). Mai Nënë Tereza né Baba Tomor; evitati anche Jovan Bregu e Teto Ollga (diritti). `foto/` viene da `video-piloti/scene/` (non nel repository).
+- Nel calendario Instagram: date, didascalie e testi alternativi in `promo/calendario/strumenti/meme_testi.py`; `pagina.py` li inserisce da soli nei giorni vuoti (18:30) o come seconda uscita (`anche`, 12:30, chiave `AAAA-MM-GG-meme` in `fatti`), martedì e venerdì fino al 12/2/2027. Ordine: `meme.py`, `pagina.py`, poi si ripubblica index + `media/meme-*.jpg`.
 
 ## Altri problemi noti
 

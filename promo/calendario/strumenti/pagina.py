@@ -15,7 +15,7 @@ add('2026-12-29','Poster','Nënë Tereza e Drangue a Berat',E,img=[F(st(2),'Ante
 add('2026-12-31','Storia','Auguri di Capodanno','Facoltativa. Una storia con un tuo poster e questo testo.',stato='facoltativa',cap='Gëzuar Vitin e Ri nga të 18 pilotët e Xhiro Kart! 🎆')
 add('2027-01-02','Poster','Teuta contro Skënderbeu',E,img=[F(st(5),'Anteprima','anteprima')],cap='Teuta apo Skënderbeu?\n\nNatë në Tiranë, rrotë më rrotë. Zgjidh anën tënde 👇\nLuaj falas, link në bio.\n\n#xhirokart #lojeshqip #tirana')
 add('2027-01-04','Storia','Domanda ai follower','Facoltativa. Una storia con l\'adesivo delle domande.',stato='facoltativa',cap='Cilin pilot do të zgjidhje i pari?')
-add('2027-01-06','Poster','Domani si comincia','Annuncia la serie. Un post al giorno, dal 7 gennaio al 20 febbraio.',img=[F('media/nesher.jpg','Immagine del post','feed')],cap='Nesër fillon! 🏁\n\n18 pilotë, 14 pista, 13 objekte. Çdo ditë një post: kush janë, çfarë dinë të bëjnë, ku garojnë.\n\nNa ndiq që të mos humbasësh asnjë. Kë pret më shumë? 👇\nLuaj falas, link në bio.\n\n#xhirokart #lojeshqip #shqiperia')
+add('2027-01-06','Poster','Domani si comincia','Annuncia la serie. Un post al giorno, dal 7 gennaio al 20 febbraio, più un meme il martedì e il venerdì.',img=[F('media/nesher.jpg','Immagine del post','feed')],cap='Nesër fillon! 🏁\n\n18 pilotë, 14 pista, 13 objekte. Çdo ditë një post: kush janë, çfarë dinë të bëjnë, ku garojnë.\n\nNa ndiq që të mos humbasësh asnjë. Kë pret më shumë? 👇\nLuaj falas, link në bio.\n\n#xhirokart #lojeshqip #shqiperia')
 for data,(t,i) in sorted(d.D.items()):
     p,r=d.prompt(t,i);D={'Pilota':d.P,'Città':d.C,'Oggetto':d.O}[t][i]
     q={'Pilota':D[6],'Città':D[5],'Oggetto':D[6]}[t] if t!='Oggetto' else D[6]
@@ -27,6 +27,17 @@ for data,(t,i) in sorted(d.D.items()):
     L.append(dict(data=data,tipo=t,titolo=D[0],nota=nota,stato=s,ver=ver,ora=ORA,rif=[F(f,l,f'riferimento {n+1}') for n,(f,l) in enumerate(r)],prompt=p,
       img=[F(f'media/{i}-2.jpg','Scheda' if A else 'Scheda (dopo il poster)','scheda'),F(f'media/{i}-storia.jpg','Storia','storia')],
       cap=d.didascalia(t,i),extra=[['Testo alternativo'+(' del poster' if A else ''),d.alt(t,i)]]+([['Testo alternativo della scheda',f'{D[0]}, pilot i lojës Xhiro Kart, në kartin e vet. Poshtë shkruhet kush është dhe superfuqia «{D[3]}».']] if A else [])))
+# i meme: da soli nei giorni vuoti, alle 12:30 dove c'e' gia' un post
+import meme_testi as mt
+from PIL import Image
+G={p['data']:p for p in L}
+for data,(f,tit,cap,alt) in mt.M.items():
+    o=os.path.join(Q,'../../meme',f+'.png')
+    if os.path.exists(o): Image.open(o).convert('RGB').save(os.path.join(B,'media/meme-'+f[3:]+'.jpg'),quality=92,subsampling=0)
+    v=dict(tipo='Meme',titolo=tit,img=[F('media/meme-'+f[3:]+'.jpg','Immagine pronta','meme')],cap=cap+mt.T,extra=[['Testo alternativo',alt]])
+    if data in G: G[data]['anche']=dict(v,k=data+'-meme',ora='12:30',nota='Esce a pranzo, prima del post della sera. È già pronto: salva l\'immagine e copia il testo.')
+    else: add(data,'Meme',tit,'È già pronto: salva l\'immagine e copia il testo. Condividilo anche nella storia.',**{k:v[k] for k in('img','cap','extra')})
+L.sort(key=lambda p:p['data'])
 R=[]
 for i,n in sorted(d.NUM.items(),key=lambda x:x[1]):
     p,r=d.prompt_scelta(i);R.append(dict(id=i,file=n+'.png',titolo=d.P[i][0],mini=f'rif/{n}.jpg',prompt=p,rif=[F(f,l,f'riferimento {k+1}') for k,(f,l) in enumerate(r)]))
@@ -34,7 +45,7 @@ h=open(os.path.join(Q,'modello.html'),encoding='utf8').read()
 js=lambda x:json.dumps(x,ensure_ascii=False).replace('<','\\u003c')
 h=h.replace('/*POST*/',js(L)).replace('/*RITR*/',js(R));open(os.path.join(B,'index.html'),'w',encoding='utf8').write(h)
 for p in L+R:
-    for f in p.get('img',[])+p['rif']: assert os.path.exists(os.path.join(B,f['f'])),f
+    for f in p.get('img',[])+p.get('anche',{}).get('img',[])+p['rif']: assert os.path.exists(os.path.join(B,f['f'])),f
 # kit: una cartella per poster e una per ritratto
 K='/tmp/claude-0/s/671134871394/scratchpad/kit-poster-xhiro-kart';shutil.rmtree(K,ignore_errors=True)
 for p in L:
