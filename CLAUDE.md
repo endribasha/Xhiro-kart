@@ -305,6 +305,11 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 - Richiesta: «umorismo stupido, che parla alla pancia», in albanese, da mandare agli amici. `promo/meme/meme.py` fa 18 immagini 1080×1350 con i piloti illustrati (`docs/arte/`). Mai Nënë Tereza né Baba Tomor; evitati anche Jovan Bregu e Teto Ollga (diritti). `foto/` viene da `video-piloti/scene/` (non nel repository).
 - Nel calendario Instagram: date, didascalie e testi alternativi in `promo/calendario/strumenti/meme_testi.py`; `pagina.py` li inserisce da soli nei giorni vuoti (18:30) o come seconda uscita (`anche`, 12:30, chiave `AAAA-MM-GG-meme` in `fatti`), martedì e venerdì fino al 12/2/2027. Ordine: `meme.py`, `pagina.py`, poi si ripubblica index + `media/meme-*.jpg`.
 
+## Instagram: regole fisse (27/12/2026)
+
+- **Post, reel e storie sempre con testo albanese** (Endri: «Post, con testo albanese, sempre»). L'italiano solo nelle istruzioni per lui.
+- Sul profilo solo 3 storie in evidenza: Xhiro Kart, Xhiro Mali, «Për fëmijë» (video per bambini su YouTube). Icone: `promo/icone-storie/icone.py` (serve il repository di Mali accanto); online nel calendario, sezione «Storie in evidenza». Le storie dentro le aggiunge Endri.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
