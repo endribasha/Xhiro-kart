@@ -308,7 +308,7 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 ## Instagram: regole fisse (27/12/2026)
 
 - **Post, reel e storie sempre con testo albanese** (Endri: «Post, con testo albanese, sempre»). L'italiano solo nelle istruzioni per lui.
-- Sul profilo solo 3 storie in evidenza: Xhiro Kart, Xhiro Mali, «Për fëmijë» (video per bambini su YouTube). Icone: `promo/icone-storie/icone.py` (serve il repository di Mali accanto); online nel calendario, sezione «Storie in evidenza». Le storie dentro le aggiunge Endri.
+- Sul profilo solo 3 storie in evidenza: Xhiro Kart, Xhiro Mali, «Për fëmijë» (video per bambini su YouTube). Icone: `promo/icone-storie/icone.py` (serve il repository di Mali accanto); online nel calendario, sezione «Storie in evidenza». Le 11 storie brevi da mettere dentro (3 + 3 + 5, con lo spazio per l’adesivo Link): `storie.py` e `video.sh`, file nel calendario come `media/ev-*`. Le pubblica Endri.
 
 ## Altri problemi noti
 
