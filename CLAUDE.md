@@ -348,7 +348,7 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Coni**: `xkConi` sotto i lampioni (presi dagli aloni `Points` accanto alla strada, alti 3-7 m) e `xkFari` davanti ai kart, una istanza per kart.
 - Spenti in bassa e a schermo diviso. `xkAdapt` rinuncia prima a `A.ar.spento` (solo i fogli, sfumano senza ricompilare), poi ai riflessi, poi alla risoluzione.
 - Corretti qui: la foschia sul fiume di Berat di notte non si taglia più netta sui muretti (svanisce verso il basso), la pozza dei fari ha i bordi morbidi.
-- Costo in media, disegnando con la CPU: 717 → circa 770 ms a fotogramma a Berat di notte. Non misurato su un telefono vero.
+- Costo in media, disegnando con la CPU: a Berat di notte da 683-717 a 767-817 ms a fotogramma (due prove ciascuna, circa +13%; le misure ballano). Non misurato su un telefono vero.
 
 ## Altri problemi noti
 
