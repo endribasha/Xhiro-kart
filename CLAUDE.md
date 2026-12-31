@@ -321,6 +321,13 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - Kart: oro più metallico, lacca più lucida (in `metalnessmap_fragment`).
 - Prove: `tests/lucido.py` (kart da vicino), `tests/tracks.py`. Senza GPU, Prizren in media: tempo per fotogramma +11%, nessuno shader compilato in gara.
 
+**Passo 4, riflessi planari (fatto, da pubblicare)**
+- `XKSP` (valori condivisi dagli shader) e, in `M3`, `specchio(gruppo, T)` al caricamento + `xkMirror()` a ogni fotogramma: UNA ripresa specchiata per pista. Piano = acqua (`XKSP.acqua`: Berat, Berat notte, Durazzo, Scutari, Valona, Pogradec, Ksamil, Igoumenitsa) oppure strada bagnata (`XKSP.strada`: Tirana, Argirocastro, Pogradec burrasca), inclinato come la strada 13 m davanti alla telecamera.
+- Nello specchio entra solo il livello 1: cielo, monti, case (sempre versione leggera, `XKSP.passo`), muri, lampioni; sulla strada anche i kart vicini. Chi specchia ha `material.userData.xkSp` e NON va mai nel livello 1 (leggerebbe la texture che si sta scrivendo).
+- Nessuno shader in più: stesse luci (tutte nel livello 1, anche quelle create dopo) e in media la ripresa ha `isXRRenderTarget` + sRGB, così toni e uscita sono gli stessi dello schermo. Il riflesso si mescola dopo `colorspace_fragment`. Se `tests/perf.py` mostra più shader di prima, una di queste due cose si è rotta.
+- Bassa e schermo diviso: niente specchio. Se il dispositivo è lento, `xkAdapt` spegne prima i riflessi (dissolvenza 1,5 s, niente ricompilazioni) e solo dopo tocca il resto.
+- Prove: `tests/riva.py` (acqua dal lato giusto), `tests/tracks.py`, `tests/piste.py` (14 piste uguali). Senza GPU, Tirana media: triangoli +17%, tempo per fotogramma +23%; mai provato su un telefono vero.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

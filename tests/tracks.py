@@ -8,6 +8,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CAM = """([f,back,h,side])=>{const c=window.__xkCore,T=c.C,A=c.A,s=T.L*f,p=T.pointAt(s,side,{}),q=T.pointAt(s+22,side*.3,{}),k=A.cam;
  window.__xkPause=false;k.position.set(p.x-Math.sin(p.heading)*back,p.y+h,p.z-Math.cos(p.heading)*back);k.lookAt(q.x,q.y+1.4,q.z);k.fov=66;k.updateProjectionMatrix();k.updateMatrixWorld();
+ for(const v of A.scene.children)if(v.isDirectionalLight&&v!==A.sun){v.position.copy(k.position);v.target.position.set(q.x,q.y+1.4,q.z);v.target.updateMatrixWorld()} // la luce di riempimento segue la telecamera, come in gara
  A.followShadow({x:q.x,y:q.y,z:q.z,isVector3:true});A.render();window.__xkPause=true;
  return document.getElementById('c').toDataURL('image/jpeg',.9)}"""
 async def main(a):

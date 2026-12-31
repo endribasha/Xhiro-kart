@@ -15437,6 +15437,25 @@ void main() {
   // Lo scenario era a cartone (tre gradini di luce, nessuna lucidità). Ora ogni punto ha rugosità (xkRu) e riflettanza (xkF0): il sole fa
   // un riflesso GGX, il cielo si specchia con una formula (niente texture in più: colori presi dal cielo della pista, quindi seguono l'ora).
   // Chi scrive uno shader sopra PC può impostare xkRu / xkF0 / xkEn (peso) in color_fragment o emissivemap_fragment. Spento in "bassa".
+  // Riflessi planari (31/12/2026, passo 4): una sola ripresa specchiata per fotogramma (vedi xkMirror in M3), usata dall'acqua oppure, nelle città
+  // bagnate, dalla strada. XKSP = valori condivisi da tutti gli shader che specchiano; k 0 = spento (si vede l'acqua di prima). Mai in "bassa".
+  const XKSP = { map: { value: null }, m: { value: new gB() }, k: { value: 0 }, p: { value: new V() }, n: { value: new V(0, 1, 0) }, passo: false,
+    strada: { gjirokaster: 1, pogradecstuhi: 1, tirana: 0.85 }, acqua: { berat: 1, beratnata: 1, durres: 1, shkoder: 1, valona: 1, pogradec: 1, ksamil: 1, gumenica: 1 } };
+  const xkSpPars = `
+uniform sampler2D uXsM; uniform mat4 uXsT; uniform float uXsK; uniform vec3 uXsP; uniform vec3 uXsN;
+vec3 xkSp(vec3 w, vec2 o, float d, float l) {
+  vec4 q = uXsT * vec4(w, 1.0); vec2 u = q.xy / q.w * 0.5 + 0.5 + o;
+  return min(textureLod(uXsM, u, l).rgb * 0.34 + (textureLod(uXsM, u + vec2(0.0, d), l).rgb + textureLod(uXsM, u - vec2(0.0, d), l).rgb) * 0.21 + (textureLod(uXsM, u + vec2(0.0, d * 2.3), l + 0.6).rgb + textureLod(uXsM, u - vec2(0.0, d * 2.3), l + 0.6).rgb) * 0.12, vec3(6.0));
+}`;
+  const xkSpU = (u) => { u.uXsM = XKSP.map, u.uXsT = XKSP.m, u.uXsK = XKSP.k, u.uXsP = XKSP.p, u.uXsN = XKSP.n; };
+  // m = materiale dell'acqua; codice = come mescolare (dopo colorspace, prima della nebbia: lì il colore è già nello stesso spazio della ripresa)
+  function xkSpMat(m, codice) {
+    if (!XKDT.on) return m;
+    m.fragmentShader = m.fragmentShader.replace("void main()", xkSpPars + "\nvoid main()").replace("#include <colorspace_fragment>", "#include <colorspace_fragment>\n" + codice), xkSpU(m.uniforms), m.userData.xkSp = 1;
+    return m;
+  }
+  const xkSpAcqua = (mosso) => `if (uXsK > 0.003) { float xd = length(cameraPosition - vW); vec3 xr = xkSp(vW, n.xz * vec2(0.30, 0.55) * ${mosso.toFixed(2)} / (1.0 + xd * 0.012), 0.006, 0.4);
+          float xf = clamp(0.10 + 0.95 * pow(1.0 - max(dot(normalize(vec3(n.x * 0.5, 1.0, n.z * 0.5)), v), 0.0), 3.2), 0.0, 0.86) * uXsK; gl_FragColor.rgb = mix(gl_FragColor.rgb, xr, xf); }`;
   const XKPBR = { top: { value: new l("#4f8fd8") }, hor: { value: new l("#cfe9fb") }, gnd: { value: new l("#6b5f4c") }, wet: { value: 0 },
     umido: { gjirokaster: 0.85, pogradecstuhi: 0.8, tirana: 0.18 } };
   const xkPbrPars = `
@@ -15888,7 +15907,7 @@ if (vBz.z > 4.5) totalEmissiveRadiance += vec3(0.50, 0.58, 0.68) * pow(1.0 - cla
         // l'ombra la fa sempre la versione leggera; nella scena si disegna solo da lontano
         e && (e.onBeforeShadow = () => { e.geometry.drawRange.count = Infinity; }, e.onBeforeRender = () => { e.geometry.drawRange.count = ric.visible ? 0 : Infinity; });
       }
-      G.isGroup = false, G.isLOD = true, G.autoUpdate = true, G.update = (cam) => { const e = cam.matrixWorld.elements, v = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - rag < R0; ric.visible = v; }, G.add(ric, leg), P.add(G);
+      G.isGroup = false, G.isLOD = true, G.autoUpdate = true, G.update = (cam) => { const e = cam.matrixWorld.elements, v = Math.hypot(e[12] - cx, e[13] - cy, e[14] - cz) - rag < R0; ric.visible = v && !XKSP.passo; }, G.add(ric, leg), P.add(G);
     }
   }
   function xkBzCase(g, E, D, P) {
@@ -16062,6 +16081,11 @@ if (vBz.z > 4.5) totalEmissiveRadiance += vec3(0.50, 0.58, 0.68) * pow(1.0 - cla
     }, { repeat: true });
     D.colorSpace = TE;
     let I = new ag({ color: "#3fb3c8", roughness: 0.08, metalness: 0, normalMap: D, normalScale: new aA(0.55, 0.55), transparent: true, opacity: 0.9 }), C = new hA(E, I);
+    XKDT.on && (I.userData.xkSp = 1, I.onBeforeCompile = (S) => {
+      xkSpU(S.uniforms), S.vertexShader = S.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRp;").replace("#include <project_vertex>", "#include <project_vertex>\nvRp = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+      S.fragmentShader = S.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vRp;" + xkSpPars).replace("#include <colorspace_fragment>", `#include <colorspace_fragment>
+if (uXsK > 0.003) { vec3 xv = normalize(cameraPosition - vRp); gl_FragColor.rgb = mix(gl_FragColor.rgb, xkSp(vRp, (normal.xy - normalize(vNormal).xy) * 0.07, 0.006, 0.4), clamp(0.12 + 0.95 * pow(1.0 - max(xv.y, 0.0), 3.2), 0.0, 0.85) * uXsK); }`);
+    }, I.customProgramCacheKey = () => "xkfiume");
     return C.receiveShadow = true, C.name = "river", C.userData.tick = (f) => {
       D.offset.set(-f * 0.05, f * 0.012);
     }, C;
@@ -19604,6 +19628,7 @@ ${B}`);
         #include <colorspace_fragment>
         #include <fog_fragment>
       }` });
+    xkSpMat(D, `if (uXsK > 0.003) { float xs = uXsK * (1.0 - smoothstep(0.5, 1.8, abs(dot(vW - uXsP, uXsN)))); gl_FragColor.rgb = mix(gl_FragColor.rgb, xkSp(vW, vec2(ring * 0.012), 0.004, 0.0) + ring * 0.10, (0.45 + 0.50 * fres) * body * xs); }`);
     D.customProgramCacheKey = () => "puddles";
     let I = new MB(B, D, A.length), C = {};
     return A.forEach((f, w) => {
@@ -19727,7 +19752,7 @@ ${B}`);
       }` }), Q = new GB(9e3, 9e3, 1, 1);
     Q.rotateX(-Math.PI / 2);
     let E = new hA(Q, B);
-    E.position.set(30, 0, -80), E.name = "sea", E.renderOrder = -2;
+    xkSpMat(B, xkSpAcqua(0.8)), E.position.set(30, 0, -80), E.name = "sea", E.renderOrder = -2;
     let D = g.slice(2, g.length - 3), I = [], C = [], f = [], w = 0;
     for (let M = 0; M < D.length; M++) {
       let [Y, h] = D[M], [i, e] = D[Math.min(D.length - 1, M + 1)], [n, c] = D[Math.max(0, M - 1)], F = i - n, x = e - c, v = Math.hypot(F, x) || 1;
@@ -20214,7 +20239,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
       for (let k = 0; k < xkPalNomi.length; k++) xkBzInst(ric, xkPalNomi[k], q.filter((e) => e[0] === k && !e[2]).map((e) => e[1]), mat, { ombra: false });
       leg.onBeforeShadow = () => { g.drawRange.start = 0, g.drawRange.count = ombra; };
       const fineI = i0; leg.onBeforeRender = () => { const v = ric.visible ? vicini : 0; g.drawRange.start = v, g.drawRange.count = fineI - v; };
-      N.isGroup = false, N.isLOD = true, N.autoUpdate = true, N.update = (cam) => { const e = cam.matrixWorld.elements; ric.visible = vicini > 0 && Math.hypot(e[12] - S.center.x, e[13] - S.center.y, e[14] - S.center.z) - S.radius < R0; }, N.add(ric, leg), P.add(N);
+      N.isGroup = false, N.isLOD = true, N.autoUpdate = true, N.update = (cam) => { const e = cam.matrixWorld.elements; ric.visible = !XKSP.passo && vicini > 0 && Math.hypot(e[12] - S.center.x, e[13] - S.center.y, e[14] - S.center.z) - S.radius < R0; }, N.add(ric, leg), P.add(N);
     }
   }
   function xkPalFine() {
@@ -21120,7 +21145,7 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
       }` }), B = new GB(9e3, 9e3, 1, 1);
     B.rotateX(-Math.PI / 2);
     let Q = new hA(B, A);
-    Q.position.set(40, 0, 0), Q.name = "lake", Q.renderOrder = -2;
+    xkSpMat(A, xkSpAcqua(0.9)), Q.position.set(40, 0, 0), Q.name = "lake", Q.renderOrder = -2;
     let E = $A(17), D = [];
     for (let C = 0; C < 70; C++) {
       let f = -260 + E() * 560, w = Wf(f) + 4 + E() * E() * 60;
@@ -21966,7 +21991,7 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
       }` }), Q = new GB(9e3, 9e3, 1, 1);
     Q.rotateX(-Math.PI / 2);
     let E = new hA(Q, B);
-    E.position.set(-60, 0, -100), E.name = "water", E.renderOrder = -2;
+    xkSpMat(B, xkSpAcqua(0.32)), E.position.set(-60, 0, -100), E.name = "water", E.renderOrder = -2;
     let D = $f.slice(2, 9), I = [], C = [], f = [], w = 0;
     for (let o = 0; o < D.length; o++) {
       let [M, Y] = D[o], [h, i] = D[Math.min(D.length - 1, o + 1)], [e, n] = D[Math.max(0, o - 1)], c = h - e, F = i - n, x = Math.hypot(c, F) || 1;
@@ -22633,7 +22658,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
       }` }), Q = new GB(9e3, 9e3, 1, 1);
     Q.rotateX(-Math.PI / 2);
     let E = new hA(Q, B);
-    E.position.set(100, 0, -200), E.name = "lake", E.renderOrder = -2;
+    xkSpMat(B, xkSpAcqua(0.7)), E.position.set(100, 0, -200), E.name = "lake", E.renderOrder = -2;
     let D = EI.slice(1, 13), I = [], C = [], f = [], w = 0;
     for (let o = 0; o < D.length; o++) {
       let [M, Y] = D[o], [h, i] = D[Math.min(D.length - 1, o + 1)], [e, n] = D[Math.max(0, o - 1)], c = h - e, F = i - n, x = Math.hypot(c, F) || 1;
@@ -23765,7 +23790,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       }` }), Q = new GB(9e3, 9e3, 1, 1);
     Q.rotateX(-Math.PI / 2);
     let E = new hA(Q, B);
-    return E.position.set(-100, 0, 0), E.renderOrder = 2, E.name = "sea", { sea: E, uniforms: A, tick(D) {
+    xkSpMat(B, xkSpAcqua(0.9)); return E.position.set(-100, 0, 0), E.renderOrder = 2, E.name = "sea", { sea: E, uniforms: A, tick(D) {
       A.uTime.value = D;
     } };
   }
@@ -25288,8 +25313,91 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     function h() {
       M.copy(I.color).multiplyScalar(I.intensity * 0.6).add(Y.copy(C.color).multiplyScalar(C.intensity * 0.25)).multiplyScalar(1 / 1.05), M.r = Math.min(1, Math.max(0.28, M.r)), M.g = Math.min(1, Math.max(0.28, M.g)), M.b = Math.min(1, Math.max(0.32, M.b));
       if (window.__xkPause) return;
+      xkMirror();
       if (window.__xkViews && window.__xkViews.length) { let W0 = B.domElement.clientWidth, H0 = B.domElement.clientHeight; B.setScissorTest(true); for (let vw of window.__xkViews) { let x = Math.round(vw.x * W0), y = Math.round(vw.y * H0), w = Math.round(vw.w * W0), h = Math.round(vw.h * H0); B.setViewport(x, y, w, h), B.setScissor(x, y, w, h), vw.cam.aspect !== w / h && (vw.cam.aspect = w / h, vw.cam.updateProjectionMatrix()), B.render(Q, vw.cam); } B.setScissorTest(false), B.setViewport(0, 0, W0, H0); return; }
       P.level === "alta" && P.composer ? P.composer.render() : B.render(Q, E);
+    }
+    // ===== Riflessi planari (passo 4) =====
+    // La scena si ridisegna vista da sotto il piano dell'acqua (o della strada bagnata, inclinato come la strada davanti alla telecamera), a bassa
+    // risoluzione e solo con ciò che conta (livello 1: cielo, monti, case in versione leggera, muri, lampioni; sulla strada anche i kart vicini).
+    // Stesse luci e stessa uscita di colore della scena: gli shader sono gli stessi, non se ne compila nessuno in più.
+    const xkM = { cam: new MQ(), rt: null, T: null, tipo: null, y: 0, forza: 0, v: 0, spento: false, karts: null, pts: [], t: 0, ultimo: null, a: new V(), b: new V(), d: new V(), up: new V(), M: new gB(), pl: new OE(), h: 0, m: 0 };
+    xkM.cam.layers.set(1);
+    function specchio(g, T) {
+      Object.assign(xkM, { T, tipo: null, v: 0, ultimo: null, pts: [] }), XKSP.k.value = 0;
+      if (P.level === "bassa" || !g) return;
+      const str = XKSP.strada[XK.city], S = new V(), piu = new V();
+      let acqua = null;
+      g.updateMatrixWorld(true), g.traverse((v) => {
+        if (v.isLight) return v.layers.enable(1);
+        const m = v.material, G = v.geometry;
+        if (!G || !m) return;
+        if (m.userData && m.userData.xkSp) { /river|sea|lake|water/.test(v.name) && (acqua = v); return; } // chi specchia non si specchia (leggerebbe la texture che si sta scrivendo)
+        if (/rain|foam|snow|xkWarm|crowd|ciuffi/.test(v.name)) return;
+        if (v.isPoints) { m.uniforms && m.uniforms.uSize && (v.layers.enable(1), m.uniforms.uScale && xkM.pts.push(m.uniforms.uScale)); return; }
+        if (!v.isMesh) return;
+        G.boundingBox || G.computeBoundingBox(), G.boundingBox.getSize(piu);
+        let k = v.getWorldScale(S).y;
+        if (v.isInstancedMesh) { const a = v.instanceMatrix.array; k *= Math.hypot(a[4], a[5], a[6]); }
+        const alto = piu.y * k;
+        v.name === "sky" || v.name === "windows" || alto > (v.isInstancedMesh ? 3.2 : 1.6) && !/balcone/.test(v.name) ? v.layers.enable(1) : v.layers.disable(1);
+      });
+      str ? (xkM.tipo = "strada", xkM.forza = str) : acqua && XKSP.acqua[XK.city] && (xkM.tipo = "acqua", xkM.forza = XKSP.acqua[XK.city], xkM.y = acqua.getWorldPosition(S).y);
+      xkM.tipo && xkM.rt === null && xkMRes();
+    }
+    function xkMRes() {
+      const alta = P.level === "alta", w = Math.min(alta ? 960 : 512, Math.round(innerWidth * (alta ? 0.6 : 0.36))), h = Math.max(64, Math.round(w * innerHeight / innerWidth)), o = xkM.rt;
+      if (o && o.width === w && o.height === h && o.xkAlta === alta) return;
+      o && o.dispose();
+      const t = xkM.rt = new AQ(w, h, { type: alta ? cQ : 1009, generateMipmaps: true, minFilter: 1008, magFilter: 1006 });
+      t.xkAlta = alta, XKSP.map.value = t.texture;
+      // in "media" la scena va dritta sullo schermo (toni e sRGB negli shader): con questo segno la ripresa usa gli stessi identici shader
+      alta || (t.isXRRenderTarget = true, t.texture.colorSpace = gg);
+    }
+    function xkMPiano() { // strada: punto e pendenza davanti alla telecamera
+      const T = xkM.T, e = E.matrixWorld.elements, fx = -e[8], fz = -e[10], L = Math.hypot(fx, fz) || 1, x = e[12] + fx / L * 13, z = e[14] + fz / L * 13, y = e[13] - 3;
+      let b = 1e9, i = 0;
+      for (let q = 0; q < T.N; q++) { const dx = T.PX[q] - x, dy = (T.PY[q] - y) * 2.5, dz = T.PZ[q] - z, d = dx * dx + dy * dy + dz * dz; d < b && (b = d, i = q); }
+      const n = Math.max(1, Math.round(9 / T.ds)), i0 = (i - n + T.N) % T.N, i1 = (i + n) % T.N, m = Math.max(-0.35, Math.min(0.35, (T.PY[i1] - T.PY[i0]) / (2 * n * T.ds)));
+      const h = T.PY[i0] * 0.25 + T.PY[i] * 0.5 + T.PY[i1] * 0.25;
+      xkM.a.set(-m * T.TX[i], 1, -m * T.TZ[i]).normalize(), xkM.b.set(T.PX[i], h, T.PZ[i]);
+      const now = performance.now(), salto = !xkM.ultimo || XKSP.p.value.distanceToSquared(xkM.b) > 900, k = salto ? 1 : 1 - Math.exp(-(now - xkM.ultimo) / 90);
+      xkM.ultimo = now;
+      // il punto scorre con la strada, si ammorbidisce solo la quota
+      const N = XKSP.n.value.lerp(xkM.a, k).normalize(), p = XKSP.p.value, vecchia = salto ? h : p.y - (N.x * (xkM.b.x - p.x) + N.z * (xkM.b.z - p.z)) / N.y;
+      p.set(xkM.b.x, vecchia + (h - vecchia) * k, xkM.b.z);
+    }
+    function xkMirror() {
+      const now = performance.now(), dt = Math.min(0.1, (now - xkM.t) / 1e3); xkM.t = now;
+      if (!xkM.tipo || P.level === "bassa" || window.__xkViews && window.__xkViews.length) { XKSP.k.value = 0; return; }
+      xkM.v = xkM.spento ? Math.max(0, xkM.v - dt / 1.5) : xkM.v === 0 ? 1 : Math.min(1, xkM.v + dt), XKSP.k.value = xkM.v * xkM.forza;
+      if (xkM.v <= 0) return;
+      xkMRes(), E.updateMatrixWorld();
+      xkM.tipo === "acqua" ? (XKSP.p.value.set(0, xkM.y, 0), XKSP.n.value.set(0, 1, 0)) : xkMPiano();
+      const c = xkM.cam, N = XKSP.n.value, p = XKSP.p.value, o = xkM.a.setFromMatrixPosition(E.matrixWorld), lato = xkM.b.copy(o).sub(p).dot(N);
+      if (lato < 0.05) { XKSP.k.value = 0; return; }
+      const giu = xkM.d.set(0, 0, -1).transformDirection(E.matrixWorld), su = xkM.up.set(0, 1, 0).transformDirection(E.matrixWorld);
+      c.position.copy(o).addScaledVector(N, -2 * lato), c.up.copy(su).addScaledVector(N, -2 * su.dot(N)), c.lookAt(xkM.b.copy(giu).addScaledVector(N, -2 * giu.dot(N)).add(c.position));
+      c.near = E.near, c.far = E.far, c.updateMatrixWorld(), c.projectionMatrix.copy(E.projectionMatrix);
+      XKSP.m.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
+      // piano di taglio inclinato (Lengyel): sotto l'acqua non si disegna nulla
+      const pl = xkM.pl.setFromNormalAndCoplanarPoint(N, p).applyMatrix4(c.matrixWorldInverse), a = c.projectionMatrix.elements, q = pl.normal;
+      const k = 2 / (q.x * (Math.sign(q.x) + a[8]) / a[0] + q.y * (Math.sign(q.y) + a[9]) / a[5] - q.z + pl.constant * (1 + a[10]) / a[14]);
+      a[2] = q.x * k, a[6] = q.y * k, a[10] = q.z * k + 1 - 0.003, a[14] = pl.constant * k, c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+      const R0 = P.level === "alta" ? 1600 : 340, nas = [];
+      for (const w of xkM.karts || []) {
+        const r = w.model && w.model.root; if (!r || !r.visible) continue;
+        if (xkM.tipo === "acqua" || r.position.distanceToSquared(o) > R0) { r.visible = false, nas.push(r); continue; }
+        r.userData.xkSp || (r.userData.xkSp = 1, r.traverse((v) => v.layers.enable(1)));
+      }
+      for (const v of Q.children) v.isLight && v.layers.enable(1); // tutte le luci, anche quelle nate dopo: con un numero diverso three compilerebbe altri shader
+      const pt = B.getRenderTarget(), om = B.shadowMap.autoUpdate, rs = xkM.rt.height / (B.domElement.height || 1);
+      B.shadowMap.autoUpdate = false, XKSP.passo = true;
+      for (const u of xkM.pts) u.value *= rs;
+      try { B.setRenderTarget(xkM.rt), B.render(Q, c); } catch (z) { console.warn("specchio", z), xkM.tipo = null; }
+      for (const u of xkM.pts) u.value /= rs;
+      B.setRenderTarget(pt), B.shadowMap.autoUpdate = om, XKSP.passo = false;
+      for (const r of nas) r.visible = true;
     }
     function i(c) {
       C.position.set(c.x + f.x * 160, c.y + f.y * 160, c.z + f.z * 160), C.target.position.copy(c), C.target.updateMatrixWorld();
@@ -25350,7 +25458,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     // dove finisce il disegno della scena: con la qualità alta nel buffer del composer (colori lineari), altrimenti sullo schermo; serve per preparare gli shader giusti
     const sceneTarget = () => P.level === "alta" && P.composer && !(window.__xkViews && window.__xkViews.length) ? P.composer.readBuffer : null;
-    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, env: e, sunDir: f, sceneTarget };
+    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, specchio, sp: xkM, env: e, sunDir: f, sceneTarget };
   }
   var q8 = new V();
   function sE(g, A, B, Q, E, D) {
@@ -29324,6 +29432,7 @@ void main(){
   function xkRoadDet(O, k) {
     if (!XKDT.on) return;
     const bz = XKBZ.att && (k === "cobble" || k === "slab" || k === "bazaar" || k === "steps");
+    const sp = O.isMeshStandardMaterial && XKSP.strada[XK.city];
     const ob = O.onBeforeCompile, key = O.customProgramCacheKey === mB.prototype.customProgramCacheKey ? "" : O.customProgramCacheKey();
     O.onBeforeCompile = (S, r) => {
       ob.call(O, S, r), S.uniforms.uDet = { value: xkDetTex() }, bz && (S.uniforms.uStrada = XKBZ.strada, S.uniforms.uBzC = { value: XKBZ.col }, S.uniforms.uBzN = { value: XKBZ.nor });
@@ -29341,7 +29450,12 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
   roughnessFactor = clamp(mix(roughnessFactor, 0.16 + 0.42 * smoothstep(0.35, 0.62, g1) + 0.14 * g2, uXkWet), 0.10, 1.0); }`).replace("#include <common>", "#include <common>\nuniform float uXkWet;");
       bz && (S.fragmentShader = S.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 { vec3 tn = texture(uBzN, vec3(vRp.xz / 3.2, 3.0)).xyz * 2.0 - 1.0; tn.xy *= 0.9 * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition))); normal = normalize(xkTf(-vViewPosition, normal, vRp.xz) * normalize(tn)); }`));
-    }, O.customProgramCacheKey = () => "xkroad" + (bz ? "bz" : "") + key;
+      if (sp) xkSpU(S.uniforms), S.fragmentShader = S.fragmentShader.replace("#include <common>", "#include <common>" + xkSpPars).replace("#include <colorspace_fragment>", `#include <colorspace_fragment>
+{ float xd = length(cameraPosition - vRp), xa = uXsK * (1.0 - smoothstep(0.35, 1.7, abs(dot(vRp - uXsP, uXsN)))) * (1.0 - smoothstep(50.0, 120.0, xd));
+  if (xa > 0.004) { float xz = smoothstep(0.38, 0.66, texture2D(uDet, vRp.xz * 0.043 + 0.17).g), nv = max(dot(normalize(cameraPosition - vRp), uXsN), 0.0);
+    vec3 xr = xkSp(vRp, (normal.xy - normalize(vNormal).xy) * 0.05 * (1.0 - 0.8 * xz), mix(0.016, 0.004, xz), mix(2.0, 0.3, xz));
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, xr, (0.14 + 0.86 * pow(1.0 - nv, 2.3)) * mix(0.44, 0.90, xz) * xa); } }`);
+    }, sp && (O.userData.xkSp = 1), O.customProgramCacheKey = () => "xkroad" + (bz ? "bz" : "") + (sp ? "sp" : "") + key;
   }
   // Dipinti delle città (quelli di Xhiro Mali, metà misura): scelta della pista, caricamento, lobby TV. xkCittaX = punto da inquadrare (%)
   const xkScelta = {/*XK_SCELTA*/}; // ritratti illustrati della scelta del pilota: li mette tools/build.py da assets/04-game/scelta/<id>.webp
@@ -29403,7 +29517,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
     for (let iA of E) B.add(iA.root);
     let D = W3(A.cam, null), I = null, C = null, f = null, w = 0, P = null, H = null, o = null, M = null, Y = false;
     async function h(iA, XA = PI) {
-      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
+      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), A.specchio(f.group, C), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
     }
     await h(fQ.get("city") || yB.get("city", "berat"), (iA) => PI(0.1 + iA * 0.6)), await PI(0.72);
     let i = u3();
@@ -29995,6 +30109,8 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
       if (xkAd.t < (racing ? 1.5 : 3)) return;
       const fps = xkAd.n / xkAd.t, s = A.Q.scale;
       xkAd.t = xkAd.n = 0;
+      // i riflessi sono la prima cosa a cui si rinuncia: svaniscono in un secondo e mezzo, senza ricompilare nulla
+      if (A.sp.tipo && !A.sp.spento && fps < (racing ? 46 : 34) && (!racing || s < 0.8 || xkAd.lock)) { A.sp.spento = true, xkAd.tried = null, xkAd.lock = false; return; }
       if (racing) {
         xkAd.raceN++, fps < 40 && xkAd.raceSlow++;
         if (xkAd.tried && fps < xkAd.tried.fps * 1.08) { A.setScale(xkAd.tried.scale), xkAd.lock = true, xkAd.tried = null; return; } // schermo a 30 Hz: ridurre non serve
@@ -30042,7 +30158,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
         kA.m.root.visible = qA.lap >= 1 && ZA < TB.length * 0.05 && !qA.finished, kA.m.root.position.set(Jg[0] + (jQ[0] - Jg[0]) * Ng, Jg[1] + (jQ[1] - Jg[1]) * Ng, Jg[2] + (jQ[2] - Jg[2]) * Ng), kA.m.root.rotation.set(0, Jg[3], 0), kA.m.anim(YB, { speed: 20, steer: 0, wheelRot: YB * 50 });
       } else sA && (sA.m.root.visible = false);
       Z === "race" && H.go && !a && qA.lap === 1 && qA.s > f.tip[0] && qA.s < f.tip[1] && yB.get("tipDrift", 0) < 3 && (a = true, yB.set("tipDrift", yB.get("tipDrift", 0) + 1), L.toast(e ? "Tornante! Tieni SALTA e sterza: derapata e turbo" : "Tornante! Tieni Spazio e sterza: derapata e turbo", 3)), Z === "race" && D.mode !== "fixed" && (D.mode = "chase"), Z === "finish" && (W += XA, D.orbit.c.lerp(yA.copy(qA.pos).add(WB.set(0, 1.2, 0)), _B(4, XA))), D.update(XA, qA, rB), window.__mp && window.__mp.cams(XA, rB, Z);
-      for (let kA of H.karts) kA.model.lod(A.cam.position, window.__xkViews);
+      A.sp.karts = H.karts; for (let kA of H.karts) kA.model.lod(A.cam.position, window.__xkViews);
       K > 0 && Z !== "podium" && (K -= XA, K <= 0 && o.party(0), Math.random() < XA * 3 && Q.confetti(qA.pos.x + eA(-6, 6), qA.pos.y + 4, qA.pos.z + eA(-6, 6), 25)), OA.racing = Z === "race" || Z === "finish", OA.state = Z, OA.time = YB, f.tick(XA, YB, OA), w > 0 && --w === 0 && f.group.traverse((kA) => {
         kA.isInstancedMesh && kA.frustumCulled && (kA.boundingSphere = null, kA.boundingBox = null, kA.computeBoundingSphere());
       }), Q.update(XA, A.cam, A.R), P.scale(A.cam, A.R), A.followShadow(Z === "race" || Z === "finish" || Z === "intro" ? qA.pos : D.look), i.tick(XA), Z === "race" && !gA ? i.engine(true, qA.v, qA.boost > 0 || qA.star > 0, qA.drift !== 0 && qA.ground, !qA.ground) : Z !== "finish" ? i.engine(false, 0) : i.engine(true, qA.v * 0.7, false, false, false), (Z === "race" || Z === "finish" || Z === "intro") && L.update(H, qA, H.mode), L.tick(XA), zA > 0 ? (zA -= XA * 3, A.R.toneMappingExposure = A.env.exposure + Math.max(0, zA) * 1.2) : A.R.toneMappingExposure = A.env.exposure;
