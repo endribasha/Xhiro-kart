@@ -328,6 +328,13 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - Bassa e schermo diviso: niente specchio. Se il dispositivo è lento, `xkAdapt` spegne prima i riflessi (dissolvenza 1,5 s, niente ricompilazioni) e solo dopo tocca il resto.
 - Prove: `tests/riva.py` (acqua dal lato giusto), `tests/tracks.py`, `tests/piste.py` (14 piste uguali). Senza GPU, Tirana media: triangoli +17%, tempo per fotogramma +23%; mai provato su un telefono vero.
 
+### Passo 5 — Cinematica inversa: braccia e volante
+- I kart sono **un pezzo solo, senza scheletro**: le ossa sono finte. Ogni vertice ha l'attributo `_braccia` (x braccio, y avambraccio, z mano+volante, byte), calcolato fuori dal gioco; le misure (spalla, gomito, polso, mano, centro/inclinazione/raggio del volante) sono in `tools/blender/piloti/braccia.json`, lette a occhio sulle viste con griglia e verificate su tutti e 18.
+- Rifare i pesi: `node tools/kart/braccia.mjs scarica D` → `python3 tools/blender/piloti/braccia.py D` → `node tools/kart/braccia.mjs aggiungi D` → build. Si può ripetere (sostituisce l'attributo) e non tocca forma, colori e ordine dei vertici. **Dopo `tutti.sh` o un kart nuovo va rilanciato**, altrimenti le braccia restano ferme (nessun errore: pesi a zero).
+- Chiavi per pilota: `giu` (sotto questa altezza il volante non prende la gonna), `gambe` (idem per le braccia: attenzione a non tagliare le dita), `fuori` (oltre c'è il kart: remo di Teuta, ruote di Mamica), `giro` (angolo massimo, di solito .62 rad; meno per Teuta, Kulshedra, Shote), `L` (lato -x non speculare).
+- Nel gioco: `xkBraccia` (due ossa per braccio: spalla che segue il busto, mano sulla corona, gomito dal triangolo; se il braccio è già steso la spalla accompagna) riempie `xvA[15]`; `xvBraccia` nel vertex shader. Chi segue le braccia **non** segue più il busto: prima il volante di alcuni si staccava dal piantone in curva.
+- Stesso programma per tutti i piloti: nessuno shader in più. Prova: `tests/faces.py --braccia`.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

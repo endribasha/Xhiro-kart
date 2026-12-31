@@ -26465,16 +26465,22 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   }
   // ===== Piloti vivi (23/12/2026) =====
   // I kart hanno l'attributo _rif calcolato in Blender (tools/blender/piloti): x ombra nelle pieghe, y testa, z busto, w capelli, mantelli, vele e bandiere.
-  const xkVitaV=`attribute vec4 _rif;varying vec4 vRif;uniform vec3 xvP,xvT,xvB;uniform vec4 xvK;
+  // Braccia e volante (31/12/2026, passo 5): _braccia (tools/blender/piloti/braccia.py) dice quanto ogni vertice segue braccio (x), avambraccio (y), mano+volante (z);
+  // xvA = 5 ossa in tre righe ciascuna: braccio e avambraccio del lato +x, gli stessi del lato -x, volante con le mani.
+  const xkVitaV=`attribute vec4 _rif;attribute vec4 _braccia;varying vec4 vRif;uniform vec3 xvP,xvT,xvB;uniform vec4 xvK;uniform vec4 xvA[15];
+        vec3 xvOsso(int i,vec4 p){return vec3(dot(xvA[i],p),dot(xvA[i+1],p),dot(xvA[i+2],p));}
+        vec3 xvBraccia(vec3 b,vec3 p,float w){int k=position.x>0.?0:6;vec4 q=vec4(p,w);
+          return b*(1.-_braccia.x-_braccia.y-_braccia.z)+_braccia.x*xvOsso(k,q)+_braccia.y*xvOsso(k+3,q)+_braccia.z*xvOsso(12,q);}
         vec3 xvGiro(vec3 v,vec3 w){float a=length(w);if(a<.0001)return v;vec3 k=w/a;return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a));}`;
   const xkVitaN=`#include <beginnormal_vertex>
-        objectNormal=xvGiro(xvGiro(objectNormal,xvT*_rif.y),xvB*_rif.z);`;
+        objectNormal=xvGiro(objectNormal,xvT*_rif.y);
+        objectNormal=xvBraccia(xvGiro(objectNormal,xvB*_rif.z),objectNormal,0.);`;
   const xkVitaP=`#include <begin_vertex>
         vRif=_rif;
         {float fa=dot(position,vec3(6.,5.,8.)),fo=_rif.w*xvK.z*xvK.x;
         transformed+=vec3(.16*sin(xvK.y*7.-fa),.05*sin(xvK.y*9.-fa*1.4),.10*sin(xvK.y*8.3-fa*.8)-.10)*fo;
         transformed=xvP+xvGiro(transformed-xvP,xvT*_rif.y);
-        vec3 base=xvP-vec3(0.,1.7*xvK.x,0.);transformed=base+xvGiro(transformed-base,xvB*_rif.z);}`;
+        vec3 base=xvP-vec3(0.,1.7*xvK.x,0.);transformed=xvBraccia(base+xvGiro(transformed-base,xvB*_rif.z),transformed,1.);}`;
   // oro lucido, vernice e pelle dallo stesso colore della texture
   const xkVitaMat=`#include <map_fragment>
         vec3 xs=pow(max(diffuseColor.rgb,vec3(0.)),vec3(.4545));float xmx=max(xs.r,max(xs.g,xs.b)),xmn=min(xs.r,min(xs.g,xs.b)),xsa=(xmx-xmn)/max(xmx,.001);
@@ -26491,8 +26497,31 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
           vec3 pelle=(totalDiffuse*.70+diffuseColor.rgb*vec3(.33,.29,.28))*mix(vec3(1.),pieghe,.8)+totalSpecular*.16+diffuseColor.rgb*vec3(.30,.16,.10)*pow(edge,2.)+cielo*.08;
           float ts=smoothstep(.45,.95,vRif.y);
           outgoingLight=mix(mix(vernice,stoffa,vRif.z*(1.-xOro)),mix(pelle,vernice,xOro*.7),ts)+totalEmissiveRadiance;`;
+  // Cinematica inversa a due ossa: il volante gira con lo sterzo, le mani restano sulla corona, la spalla segue il busto e il gomito si trova da solo.
+  function xkBraccia(v){
+    const b=v.braccia,A=[];for(let i=0;i<5;i++)A.push(new Mg(1,0,0,0),new Mg(0,1,0,0),new Mg(0,0,1,0));if(!b)return {A,tick(){}};
+    const [cx,cy,cz,inc]=b.volante,C=new V(cx,cy,cz),asse=new V(0,-Math.sin(inc),Math.cos(inc)),base=new V(...v.p);base.y-=1.7*v.r;
+    const lati=b.lati.map(l=>{const [S,E,W]=l.map(p=>new V(...p)),se=E.clone().sub(S),ew=W.clone().sub(E),n=W.clone().sub(S).normalize();
+      return {S,E,W,L1:se.length(),L2:ew.length(),se:se.clone().normalize(),ew:ew.clone().normalize(),n,polo:se.clone().addScaledVector(n,-se.dot(n)).normalize()};});
+    const M=new gB(),qB=new sB(),qV=new sB(),qO=new sB(),qT=new sB(),S=new V(),E=new V(),W=new V(),n=new V(),p=new V(),d=new V();
+    // riga per riga: p' = R(p - da) + a
+    const osso=(i,q,da,a)=>{const e=M.makeRotationFromQuaternion(q).elements;for(let r=0;r<3;r++){const x=e[r],y=e[r+4],z=e[r+8];A[i*3+r].set(x,y,z,a.getComponent(r)-x*da.x-y*da.y-z*da.z);}};
+    return {A,tick(giro,B){
+      qV.setFromAxisAngle(asse,Math.max(-1,Math.min(1,giro))*b.giro);osso(4,qV,C,C);
+      const k=B.length()*(b.busto??1);if(k>1e-5)qB.setFromAxisAngle(d.copy(B).normalize(),k);else qB.identity();
+      for(let i=0;i<2;i++){const l=lati[i];
+        S.copy(l.S).sub(base).applyQuaternion(qB).add(base);W.copy(l.W).sub(C).applyQuaternion(qV).add(C);
+        n.copy(W).sub(S);let D=n.length();n.divideScalar(D);
+        const piu=D-.998*(l.L1+l.L2);if(piu>0){S.addScaledVector(n,piu);D-=piu;} // braccio già steso: la spalla accompagna
+        const x=(l.L1*l.L1-l.L2*l.L2+D*D)/(2*D),h=Math.sqrt(Math.max(0,l.L1*l.L1-x*x));
+        p.copy(l.polo).applyQuaternion(qB).applyQuaternion(qT.setFromUnitVectors(d.copy(l.n).applyQuaternion(qB),n));p.addScaledVector(n,-p.dot(n)).normalize();
+        E.copy(S).addScaledVector(n,x).addScaledVector(p,h);
+        qO.setFromUnitVectors(d.copy(l.se).applyQuaternion(qB),p.copy(E).sub(S).normalize()).multiply(qB);osso(i*2,qO,l.S,S);
+        qO.setFromUnitVectors(l.ew,p.copy(W).sub(E).normalize());osso(i*2+1,qO,l.E,E);}}};
+  }
   function xkVita(v,n){
-    const u={xvP:{value:new V(...v.p)},xvT:{value:new V()},xvB:{value:new V()},xvK:{value:new Mg(v.r,0,.3,0)}},T=u.xvT.value,B=u.xvB.value;let t0=null,st=0,vel=0;
+    const br5=xkBraccia(v);
+    const u={xvP:{value:new V(...v.p)},xvT:{value:new V()},xvB:{value:new V()},xvK:{value:new Mg(v.r,0,.3,0)},xvA:{value:br5.A}},T=u.xvT.value,B=u.xvB.value;let t0=null,st=0,vel=0;
     // steer>0 gira verso -X: la testa guarda dentro la curva, il busto si piega dentro
     return {u,tick(t,steer,speed,corpo){
       const dt=t0===null?0:Math.min(.1,Math.max(0,t-t0));t0=t;const f=1-Math.exp(-7*dt);
@@ -26500,7 +26529,9 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       const fermo=1-Math.min(1,vel*4),s=t*.9+n,bp=corpo?corpo.rotation.x:0,br=corpo?corpo.rotation.z:0,by=corpo?corpo.position.y:0;
       B.set(bp*1.5+.05*vel+.012*Math.sin(t*1.9+n),-st*.07,st*.13-br*.4);
       T.set(-B.x*.6-by*2.2+.02*Math.sin(t*1.3+n*2),-st*.42+fermo*.16*Math.sin(s*.7)*Math.sin(s*.31+1),-st*.05+fermo*.03*Math.sin(s*.53));
-      u.xvK.value.y=t+n*1.7;u.xvK.value.z=.22+.78*vel;}};
+      u.xvK.value.y=t+n*1.7;u.xvK.value.z=.22+.78*vel;
+      // piccole correzioni di volante in corsa, un respiro da fermo
+      br5.tick(st+.045*vel*Math.sin(t*2.3+n*1.3)*Math.sin(t*.9+n)+.05*fermo*Math.sin(s*.8),B);}};
   }
   let xkVitaN0=0;
   function Et(g, A, face, vita) {
