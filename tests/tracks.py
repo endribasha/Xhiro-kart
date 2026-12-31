@@ -32,11 +32,16 @@ async def main(a):
             await pg.evaluate(f"window.__xkPause=false;window.__xkCore.start('gara', 2, 'normale', '{t}')")
             await pg.wait_for_function(f"window.__xkCore.city.id==='{t}' && window.__game.race && window.__game.state!=='select'", timeout=300000)
             await pg.wait_for_timeout(a.wait); 
+            if a.sole:  # punti in cui si guida verso il sole (luce attraverso foglie e bandiere)
+                pts = await pg.evaluate("""(n)=>{const c=window.__xkCore,T=c.C,s=c.A.sun.position.clone().sub(c.A.sun.target.position).normalize(),o=[];
+                  for(let f=0;f<1;f+=.01){const p=T.pointAt(T.L*f,0,{});o.push([Math.sin(p.heading)*s.x+Math.cos(p.heading)*s.z,f])}
+                  o.sort((a,b)=>b[0]-a[0]);const r=[];for(const [,f] of o)if(r.length<n&&r.every(g=>Math.abs(g-f)>.07))r.push(f);return r}""", a.sole)
             for i, f in enumerate(pts):
                 d = await pg.evaluate(CAM, [f, a.back, a.h, 1.2]); open(f'{a.out}/{t}_{i}.jpg', 'wb').write(base64.b64decode(d.split(',')[1]))
             print(t, 'ok', flush=True)
         print('\n'.join(dict.fromkeys(errs)) or 'nessun errore JavaScript'); await b.close()
 ap = argparse.ArgumentParser(); ap.add_argument('--ids'); ap.add_argument('--pts', default='0.02,0.2,0.4,0.6,0.8'); ap.add_argument('--out', default=ROOT + '/tests/out/piste')
 ap.add_argument('--html', default=ROOT + '/dist/index.html'); ap.add_argument('--q', default='alta'); ap.add_argument('--menu', action='store_true'); ap.add_argument('--chrome')
+ap.add_argument('--sole', type=int, default=0, help='fotografa N punti guardando verso il sole invece di --pts')
 ap.add_argument('--w', type=int, default=960); ap.add_argument('--wait', type=int, default=2500); ap.add_argument('--back', type=float, default=6); ap.add_argument('--h', type=float, default=3)
 asyncio.run(main(ap.parse_args()))

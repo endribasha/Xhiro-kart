@@ -15458,10 +15458,37 @@ vec3 xkSp(vec3 w, vec2 o, float d, float l) {
           float xf = clamp(0.10 + 0.95 * pow(1.0 - max(dot(normalize(vec3(n.x * 0.5, 1.0, n.z * 0.5)), v), 0.0), 3.2), 0.0, 0.86) * uXsK; gl_FragColor.rgb = mix(gl_FragColor.rgb, xr, xf); }`;
   const XKPBR = { top: { value: new l("#4f8fd8") }, hor: { value: new l("#cfe9fb") }, gnd: { value: new l("#6b5f4c") }, wet: { value: 0 },
     umido: { gjirokaster: 0.85, pogradecstuhi: 0.8, tirana: 0.18 } };
+  // Luce attraverso le cose sottili (31/12/2026, passo 7): pelle, orecchie, dita, mantelli, vele, foglie, bandiere.
+  // xkSoleLibero(m): il sole arriva qui se non conto ciò che sta a meno di m metri verso la luce (la foglia non fa ombra a se stessa, il palazzo sì).
+  // Una sola lettura della mappa d'ombra, solo dove serve. Chi scrive uno shader sopra PC imposta xkTr (quanto passa) e xkTrM (metri).
+  const xkSole = `
+#if NUM_DIR_LIGHTS > 0
+#define XKSOLE
+float xkSoleLibero(float m) {
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0 && defined( SHADOWMAP_TYPE_PCF )
+  if (receiveShadow) { vec3 s = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; s.z -= m / 410.0;
+    if (s.x >= 0.0 && s.x <= 1.0 && s.y >= 0.0 && s.y <= 1.0 && s.z <= 1.0) return texture(directionalShadowMap[0], s); }
+#endif
+  return 1.0;
+}
+#endif
+void main() {`;
+  const xkTraspFine = `
+#ifdef XKSOLE
+if (xkTr > 0.01) { vec3 tL = directionalLights[0].direction, tV = normalize(vViewPosition); float tl = dot(normal, tL), te = 1.0 - saturate(dot(normal, tV)), tp = saturate(dot(tV, -tL));
+  float tk = xkTrM > 1.0 ? (0.16 + 1.7 * tp * tp) * (0.38 + 0.85 * te * te) * (1.0 - smoothstep(-0.35, 0.85, tl)) : saturate(-tl) * (0.62 + 0.5 * tp);
+  if (tk > 0.004) outgoingLight += directionalLights[0].color * RECIPROCAL_PI * tk * xkTr * xkSoleLibero(xkTrM) * (xkTrM > 1.0 ? diffuseColor.rgb * vec3(1.45, 1.40, 0.55) + vec3(0.030, 0.040, 0.0) : diffuseColor.rgb * (0.55 + 0.75 * diffuseColor.rgb)); }
+#endif`;
+  // bandiere e teli con materiale Lambert
+  function xkTelo(m) {
+    if (!XKDT.on) return m;
+    m.onBeforeCompile = (B) => { B.fragmentShader = B.fragmentShader.replace("void main() {", xkSole + "\nfloat xkTr = 1.0, xkTrM = 0.35;").replace("#include <opaque_fragment>", xkTraspFine + "\n#include <opaque_fragment>"); };
+    return m.customProgramCacheKey = () => "telo", m;
+  }
   const xkPbrPars = `
 #define XKVETRO
 uniform vec3 uXkTop; uniform vec3 uXkHor; uniform vec3 uXkGnd; uniform float uXkWet;
-float xkRu = 0.86; float xkF0 = 0.04; float xkEn = 1.0; vec3 xkSpec = vec3(0.0);
+float xkRu = 0.86; float xkF0 = 0.04; float xkEn = 1.0; vec3 xkSpec = vec3(0.0); float xkTr = 0.0; float xkTrM = 6.0;
 vec3 xkRadiance(vec3 d, float ru) {
   float h = d.y, w = 0.03 + ru * 0.75; vec3 c = mix(uXkHor, uXkTop, pow(clamp(h * 1.25, 0.0, 1.0), 0.62) * (1.0 - 0.45 * ru));
   return mix(uXkGnd, c, smoothstep(-w, w, h));
@@ -15487,7 +15514,7 @@ void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPo
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Toon`;
   const xkPbrFine = `if (xkEn > 0.0) { vec3 xv = normalize(vViewPosition); float nv = saturate(dot(normal, xv)); vec3 rd = (vec4(reflect(-xv, normal), 0.0) * viewMatrix).xyz;
   vec2 ab = xkDfg(xkRu, nv); xkSpec += xkRadiance(rd, xkRu) * (xkF0 * ab.x + ab.y) * xkEn * (1.0 - 0.75 * xkRu * xkRu); }
-outgoingLight += xkSpec;
+outgoingLight += xkSpec;${xkTraspFine}
 #include <opaque_fragment>`;
   // rilievo ricavato dal disegno (solo qualità alta): h in metri
   const xkRilievo = `
@@ -15497,7 +15524,7 @@ vec3 xkBump(vec3 eye, vec3 n, float h) { vec3 sx = dFdx(eye), sy = dFdy(eye), r1
     return (B) => {
       if (XKDT.on) {
         B.uniforms.uXkTop = XKPBR.top, B.uniforms.uXkHor = XKPBR.hor, B.uniforms.uXkGnd = XKPBR.gnd, B.uniforms.uXkWet = XKPBR.wet;
-        B.fragmentShader = B.fragmentShader.replace("#include <common>", xkPbrPars + "\n#include <common>").replace("#include <lights_toon_pars_fragment>", xkPbrLuce).replace("#include <opaque_fragment>", xkPbrFine);
+        B.fragmentShader = B.fragmentShader.replace("#include <common>", xkPbrPars + "\n#include <common>").replace("#include <lights_toon_pars_fragment>", xkPbrLuce).replace("#include <opaque_fragment>", xkPbrFine).replace("void main() {", xkSole);
       }
       B.fragmentShader = B.fragmentShader.replace("#include <gradientmap_pars_fragment>", nU), g && (B.fragmentShader = B.fragmentShader.replace("#include <opaque_fragment>", `outgoingLight += vec3(1.0, 0.9, 0.75) * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * ${g.toFixed(2)};
 #include <opaque_fragment>`)), A && A(B);
@@ -15511,6 +15538,7 @@ vec3 xkBump(vec3 eye, vec3 n, float h) { vec3 sx = dFdx(eye), sy = dFdy(eye), r1
   const XKDT = { on: true, tex: null };
   const xkDetTex = () => XKDT.tex || (XKDT.tex = FU());
   const XK_NODET = new Set(["char", "glossy", "atlas", "pflag", "bunting", "tire", "flower", "nodet"]);
+  const XK_TELI = new Set(["pflag", "bunting", "telo"]);
   const xkDetMode = (n) => XK_NODET.has(n) ? 0 : n === "block" ? 2 : n === "roof" ? 3 : n === "rock" ? 4 : n === "autumn" ? 5 : 1;
   function xkDetail(B, mode, bz) {
     if (!mode || !XKDT.on) return;
@@ -15534,7 +15562,7 @@ float xkH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453
   float noise = n1.b * 0.55 + n2.g * 0.45;
   vec3 K = vec3(0.80 + 0.40 * noise);
   float pw = length(fwidth(P)), near = fd * (1.0 - smoothstep(0.10, 0.34, pw));
-${mode === 2 ? "" : `  float mx = max(C.r, max(C.g, C.b)), mn = min(C.r, min(C.g, C.b)), sat = (mx - mn) / max(mx, 1e-3), L = dot(C, vec3(0.3, 0.55, 0.15)), gr = C.g / max(C.r, 1e-3);
+${mode === 2 ? "" : `  float xkLv = 0.0; float mx = max(C.r, max(C.g, C.b)), mn = min(C.r, min(C.g, C.b)), sat = (mx - mn) / max(mx, 1e-3), L = dot(C, vec3(0.3, 0.55, 0.15)), gr = C.g / max(C.r, 1e-3);
   float leaf = ${mode === 5 ? "smoothstep(0.76, 0.88, sat)" : mode >= 3 ? "0.0" : "smoothstep(1.08, 1.25, gr) * smoothstep(1.15, 1.45, C.g / max(C.b, 1e-3))"};
   float slope = smoothstep(0.16, 0.26, N.y) * (1.0 - smoothstep(0.93, 0.975, N.y));
   float roof = ${mode === 3 ? "slope" : mode === 4 ? "0.0" : "slope * (1.0 - smoothstep(0.40, 0.50, gr)) * smoothstep(0.10, 0.2, C.r) * step(C.b, C.g * 1.05)"};
@@ -15565,9 +15593,9 @@ ${bz ? `  if (stone > 0.01) { vec3 uvb = vec3(q / 3.2, 0.0); vec3 T = pow(textur
     float w = smoothstep(0.40, 0.58, a.b * A.z + b.b * A.x + c.b * A.y + (c.r - 0.5) * 0.35 + (a.r - 0.5) * 0.2);
     float fl = leaf * (1.0 - smoothstep(180.0, 420.0, dist));
     K *= mix(vec3(1.0), mix(vec3(0.52, 0.60, 0.60), vec3(1.32, 1.20, 0.84), w), fl);
-    xkLf = fl * (1.0 - smoothstep(0.86, 0.97, A.y)); xkLn = vec3(a.r - 0.5, w - 0.5, b.r - 0.5);
+    xkLv = w; xkLf = fl * (1.0 - smoothstep(0.86, 0.97, A.y)); xkLn = vec3(a.r - 0.5, w - 0.5, b.r - 0.5);
   }
-  xkRu = mix(mix(mix(mix(0.90, 0.80, stone), 0.60, roof), 0.58, wood), 0.62, leaf) + (noise - 0.5) * 0.22; xkEn = 1.0 - 0.45 * leaf;
+  xkRu = mix(mix(mix(mix(0.90, 0.80, stone), 0.60, roof), 0.58, wood), 0.62, leaf) + (noise - 0.5) * 0.22; xkEn = 1.0 - 0.45 * leaf; xkTr = leaf * (0.55 + 0.45 * xkLv);
   xkHt = dot(K, vec3(0.3333)) * (0.030 * stone + 0.045 * roof + 0.010 * wood) * near;`}
   xkRu = clamp(mix(xkRu, 0.24 + 0.3 * noise, uXkWet * smoothstep(0.25, 0.9, N.y)), 0.08, 1.0);
   diffuseColor.rgb = C * mix(vec3(1.0), K, 0.25 + 0.75 * fd);
@@ -15603,7 +15631,7 @@ vec3 xkFacade(inout vec3 C, vec2 g, float seed, float shut) { // ritorna: x vetr
 }`;
   function IB(g = {}, A = 0, B = "") {
     let Q = new iE({ vertexColors: true, ...g }), mode = A >= 0.2 ? 0 : xkDetMode(B), bz = XKBZ.att && (mode === 1 || mode === 3);
-    return Q.onBeforeCompile = PC(A, (S) => { xkDetail(S, mode, bz), B === "glossy" && XKDT.on && (S.fragmentShader = S.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\nxkRu = 0.30; xkF0 = 0.05;")); }), Q.customProgramCacheKey = () => "toon" + A + "d" + (XKDT.on ? "p" + mode + (bz ? "bz" : "") + (XKDT.med ? "m" : "") : 0), Q;
+    return Q.onBeforeCompile = PC(A, (S) => { xkDetail(S, mode, bz), B === "glossy" && XKDT.on && (S.fragmentShader = S.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\nxkRu = 0.30; xkF0 = 0.05;")), XK_TELI.has(B) && XKDT.on && (S.fragmentShader = S.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\nxkTr = 1.0; xkTrM = 0.35;")); }), Q.customProgramCacheKey = () => "toon" + (XK_TELI.has(B) ? "t" : "") + A + "d" + (XKDT.on ? "p" + mode + (bz ? "bz" : "") + (XKDT.med ? "m" : "") : 0), Q;
   }
   var bi = /* @__PURE__ */ new Map();
   function Bn(g, A = "#22181c") {
@@ -15849,7 +15877,8 @@ if (vBz.z > 4.5) totalEmissiveRadiance += vec3(0.50, 0.58, 0.68) * pow(1.0 - cla
   function xkBzLeaf() {
     const Q = new iE({ vertexColors: true, map: XKBZ.fog, alphaTest: 0.42, side: SB });
     return Q.onBeforeCompile = PC(0, (B) => {
-      B.fragmentShader = B.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vec3(1.95, 1.85, 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.86, 0.95), uNeve * smoothstep(0.1, 0.75, vSu) * 0.85);").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uRim * 0.45;").replace("#include <common>", "#include <common>\nuniform float uRim; uniform float uNeve; varying float vSu;"), B.uniforms.uRim = XKBZ.rim, B.uniforms.uNeve = XKBZ.neve;
+      B.fragmentShader = B.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;").replace("#include <color_fragment>", `#include <color_fragment>
+diffuseColor.rgb *= vec3(1.95, 1.85, 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.86, 0.95), uNeve * smoothstep(0.1, 0.75, vSu) * 0.85);${XKDT.on ? "\nxkTr = 0.85 * (1.0 - 0.7 * uNeve);" : ""}`).replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uRim * 0.45;").replace("#include <common>", "#include <common>\nuniform float uRim; uniform float uNeve; varying float vSu;"), B.uniforms.uRim = XKBZ.rim, B.uniforms.uNeve = XKBZ.neve;
       B.vertexShader = B.vertexShader.replace("#include <common>", "#include <common>\nvarying float vSu;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSu = normal.y;");
     }), Q.customProgramCacheKey = () => "bzfoglie" + (XKDT.on ? "p" : ""), Q;
   }
@@ -17015,7 +17044,7 @@ if (uXsK > 0.003) { vec3 xv = normalize(cameraPosition - vRp); gl_FragColor.rgb 
     return A9.t = t2;
   }
   function QQ(g) {
-    let A = new NA(), B = A9(), Q = new mB({ map: B, side: SB }), E = new mB({ color: "#d9d4c8" }), D = [];
+    let A = new NA(), B = A9(), Q = xkTelo(new mB({ map: B, side: SB })), E = new mB({ color: "#d9d4c8" }), D = [];
     for (let I of g) {
       let C = new hA(new MA(0.08, 0.1, I.h, 6), E);
       C.position.set(I.x, I.y + I.h / 2, I.z), A.add(C);
@@ -26467,7 +26496,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   // I kart hanno l'attributo _rif calcolato in Blender (tools/blender/piloti): x ombra nelle pieghe, y testa, z busto, w capelli, mantelli, vele e bandiere.
   // Braccia e volante (31/12/2026, passo 5): _braccia (tools/blender/piloti/braccia.py) dice quanto ogni vertice segue braccio (x), avambraccio (y), mano+volante (z);
   // xvA = 5 ossa in tre righe ciascuna: braccio e avambraccio del lato +x, gli stessi del lato -x, volante con le mani.
-  const xkVitaV=`attribute vec4 _rif;attribute vec4 _braccia;varying vec4 vRif;uniform vec3 xvP,xvT,xvB;uniform vec4 xvK;uniform vec4 xvA[15];
+  const xkVitaV=`attribute vec4 _rif;attribute vec4 _braccia;varying vec4 vRif;varying vec2 vSot;uniform vec3 xvP,xvT,xvB;uniform vec4 xvK;uniform vec4 xvA[15];
         vec3 xvOsso(int i,vec4 p){return vec3(dot(xvA[i],p),dot(xvA[i+1],p),dot(xvA[i+2],p));}
         vec3 xvBraccia(vec3 b,vec3 p,float w){int k=position.x>0.?0:6;vec4 q=vec4(p,w);
           return b*(1.-_braccia.x-_braccia.y-_braccia.z)+_braccia.x*xvOsso(k,q)+_braccia.y*xvOsso(k+3,q)+_braccia.z*xvOsso(12,q);}
@@ -26476,7 +26505,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         objectNormal=xvGiro(objectNormal,xvT*_rif.y);
         objectNormal=xvBraccia(xvGiro(objectNormal,xvB*_rif.z),objectNormal,0.);`;
   const xkVitaP=`#include <begin_vertex>
-        vRif=_rif;
+        vRif=_rif;vSot=vec2(_braccia.w,_braccia.z);
         {float fa=dot(position,vec3(6.,5.,8.)),fo=_rif.w*xvK.z*xvK.x;
         transformed+=vec3(.16*sin(xvK.y*7.-fa),.05*sin(xvK.y*9.-fa*1.4),.10*sin(xvK.y*8.3-fa*.8)-.10)*fo;
         transformed=xvP+xvGiro(transformed-xvP,xvT*_rif.y);
@@ -26486,6 +26515,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         vec3 xs=pow(max(diffuseColor.rgb,vec3(0.)),vec3(.4545));float xmx=max(xs.r,max(xs.g,xs.b)),xmn=min(xs.r,min(xs.g,xs.b)),xsa=(xmx-xmn)/max(xmx,.001);
         float xhu=xs.r>=xs.g&&xs.g>=xs.b?(xs.g-xs.b)/max(xs.r-xs.b,.001):0.;
         float xOro=smoothstep(.50,.62,xhu)*(1.-smoothstep(.93,1.,xhu))*smoothstep(.34,.50,xsa)*smoothstep(.30,.46,xmx)*(1.-.55*vRif.y);
+        float xPelle=smoothstep(.10,.22,xsa)*(1.-smoothstep(.50,.62,xsa))*smoothstep(.45,.66,xmx)*smoothstep(.08,.18,xhu)*(1.-smoothstep(.47,.57,xhu))*max(smoothstep(.45,.95,vRif.y),smoothstep(.5,.9,vSot.y))*(1.-smoothstep(.04,.25,vRif.w));
         float xLacca=(1.-max(vRif.y,vRif.z))*(1.-xOro);
         diffuseColor.rgb=max(mix(vec3(dot(diffuseColor.rgb,vec3(.299,.587,.114))),diffuseColor.rgb,mix(1.12,.93,smoothstep(.5,.9,vRif.y)*(1.-xOro))),vec3(0.));
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.10,1.0,.80),xOro);`;
@@ -26495,7 +26525,15 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
           vec3 vernice=(totalDiffuse+diffuseColor.rgb*.07)*pieghe+totalSpecular*mix(.5,1.,omb)+cielo*.30;
           vec3 stoffa=(totalDiffuse*.86+diffuseColor.rgb*.16)*pieghe+totalSpecular*.22+cielo*.16;
           vec3 pelle=(totalDiffuse*.70+diffuseColor.rgb*vec3(.33,.29,.28))*mix(vec3(1.),pieghe,.8)+totalSpecular*.16+diffuseColor.rgb*vec3(.30,.16,.10)*pow(edge,2.)+cielo*.08;
-          float ts=smoothstep(.45,.95,vRif.y);
+          float ts=max(smoothstep(.45,.95,vRif.y),xPelle);
+          #ifdef XKSOLE
+          // luce sotto pelle: il rosso passa oltre il confine dell'ombra (tre raggi diversi per r, g, b) e attraversa orecchie, naso, dita; la stoffa sottile si accende col suo colore
+          {vec3 sL=directionalLights[0].direction,sV=normalize(vViewPosition),sC=directionalLights[0].color*RECIPROCAL_PI;float sn=dot(xkBaseNormal,sL),sp=saturate(dot(sV,-normalize(sL+xkBaseNormal*.35)));
+          float so=xkSoleLibero(.30);vec3 sw=vec3(.55,.20,.11),sd=max(saturate((sn+sw)/(1.+sw))-saturate(sn),vec3(0.));
+          float sot=smoothstep(.07,.48,vSot.x),st=sot*(.55*saturate(.40-sn)+1.5*sp*sp);
+          pelle+=sC*so*xPelle*(diffuseColor.rgb*sd*1.1+sqrt(diffuseColor.rgb)*vec3(1.,.36,.20)*st*(.85-.55*smoothstep(.3,.8,vSot.y)));
+          float sv=max(vRif.w,vRif.z*.6)*(1.-xOro);vec3 tela=sC*so*st*diffuseColor.rgb*mix(vec3(1.35,1.45,1.35),vec3(1.2)+.7*diffuseColor.rgb,smoothstep(.62,.85,xsa))*sv;stoffa+=tela;vernice+=tela;pelle+=tela*(1.-xPelle)*.8;}
+          #endif
           outgoingLight=mix(mix(vernice,stoffa,vRif.z*(1.-xOro)),mix(pelle,vernice,xOro*.7),ts)+totalEmissiveRadiance;`;
   // Cinematica inversa a due ossa: il volante gira con lo sterzo, le mani restano sulla corona, la spalla segue il busto e il gomito si trova da solo.
   function xkBraccia(v){
@@ -26551,7 +26589,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         vec3 torso=(position-(xkFaceC-vec3(0.,xkFaceR.y*1.35,xkFaceR.z*.1)))/(xkFaceR*vec3(1.55,1.10,1.06));
         vXkCloth=1.0-smoothstep(.55,1.15,dot(torso,torso));`);
       D.fragmentShader=D.fragmentShader.replace("#include <common>",`#include <common>
-        varying float vXkHead;varying float vXkCloth;${vi?"varying vec4 vRif;":""}`)
+        varying float vXkHead;varying float vXkCloth;${vi?"varying vec4 vRif;varying vec2 vSot;":""}`).replace("void main() {",vi&&XKDT.on?xkSole:"void main() {")
         .replace("#include <map_fragment>",vi?xkVitaMat:"#include <map_fragment>")
         .replace("#include <metalnessmap_fragment>",vi?`#include <metalnessmap_fragment>
           metalnessFactor=mix(mix(metalnessFactor*.3,.10,xLacca),.82,xOro);roughnessFactor=mix(mix(.86,.24,xLacca),.27,xOro);`:"#include <metalnessmap_fragment>")
@@ -26602,7 +26640,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
           #include <alphamap_fragment>`);
       }
       // Paint only: the mesh stays rigid even during hits, reverse and tight steering.
-    }, E.customProgramCacheKey = () => (vi?"xk-vita-1 ":"")+(extraFaceData[face.paintID]?"xk-portrait-reference-roster":face.paint?"xk-portrait-reference-jovan":"xk-portrait-matte-2")+(xkCostume[face.paintID]?"-tailor":""), E.needsUpdate = true;
+    }, E.customProgramCacheKey = () => (vi?"xk-vita-2 ":"")+(extraFaceData[face.paintID]?"xk-portrait-reference-roster":face.paint?"xk-portrait-reference-jovan":"xk-portrait-matte-2")+(xkCostume[face.paintID]?"-tailor":""), E.needsUpdate = true;
     return { u: Q, n: B.length, vita: vi };
   }
   var CQ = { emb: 0, fil: 1, eagle: 2, scales: 3, wood: 4, steel: 5, sail: 6, meander: 7 };

@@ -335,6 +335,13 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - Nel gioco: `xkBraccia` (due ossa per braccio: spalla che segue il busto, mano sulla corona, gomito dal triangolo; se il braccio è già steso la spalla accompagna) riempie `xvA[15]`; `xvBraccia` nel vertex shader. Chi segue le braccia **non** segue più il busto: prima il volante di alcuni si staccava dal piantone in curva.
 - Stesso programma per tutti i piloti: nessuno shader in più. Prova: `tests/faces.py --braccia`.
 
+### Passo 7 — Luce attraverso le cose sottili (pelle, foglie, stoffe)
+- `xkSole` (funzione `xkSoleLibero(m)`): dice se il sole arriva in un punto **ignorando ciò che sta a meno di m metri** verso la luce. Così la foglia non fa ombra a se stessa, ma il palazzo davanti sì. Una sola lettura della mappa d'ombra. Usa `410` = lontano − vicino della telecamera d'ombra (420 − 10 in `M3`): se cambiano, cambiarlo lì.
+- **Scenario** (`xkTraspFine`, dentro `PC`): uno shader imposta `xkTr` (quanto passa) e `xkTrM` (metri: > 1 = foglie, .35 = teli). Già impostato in `xkDetail` (foglie riconosciute dal colore), `xkBzLeaf`, bandierine e bandiere del pubblico (`XK_TELI`), bandiere sui pali (`xkTelo`).
+- **Piloti** (`xkVitaFine`): `_braccia.w` = quanto è sottile il punto (raggi verso l'interno, `tools/blender/piloti/spessore.py`). Pelle = `xPelle` (tinta, saturazione, luminosità, solo testa e mani, mai i capelli `vRif.w`): il rosso va oltre il confine dell'ombra e attraversa orecchie e naso; sulle mani è più debole (sembravano guanti). Mantelli, vele, bandierine e capelli si accendono col loro colore.
+- Rifare i pesi: `scarica` → `braccia.py` → **`spessore.py`** (riscrive il 4° byte di `.arm`; vuole `embreex`) → `aggiungi`. `aggiungi` ora butta la copia vecchia: prima ogni passaggio ingrossava i file.
+- Spento in `bassa`. Prove: `tests/pelle.py` (18 piloti, sole dietro, di lato, davanti), `tests/tracks.py --sole N` (guardando verso il sole). Senza GPU, Berat media: +2% di tempo per fotogramma, uno shader in più al caricamento, nessuno in gara.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

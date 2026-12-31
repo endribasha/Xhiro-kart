@@ -17,6 +17,7 @@ for (const id of l.length ? l : Object.keys(MIS)) {
   } else {
     const b = new Uint8Array(fs.readFileSync(`${D}/${id}.arm`)), m = MIS[id]; if (b.length !== P.getAttribute('POSITION').getCount() * 4) throw new Error(id + ': vertici diversi');
     P.setAttribute('_BRACCIA', d.createAccessor().setType('VEC4').setNormalized(true).setArray(b).setBuffer(d.getRoot().listBuffers()[0]));
+    for (const x of d.getRoot().listAccessors()) if (x.listParents().every(q => q === d.getRoot())) x.dispose(); // la copia sostituita, altrimenti il file cresce a ogni passaggio
     // quanto la spalla segue il busto (media di _rif.z lì attorno)
     const po = P.getAttribute('POSITION'), rf = P.getAttribute('_RIF'), t = n.getTranslation(), s = n.getScale(), e3 = [], e4 = []; let z0 = 0, zn = 0;
     for (let i = 0; i < po.getCount(); i++) { po.getElement(i, e3); if (Math.hypot(...m.S.map((v, j) => v - e3[j] * s[j] - t[j])) < m.raggi[0] * 1.3) { rf.getElement(i, e4); if (e4[1] < .3) z0 += e4[2], zn++; } }
