@@ -15433,8 +15433,53 @@ void main() {
   float b = smoothstep( 0.68 - fw, 0.68 + fw, c );
   return vec3( mix( 0.36, mix( 0.7, 1.0, b ), a ) );
 }`;
+  // ===== Materiali fisici dello scenario (31/12/2026, passo «PBR») =====
+  // Lo scenario era a cartone (tre gradini di luce, nessuna lucidità). Ora ogni punto ha rugosità (xkRu) e riflettanza (xkF0): il sole fa
+  // un riflesso GGX, il cielo si specchia con una formula (niente texture in più: colori presi dal cielo della pista, quindi seguono l'ora).
+  // Chi scrive uno shader sopra PC può impostare xkRu / xkF0 / xkEn (peso) in color_fragment o emissivemap_fragment. Spento in "bassa".
+  const XKPBR = { top: { value: new l("#4f8fd8") }, hor: { value: new l("#cfe9fb") }, gnd: { value: new l("#6b5f4c") }, wet: { value: 0 },
+    umido: { gjirokaster: 0.85, pogradecstuhi: 0.8, tirana: 0.18 } };
+  const xkPbrPars = `
+#define XKVETRO
+uniform vec3 uXkTop; uniform vec3 uXkHor; uniform vec3 uXkGnd; uniform float uXkWet;
+float xkRu = 0.86; float xkF0 = 0.04; float xkEn = 1.0; vec3 xkSpec = vec3(0.0);
+vec3 xkRadiance(vec3 d, float ru) {
+  float h = d.y, w = 0.03 + ru * 0.75; vec3 c = mix(uXkHor, uXkTop, pow(clamp(h * 1.25, 0.0, 1.0), 0.62) * (1.0 - 0.45 * ru));
+  return mix(uXkGnd, c, smoothstep(-w, w, h));
+}
+vec2 xkDfg(float ru, float nv) { vec4 q = ru * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+  float a = min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y; return vec2(-1.04, 1.04) * a + q.zw; }`;
+  const xkPbrLuce = `varying vec3 vViewPosition;
+struct ToonMaterial { vec3 diffuseColor; };
+void RE_Direct_Toon( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
+  float nl = dot(geometryNormal, directLight.direction), k = mix(0.22, 1.08, smoothstep(-0.30, 0.86, nl));
+  reflectedLight.directDiffuse += k * directLight.color * BRDF_Lambert( material.diffuseColor );
+  if (nl > 0.0 && xkEn > 0.0) {
+    vec3 H = normalize(directLight.direction + geometryViewDir); float nh = saturate(dot(geometryNormal, H)), vh = saturate(dot(geometryViewDir, H)), nv = saturate(dot(geometryNormal, geometryViewDir)) + 1e-3;
+    float a = xkRu * xkRu, a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0;
+    float D = a2 / (PI * d * d), V = 0.5 / mix(2.0 * nl * nv, nl + nv, a), F = xkF0 + (1.0 - xkF0) * pow(1.0 - vh, 5.0);
+    xkSpec += min(nl * D * V * F, 6.0) * xkEn * directLight.color;
+  }
+}
+void RE_IndirectDiffuse_Toon( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in ToonMaterial material, inout ReflectedLight reflectedLight ) {
+  reflectedLight.indirectDiffuse += irradiance * BRDF_Lambert( material.diffuseColor );
+}
+#define RE_Direct RE_Direct_Toon
+#define RE_IndirectDiffuse RE_IndirectDiffuse_Toon`;
+  const xkPbrFine = `if (xkEn > 0.0) { vec3 xv = normalize(vViewPosition); float nv = saturate(dot(normal, xv)); vec3 rd = (vec4(reflect(-xv, normal), 0.0) * viewMatrix).xyz;
+  vec2 ab = xkDfg(xkRu, nv); xkSpec += xkRadiance(rd, xkRu) * (xkF0 * ab.x + ab.y) * xkEn * (1.0 - 0.75 * xkRu * xkRu); }
+outgoingLight += xkSpec;
+#include <opaque_fragment>`;
+  // rilievo ricavato dal disegno (solo qualità alta): h in metri
+  const xkRilievo = `
+vec3 xkBump(vec3 eye, vec3 n, float h) { vec3 sx = dFdx(eye), sy = dFdy(eye), r1 = cross(sy, n), r2 = cross(n, sx); float det = dot(sx, r1);
+  vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(det) * n - g); }`;
   function PC(g = 0, A) {
     return (B) => {
+      if (XKDT.on) {
+        B.uniforms.uXkTop = XKPBR.top, B.uniforms.uXkHor = XKPBR.hor, B.uniforms.uXkGnd = XKPBR.gnd, B.uniforms.uXkWet = XKPBR.wet;
+        B.fragmentShader = B.fragmentShader.replace("#include <common>", xkPbrPars + "\n#include <common>").replace("#include <lights_toon_pars_fragment>", xkPbrLuce).replace("#include <opaque_fragment>", xkPbrFine);
+      }
       B.fragmentShader = B.fragmentShader.replace("#include <gradientmap_pars_fragment>", nU), g && (B.fragmentShader = B.fragmentShader.replace("#include <opaque_fragment>", `outgoingLight += vec3(1.0, 0.9, 0.75) * pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0) * ${g.toFixed(2)};
 #include <opaque_fragment>`)), A && A(B);
     };
@@ -15461,7 +15506,7 @@ varying vec3 vXp; varying vec3 vXn;`).replace("#include <begin_vertex>", `#inclu
   vXp = position * xs; vXn = normal / max(xs, vec3(1e-4)); }`);
     B.fragmentShader = B.fragmentShader.replace("#include <common>", `#include <common>
 varying vec3 vXp; varying vec3 vXn; uniform sampler2D uDet; float xkLf = 0.0; vec3 xkLn = vec3(0.0);${bz ? "\nuniform sampler2DArray uBzC; uniform sampler2DArray uBzN; vec4 xkBt = vec4(0.0);" + xkBzPert : ""}
-float xkH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }`).replace("#include <color_fragment>", `#include <color_fragment>
+float xkH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float xkHt = 0.0;${XKDT.med ? "" : xkRilievo}`).replace("#include <color_fragment>", `#include <color_fragment>
 {
   vec3 P = vXp, N = normalize(vXn), A = abs(N), C = diffuseColor.rgb;
   float dist = length(vViewPosition), fd = 1.0 - smoothstep(70.0, 210.0, dist);
@@ -15502,10 +15547,14 @@ ${bz ? `  if (stone > 0.01) { vec3 uvb = vec3(q / 3.2, 0.0); vec3 T = pow(textur
     float fl = leaf * (1.0 - smoothstep(180.0, 420.0, dist));
     K *= mix(vec3(1.0), mix(vec3(0.52, 0.60, 0.60), vec3(1.32, 1.20, 0.84), w), fl);
     xkLf = fl * (1.0 - smoothstep(0.86, 0.97, A.y)); xkLn = vec3(a.r - 0.5, w - 0.5, b.r - 0.5);
-  }`}
+  }
+  xkRu = mix(mix(mix(mix(0.90, 0.80, stone), 0.60, roof), 0.58, wood), 0.62, leaf) + (noise - 0.5) * 0.22; xkEn = 1.0 - 0.45 * leaf;
+  xkHt = dot(K, vec3(0.3333)) * (0.030 * stone + 0.045 * roof + 0.010 * wood) * near;`}
+  xkRu = clamp(mix(xkRu, 0.24 + 0.3 * noise, uXkWet * smoothstep(0.25, 0.9, N.y)), 0.08, 1.0);
   diffuseColor.rgb = C * mix(vec3(1.0), K, 0.25 + 0.75 * fd);
 }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-normal = normalize(normal + (viewMatrix * vec4(xkLn, 0.0)).xyz * xkLf * 1.5);${bz ? `
+normal = normalize(normal + (viewMatrix * vec4(xkLn, 0.0)).xyz * xkLf * 1.5);${XKDT.med ? "" : `
+if (xkHt > 0.0) normal = xkBump(-vViewPosition, normal, xkHt);`}${bz ? `
 if (xkBt.w > 0.02) { vec3 tn = texture(uBzN, xkBt.xyz).xyz * 2.0 - 1.0; tn.xy *= xkBt.w * 0.85; normal = normalize(xkTf(-vViewPosition, normal, xkBt.xy) * normalize(tn)); }` : ""}`);
   }
   // Facciate dei palazzi: finestre con cornice, davanzale, vetro sfumato, persiane e tende, tutto con filtro (niente sfarfallio da lontano)
@@ -15527,11 +15576,15 @@ vec3 xkFacade(inout vec3 C, vec2 g, float seed, float shut) { // ritorna: x vetr
   C = mix(C, mix(gl, vec3(0.10, 0.13, 0.19), far), win * 0.94);
   C = mix(C, vec3(0.62, 0.60, 0.55), clamp(bars, 0.0, 1.0) * 0.85);
   float cur = (h > 0.4 ? xkPu(g.x, 0.27, 0.36, fw.x) + xkPu(g.x, 0.64, 0.73, fw.x) : h > 0.2 ? xkPu(g.y, 0.55, 0.78, fw.y) : 0.0) * nr;
-  return vec3(win * (1.0 - clamp(bars, 0.0, 1.0)), cur, far);
+  float vt = win * (1.0 - clamp(bars, 0.0, 1.0));
+#ifdef XKVETRO
+  xkRu = mix(xkRu, 0.10 + 0.25 * far, vt * (1.0 - 0.7 * cur)); xkF0 = mix(xkF0, 0.10, vt);
+#endif
+  return vec3(vt, cur, far);
 }`;
   function IB(g = {}, A = 0, B = "") {
     let Q = new iE({ vertexColors: true, ...g }), mode = A >= 0.2 ? 0 : xkDetMode(B), bz = XKBZ.att && (mode === 1 || mode === 3);
-    return Q.onBeforeCompile = PC(A, (S) => xkDetail(S, mode, bz)), Q.customProgramCacheKey = () => "toon" + A + "d" + (XKDT.on ? mode + (bz ? "bz" : "") : 0), Q;
+    return Q.onBeforeCompile = PC(A, (S) => { xkDetail(S, mode, bz), B === "glossy" && XKDT.on && (S.fragmentShader = S.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\nxkRu = 0.30; xkF0 = 0.05;")); }), Q.customProgramCacheKey = () => "toon" + A + "d" + (XKDT.on ? "p" + mode + (bz ? "bz" : "") + (XKDT.med ? "m" : "") : 0), Q;
   }
   var bi = /* @__PURE__ */ new Map();
   function Bn(g, A = "#22181c") {
@@ -15766,18 +15819,20 @@ mat3 xkTf(vec3 eye, vec3 n, vec2 uv) { vec3 q0 = dFdx(eye), q1 = dFdy(eye); vec2
       B.uniforms.uBzC = { value: XKBZ.col }, B.uniforms.uBzN = { value: XKBZ.nor }, B.uniforms.uRim = XKBZ.rim, B.uniforms.uNeve = XKBZ.neve;
       B.vertexShader = B.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 uv1; varying vec3 vBz; varying float vSu;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSu = normal.y; vBz = vec3(uv, floor(uv1.x * 8.0 + 0.5));");
       B.fragmentShader = B.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vBz; varying float vSu; uniform float uNeve; uniform float uRim; uniform sampler2DArray uBzC; uniform sampler2DArray uBzN;" + xkBzPert).replace("#include <color_fragment>", `#include <color_fragment>
-{ vec3 T = texture(uBzC, vBz).rgb; T = pow(T, vec3(2.2)); diffuseColor.rgb *= T * 1.25; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.86, 0.95) * (0.75 + 0.5 * T.g), uNeve * smoothstep(0.55, 0.8, vSu)); }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+{ vec3 T = texture(uBzC, vBz).rgb; T = pow(T, vec3(2.2)); diffuseColor.rgb *= T * 1.25; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.86, 0.95) * (0.75 + 0.5 * T.g), uNeve * smoothstep(0.55, 0.8, vSu));${XKDT.on ? `
+  float gT = T.g; xkRu = (vBz.z < 0.5 ? 0.82 : vBz.z < 1.5 ? 0.62 : vBz.z < 2.5 ? 0.55 : vBz.z < 3.5 ? 0.74 : vBz.z < 4.5 ? 0.90 : 0.50) + (0.4 - gT) * 0.25;
+  xkRu = clamp(mix(xkRu, 0.26 + 0.25 * (1.0 - gT), uXkWet * smoothstep(0.2, 0.6, vSu)), 0.08, 1.0);` : ""} }`).replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 { vec3 tn = texture(uBzN, vBz).xyz * 2.0 - 1.0; float k = 1.0 - smoothstep(40.0, 130.0, length(vViewPosition)); tn.xy *= k * (vBz.z > 3.5 ? 1.0 : 0.85); normal = normalize(xkTf(-vViewPosition, normal, vBz.xy) * normalize(tn)); }`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
 totalEmissiveRadiance += diffuseColor.rgb * uRim * (abs(vBz.z - 4.0) < 0.5 ? vec3(1.12, 1.0, 0.86) : vec3(0.55, 0.5, 0.45));
 if (vBz.z > 4.5) totalEmissiveRadiance += vec3(0.50, 0.58, 0.68) * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0) * 0.4;`);
-    }), Q.customProgramCacheKey = () => "bzcase" + (glow ? 1 : 0), Q;
+    }), Q.customProgramCacheKey = () => "bzcase" + (glow ? 1 : 0) + (XKDT.on ? "p" : ""), Q;
   }
   function xkBzLeaf() {
     const Q = new iE({ vertexColors: true, map: XKBZ.fog, alphaTest: 0.42, side: SB });
     return Q.onBeforeCompile = PC(0, (B) => {
       B.fragmentShader = B.fragmentShader.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb *= vec3(1.95, 1.85, 1.5); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.80, 0.86, 0.95), uNeve * smoothstep(0.1, 0.75, vSu) * 0.85);").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uRim * 0.45;").replace("#include <common>", "#include <common>\nuniform float uRim; uniform float uNeve; varying float vSu;"), B.uniforms.uRim = XKBZ.rim, B.uniforms.uNeve = XKBZ.neve;
       B.vertexShader = B.vertexShader.replace("#include <common>", "#include <common>\nvarying float vSu;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSu = normal.y;");
-    }), Q.customProgramCacheKey = () => "bzfoglie", Q;
+    }), Q.customProgramCacheKey = () => "bzfoglie" + (XKDT.on ? "p" : ""), Q;
   }
   // istanze di un modello: L = [{x,y,z,ry,sx,sy,sz,c}]
   function xkBzInst(P, nome, L, mat, o = {}) {
@@ -16444,7 +16499,7 @@ if (vBz.z > 4.5) totalEmissiveRadiance += vec3(0.50, 0.58, 0.68) * pow(1.0 - cla
       return a ? [[-k.W[O], k.W[O], a]] : [];
     }), D = {}, I = (k) => {
       if (D[k]) return D[k];
-      let O = D[k] = new mB({ map: k === "asphalt" ? xkAsphalt() : k === "cobble" ? XKT("cobble", 4, xkTone("cobble")) : k === "slab" ? XKT("slab", 4, xkTone("slab")) : k === "sand" ? XKT("sand", 1, xkTone("sand")) : k === "arena" ? XKT("arena", 1, xkTone("arena")) : k === "tiles" ? XKT("tiles", 1, xkTone("tiles")) : k === "mosaic" ? XKT("mosaic", 1, xkTone("mosaic")) : k === "steps" ? XKT("steps", 1, xkTone("steps")) : k === "bazaar" ? XKT("bazaar", 1, xkTone("bazaar")) : k === "planks" ? XKT("planks", 6, xkTone("planks")) : XKT("concrete") });
+      let O = D[k] = new (XKDT.on ? ag : mB)({ ...(XKDT.on ? { roughness: 0.86, metalness: 0 } : {}), map: k === "asphalt" ? xkAsphalt() : k === "cobble" ? XKT("cobble", 4, xkTone("cobble")) : k === "slab" ? XKT("slab", 4, xkTone("slab")) : k === "sand" ? XKT("sand", 1, xkTone("sand")) : k === "arena" ? XKT("arena", 1, xkTone("arena")) : k === "tiles" ? XKT("tiles", 1, xkTone("tiles")) : k === "mosaic" ? XKT("mosaic", 1, xkTone("mosaic")) : k === "steps" ? XKT("steps", 1, xkTone("steps")) : k === "bazaar" ? XKT("bazaar", 1, xkTone("bazaar")) : k === "planks" ? XKT("planks", 6, xkTone("planks")) : XKT("concrete") });
       return B.roadPatch && B.roadPatch(O, k), xkRoadDet(O, k), O;
     }, C = g.N, f = [];
     for (let k = 0; k < C; k++) f.push(E(g, k));
@@ -16998,7 +17053,7 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
     let N = new lg(R, 1);
     N.setUsage(fC), G.setAttribute("aArm", N);
     let j = new iE({ vertexColors: true });
-    j.onBeforeCompile = PC(0.15, kU), j.customProgramCacheKey = () => "people";
+    j.onBeforeCompile = PC(0.15, kU), j.customProgramCacheKey = () => "people" + (XKDT.on ? "p" : "");
     let r = new MB(G, j, c), u = new of({ depthPacking: Fi });
     u.onBeforeCompile = (m) => {
       m.vertexShader = m.vertexShader.replace("#include <common>", `#include <common>
@@ -20865,7 +20920,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
 uniform float uWet; uniform vec3 uWetCol;`).replace("#include <map_fragment>", `#include <map_fragment>
 float lum = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
 diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lum), 0.45 * uWet) * (1.0 - 0.6 * uWet) * vec3(0.93, 0.97, 1.04);`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
-totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0) * 0.42 * uWet;`);
+totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0) * ${XKDT.on ? "0.30" : "0.42"} * uWet;`);
       }, q.customProgramCacheKey = () => "wetRoad";
     }, B.add(pg(g));
     let w = [], P = Wn(g, E);
@@ -25247,9 +25302,47 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       // lampioni e fari: la città resta leggibile ma è davvero di notte. k = quanto è buio, dal colore della nebbia.
       c.hemiInt !== void 0 && (xkBase.hemi = c.hemiInt), c.sunInt !== void 0 && (xkBase.sun = c.sunInt);
       let fc = Q.fog.color, lum = 0.2126 * fc.r + 0.7152 * fc.g + 0.0722 * fc.b, k = 1 - Math.min(1, Math.max(0, (lum - 0.03) / 0.12));
-      xkBase.k = k, I.intensity = xkBase.hemi * (1 - 0.5 * k), C.intensity = xkBase.sun * (1 - 0.6 * k), xkBloom();
+      xkBase.k = k, I.intensity = xkBase.hemi * (1 - 0.5 * k), C.intensity = xkBase.sun * (1 - 0.6 * k), xkBloom(), xkEnvTick();
     }
     const xkBase = { hemi: I.intensity, sun: C.intensity, k: 0 };
+    // Riflessi veri (31/12/2026): la mappa di riflessione di kart, strada e oggetti si fotografa dal cielo della pista (prima: una stanza finta uguale
+    // ovunque). Terra sotto l'orizzonte e, di notte, i lampioni. Si rifà a pista caricata; in "alta" anche quando la luce cambia molto (max una ogni 2 s).
+    const xkE = { pm: null, rt: null, sky: null, S: null, fog: new l(), k: 0, t: 0, i: 0.45 };
+    function skyEnv(g) {
+      XKPBR.wet.value = XKPBR.umido[XK.city] || 0, xkE.sky = null, g && g.traverse((v) => { !xkE.sky && v.name === "sky" && v.material.uniforms && v.material.uniforms.top && (xkE.sky = v); });
+      xkSky(), xkE.sky && P.level !== "bassa" && xkShoot();
+    }
+    function xkSky() {
+      if (!xkE.sky) return;
+      let u = xkE.sky.material.uniforms;
+      XKPBR.top.value.copy(u.top.value), XKPBR.hor.value.copy(u.hor.value), XKPBR.gnd.value.copy(I.groundColor).multiplyScalar(0.42 * I.intensity);
+    }
+    function xkShoot() {
+      let N = new OD(), u = new hA(xkE.sky.geometry, xkE.sky.material), k = xkBase.k;
+      u.frustumCulled = false, u.renderOrder = -10, N.add(u);
+      let G = new hA(new QE(600, 32), new EB({ color: XKPBR.gnd.value.clone(), fog: false })); G.rotation.x = -Math.PI / 2, G.position.y = -4, N.add(G);
+      let L = new lA(1, 10, 6), m = new EB({ fog: false }); m.color.setRGB(1, 0.84, 0.64).multiplyScalar(42 * k);
+      let so = new hA(L, new EB({ fog: false })); so.material.color.copy(C.color).multiplyScalar(26 * C.intensity * (1 - 0.8 * k)), so.position.copy(f).multiplyScalar(60), so.scale.setScalar(6.5), N.add(so); // il sole: riflesso caldo su vernici e vetri
+      if (k > 0.3) for (let j = 0; j < 10; j++) { let q = new hA(L, m), a = j / 10 * Math.PI * 2 + 0.3; q.position.set(Math.cos(a) * 17, 5.5 + (j % 3) * 1.6, Math.sin(a) * 17), N.add(q); }
+      // luce diffusa costante: il cielo da solo è più blu e più buio della luce su cui sono tarate le piste. Una cupola aggiunge, canale per canale, solo quello che manca
+      let z = xkE.sky.material.uniforms, sk = 0.30 * C.intensity * (1 - 0.8 * k) * Math.max(0.15, f.y), D0 = new l();
+      for (let c of ["r", "g", "b"]) D0[c] = Math.max(0, 0.98 - 0.55 * z.hor.value[c] - 0.45 * z.top.value[c] - sk * C.color[c] - 0.46 * k * m.color[c] / Math.max(0.01, m.color.r)) * (1 - 0.6 * k);
+      D0.g += 0.04 * (1 - k), D0.b *= 0.9;
+      let du = new hA(new lA(300, 24, 12), new EB({ color: D0, side: iQ, fog: false, transparent: true, blending: Dg, depthWrite: false })); du.renderOrder = 5, N.add(du);
+      let pt = B.getRenderTarget(), old = xkE.rt;
+      xkE.pm || (xkE.pm = new Uf(B));
+      try { xkE.rt = xkE.pm.fromScene(N, 0.02, 0.1, 6e3); } catch (z) { console.warn("riflessi", z); }
+      B.setRenderTarget(pt);
+      if (xkE.rt && xkE.rt !== old) Q.environment = xkE.rt.texture, old && old.dispose();
+      xkE.i = Q.environmentIntensity = 0.62, xkE.fog.copy(Q.fog.color), xkE.k = k, xkE.t = performance.now(), G.geometry.dispose(), G.material.dispose(), L.dispose(), m.dispose(), so.material.dispose(), du.geometry.dispose(), du.material.dispose();
+    }
+    function xkEnvTick() {
+      if (!xkE.sky || !xkE.rt) return;
+      xkSky();
+      let c = Q.fog.color, d = Math.abs(c.r - xkE.fog.r) + Math.abs(c.g - xkE.fog.g) + Math.abs(c.b - xkE.fog.b);
+      if (P.level === "alta" && d > 0.16 && performance.now() - xkE.t > 2e3) return xkShoot();
+      Q.environmentIntensity = xkE.i * (1 - 0.55 * Math.max(0, xkBase.k - xkE.k)); // in "media" niente foto in gara: si abbassa e basta
+    }
     function xkBloom() {
       if (!P.bloom) return;
       let k = xkBase.k;
@@ -25257,7 +25350,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     // dove finisce il disegno della scena: con la qualità alta nel buffer del composer (colori lineari), altrimenti sullo schermo; serve per preparare gli shader giusti
     const sceneTarget = () => P.level === "alta" && P.composer && !(window.__xkViews && window.__xkViews.length) ? P.composer.readBuffer : null;
-    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, env: e, sunDir: f, sceneTarget };
+    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, env: e, sunDir: f, sceneTarget };
   }
   var q8 = new V();
   function sE(g, A, B, Q, E, D) {
@@ -26322,7 +26415,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
         varying float vXkHead;varying float vXkCloth;${vi?"varying vec4 vRif;":""}`)
         .replace("#include <map_fragment>",vi?xkVitaMat:"#include <map_fragment>")
         .replace("#include <metalnessmap_fragment>",vi?`#include <metalnessmap_fragment>
-          metalnessFactor=mix(mix(metalnessFactor*.3,.12,xLacca),.62,xOro);roughnessFactor=mix(mix(.86,.40,xLacca),.36,xOro);`:"#include <metalnessmap_fragment>")
+          metalnessFactor=mix(mix(metalnessFactor*.3,.10,xLacca),.82,xOro);roughnessFactor=mix(mix(.86,.24,xLacca),.27,xOro);`:"#include <metalnessmap_fragment>")
         .replace("#include <normal_fragment_maps>",`vec3 xkBaseNormal=normal;
           #include <normal_fragment_maps>
           normal=normalize(mix(normal,xkBaseNormal,.82*vXkHead));`)
@@ -29242,6 +29335,10 @@ varying vec3 vRp; uniform sampler2D uDet;${bz ? "\nuniform float uStrada; unifor
 ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(2.2)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.03, 1.0, 0.94), diffuseColor.rgb, 0.65) * uStrada;" : ""}
 { float a = texture2D(uDet, vRp.xz * 0.0052).g, b = texture2D(uDet, vRp.xz * 0.021 + 0.3).b;
   diffuseColor.rgb *= (0.80 + 0.40 * smoothstep(0.25, 0.75, a)) * (0.88 + 0.24 * smoothstep(0.3, 0.7, b)); }`);
+      if (O.isMeshStandardMaterial) S.uniforms.uXkWet = XKPBR.wet, S.fragmentShader = S.fragmentShader.replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness;
+{ float g1 = texture2D(uDet, vRp.xz * 0.043 + 0.17).g, g2 = texture2D(uDet, vRp.xz * 0.31).r, lm = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
+  roughnessFactor = ${k === "asphalt" ? "0.90 - 0.20 * smoothstep(0.45, 0.70, g1) - 0.10 * g2 - 0.16 * smoothstep(0.45, 0.7, lm)" : k === "sand" || k === "arena" ? "0.97 - 0.08 * g2" : k === "tiles" || k === "mosaic" || k === "slab" ? "0.74 - 0.22 * smoothstep(0.4, 0.7, g1) - 0.08 * g2" : "0.84 - 0.16 * smoothstep(0.4, 0.7, g1) - 0.10 * g2"};
+  roughnessFactor = clamp(mix(roughnessFactor, 0.16 + 0.42 * smoothstep(0.35, 0.62, g1) + 0.14 * g2, uXkWet), 0.10, 1.0); }`).replace("#include <common>", "#include <common>\nuniform float uXkWet;");
       bz && (S.fragmentShader = S.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 { vec3 tn = texture(uBzN, vec3(vRp.xz / 3.2, 3.0)).xyz * 2.0 - 1.0; tn.xy *= 0.9 * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition))); normal = normalize(xkTf(-vViewPosition, normal, vRp.xz) * normalize(tn)); }`));
     }, O.customProgramCacheKey = () => "xkroad" + (bz ? "bz" : "") + key;
@@ -29306,7 +29403,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
     for (let iA of E) B.add(iA.root);
     let D = W3(A.cam, null), I = null, C = null, f = null, w = 0, P = null, H = null, o = null, M = null, Y = false;
     async function h(iA, XA = PI) {
-      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
+      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
     }
     await h(fQ.get("city") || yB.get("city", "berat"), (iA) => PI(0.1 + iA * 0.6)), await PI(0.72);
     let i = u3();

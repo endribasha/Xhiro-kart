@@ -310,6 +310,17 @@ Richiesta: «concentrati su migliorare piloti prima». Niente Meshy né ChatGPT:
 - **Post, reel e storie sempre con testo albanese** (Endri: «Post, con testo albanese, sempre»). L'italiano solo nelle istruzioni per lui.
 - Sul profilo solo 3 storie in evidenza: Xhiro Kart, Xhiro Mali, «Për fëmijë» (video per bambini su YouTube). Icone: `promo/icone-storie/icone.py` (serve il repository di Mali accanto); online nel calendario, sezione «Storie in evidenza». Le 11 storie brevi da mettere dentro (3 + 3 + 5, con lo spazio per l’adesivo Link): `storie.py` e `video.sh`, file nel calendario come `media/ev-*`. Le pubblica Endri.
 
+## Dieci passi di grafica, uno alla volta (dal 31/12/2026)
+
+Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geometria procedurale, 2 istanze, 3 materiali PBR, 4 riflessi planari, 5 cinematica inversa, 6 particelle, 7 luce sotto pelle, 8 luce volumetrica, 9 scia di movimento per oggetto, 10 colore ACES. Dopo ogni passo si mostra prima/dopo. 1, 2 e 6 c'erano già (si possono arricchire). Pubblicare solo con il suo ok.
+
+**Passo 3, PBR (fatto, da pubblicare)**
+- `PC` (tutti i materiali a cartone dello scenario): con `XKDT.on` luce sfumata al posto dei tre gradini, riflesso GGX del sole e cielo specchiato con una formula (`XKPBR`: colori copiati dal cielo della pista). Uno shader sopra `PC` può impostare `xkRu` (rugosità), `xkF0`, `xkEn` (peso) in `color_fragment` o `emissivemap_fragment`. `xkDetail` li sceglie per pietra, tegole, legno, foglie; `xkFacade` per i vetri; `xkBzMat` per strato. Rilievo `xkBump` solo in alta.
+- Strada: `MeshStandardMaterial` con rugosità per superficie in `xkRoadDet` (in `bassa` resta Lambert). `XKPBR.umido` = città bagnate.
+- `A.skyEnv(gruppo)` (dopo `xkCostruisci`): mappa di riflessione dal cielo della pista, con terra, sole, lampioni di notte e una cupola che aggiunge la luce mancante (le piste sono tarate su quella quantità di luce: non toglierla). In alta si rifà se la luce cambia molto; in media no.
+- Kart: oro più metallico, lacca più lucida (in `metalnessmap_fragment`).
+- Prove: `tests/lucido.py` (kart da vicino), `tests/tracks.py`. Senza GPU, Prizren in media: tempo per fotogramma +11%, nessuno shader compilato in gara.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
