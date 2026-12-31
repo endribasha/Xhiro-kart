@@ -342,6 +342,14 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - Rifare i pesi: `scarica` → `braccia.py` → **`spessore.py`** (riscrive il 4° byte di `.arm`; vuole `embreex`) → `aggiungi`. `aggiungi` ora butta la copia vecchia: prima ogni passaggio ingrossava i file.
 - Spento in `bassa`. Prove: `tests/pelle.py` (18 piloti, sole dietro, di lato, davanti), `tests/tracks.py --sole N` (guardando verso il sole). Senza GPU, Berat media: +2% di tempo per fotogramma, uno shader in più al caricamento, nessuno in gara.
 
+### Passo 8: luce volumetrica (31/12/2026)
+- `xkAriaMat`/`xkConoMat` (accanto a `XKSP`), `aria()`, `xkAriaTick()`, `faro()` dentro `M3`; stato in `A.ar`. Forza per città in `XKARIA`.
+- **Raggi**: mesh `xkAria`, una pila di fogli a tutto schermo (6 in media, 16 in alta), ognuno a una profondità sua (`gl_FragDepth`): funziona senza leggere la profondità, quindi anche in media, che disegna diretto. Ogni punto chiede alla mappa d'ombra se lì arriva il sole. I fasci (`fascio()`) sono colonne ferme nel mondo, sommate senza caso: con il caso si vedevano puntini. Somma "a schermo" (1 - dst): non brucia i chiari.
+- **Coni**: `xkConi` sotto i lampioni (presi dagli aloni `Points` accanto alla strada, alti 3-7 m) e `xkFari` davanti ai kart, una istanza per kart.
+- Spenti in bassa e a schermo diviso. `xkAdapt` rinuncia prima a `A.ar.spento` (solo i fogli, sfumano senza ricompilare), poi ai riflessi, poi alla risoluzione.
+- Corretti qui: la foschia sul fiume di Berat di notte non si taglia più netta sui muretti (svanisce verso il basso), la pozza dei fari ha i bordi morbidi.
+- Costo in media, disegnando con la CPU: 717 → circa 770 ms a fotogramma a Berat di notte. Non misurato su un telefono vero.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

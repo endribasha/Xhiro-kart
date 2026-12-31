@@ -15456,6 +15456,51 @@ vec3 xkSp(vec3 w, vec2 o, float d, float l) {
   }
   const xkSpAcqua = (mosso) => `if (uXsK > 0.003) { float xd = length(cameraPosition - vW); vec3 xr = xkSp(vW, n.xz * vec2(0.30, 0.55) * ${mosso.toFixed(2)} / (1.0 + xd * 0.012), 0.006, 0.4);
           float xf = clamp(0.10 + 0.95 * pow(1.0 - max(dot(normalize(vec3(n.x * 0.5, 1.0, n.z * 0.5)), v), 0.0), 3.2), 0.0, 0.86) * uXsK; gl_FragColor.rgb = mix(gl_FragColor.rgb, xr, xf); }`;
+  // Luce volumetrica (31/12/2026, passo 8): l'aria si vede dove passa il sole. Una pila di fogli davanti alla telecamera (6 in media, 16 in alta): ogni
+  // punto cade a una profondità diversa (gl_FragDepth, così le cose vicine lo coprono), chiede alla mappa d'ombra se lì arriva il sole e aggiunge un velo di luce.
+  // Di notte: coni sotto i lampioni e davanti ai fari dei kart. Quanto si vede per città; "bassa" e schermo diviso: niente.
+  const XKARIA = { berat: 0.75, beratnata: 0.85, durres: 0.9, tirana: 0.6, gjirokaster: 0.9, shkoder: 0.9, kruje: 1.0, valona: 0.6, pogradec: 0.85, pogradecstuhi: 0.9, theth: 0.85, ksamil: 0.5, prizren: 1.0, gumenica: 1.0 };
+  const xkSchermo = { transparent: true, depthWrite: false, fog: false, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 203, toneMapped: false };
+  function xkAriaMat(n) {
+    return new RB({ ...xkSchermo, defines: n > 8 ? { ALTA: 1 } : {}, uniforms: { uN: { value: n }, uSm: { value: null }, uSt: { value: new gB() }, uSol: { value: new V(0, 1, 0) }, uCol: { value: new l() }, uY: { value: 0 }, uT: { value: 0 }, uAx: { value: new V(1, 0, 0) }, uAy: { value: new V(0, 0, 1) } }, vertexShader: `
+      flat out float vI; out vec3 vR; uniform float uN;
+      void main() { vI = position.z; vR = vec3(position.x / projectionMatrix[0][0], position.y / projectionMatrix[1][1], -1.0) * mat3(viewMatrix); gl_Position = vec4(position.xy, 0.0, 1.0); }`, fragmentShader: `
+      precision highp sampler2DShadow;
+      flat in float vI; in vec3 vR; uniform float uN; uniform sampler2DShadow uSm; uniform mat4 uSt; uniform vec3 uSol; uniform vec3 uCol; uniform float uY; uniform float uT; uniform vec3 uAx; uniform vec3 uAy; uniform mat4 projectionMatrix;
+      float fascio(vec3 p) { vec2 a = vec2(dot(p, uAx) + uT, dot(p, uAy));
+        float b = sin(a.x * 0.27 + 1.4 * sin(a.y * 0.05)) + 0.8 * sin(a.x * 0.13 - a.y * 0.07 + 1.3);
+        #ifdef ALTA
+        b += 0.45 * sin(a.x * 0.71 + a.y * 0.09);
+        #endif
+        return smoothstep(0.55, 1.45, b); }
+      void main() {
+        float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy + vI * vec2(5.588238, 3.17), vec2(0.06711056, 0.00583715)))), u0 = vI / uN, u1 = (vI + 1.0) / uN, z0 = 1.2 + 62.0 * u0 * sqrt(u0), dz = 1.2 + 62.0 * u1 * sqrt(u1) - z0, z = z0 + dz * n, L = length(vR);
+        vec3 p = cameraPosition + vR * z;
+        gl_FragDepth = (projectionMatrix[2][2] * -z + projectionMatrix[3][2]) / z * 0.5 + 0.5;
+        vec4 q = uSt * vec4(p, 1.0); q.xyz /= q.w; float lu = 1.0;
+        if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0 && q.z < 1.0) lu = texture(uSm, vec3(q.xy, q.z - 0.0012));
+        float c = dot(vR / L, uSol), fa = min(0.16 / pow(max(1.36 - 1.2 * c, 0.02), 1.5), 0.62) + 0.035;
+        // fasci: disegno sul piano perpendicolare al sole, quindi ogni fascio è una colonna di luce ferma nel mondo (scorre appena, come le nuvole).
+        // Si sommano su tutto lo spessore del foglio, senza caso: il puntinato resta solo dove finisce un'ombra o un oggetto.
+        #ifdef ALTA
+        lu *= 0.10 + 1.07 * (fascio(cameraPosition + vR * (z0 + dz * 0.17)) + fascio(cameraPosition + vR * (z0 + dz * 0.5)) + fascio(cameraPosition + vR * (z0 + dz * 0.83)));
+        #else
+        lu *= 0.10 + 1.6 * (fascio(cameraPosition + vR * (z0 + dz * 0.25)) + fascio(cameraPosition + vR * (z0 + dz * 0.75)));
+        #endif
+        gl_FragColor = vec4(uCol * (lu * fa * dz * L * exp(-max(cameraPosition.y + vR.y * (z0 + dz * 0.5) - uY, 0.0) * 0.05)), 1.0);
+      }` });
+  }
+  // cono di luce: più denso vicino alla lampada, svanisce ai bordi, prima di terra e vicino alla telecamera
+  function xkConoMat(uOn, col) {
+    return new RB({ ...xkSchermo, side: SB, uniforms: { uOn, uCol: { value: new l(...col) } }, vertexShader: `
+      varying float vY; varying vec3 vP; varying vec3 vNo; varying float vK;
+      void main() { mat4 m = modelViewMatrix * instanceMatrix; vec4 mv = m * vec4(position, 1.0); vY = -position.y; vP = mv.xyz;
+        vec3 s2 = vec3(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz)); vNo = mat3(m) * (normal / s2);
+        float d = -(m * vec4(0.0, -0.4, 0.0, 1.0)).z; vK = 1.0 - smoothstep(55.0, 95.0, d); gl_Position = vK > 0.0 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0); }`, fragmentShader: `
+      varying float vY; varying vec3 vP; varying vec3 vNo; varying float vK; uniform float uOn; uniform vec3 uCol;
+      void main() { float f = abs(dot(normalize(vNo), normalize(vP))); f = f * f * (1.6 - 0.6 * f);
+        gl_FragColor = vec4(uCol * (uOn * vK * f * pow(max(1.0 - vY, 0.0), 1.35) * (0.35 + 0.65 / (1.0 + 5.0 * vY)) * smoothstep(0.7, 4.0, -vP.z)), 1.0); }` });
+  }
   const XKPBR = { top: { value: new l("#4f8fd8") }, hor: { value: new l("#cfe9fb") }, gnd: { value: new l("#6b5f4c") }, wet: { value: 0 },
     umido: { gjirokaster: 0.85, pogradecstuhi: 0.8, tirana: 0.18 } };
   // Luce attraverso le cose sottili (31/12/2026, passo 7): pelle, orecchie, dita, mantelli, vele, foglie, bandiere.
@@ -20450,12 +20495,12 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     }
     let E = new DB();
     E.setAttribute("position", new UB(A, 3)), E.setAttribute("aSeed", new UB(B, 1));
-    let D = { map: { value: HQ(64) }, uTime: { value: 0 }, uScale: { value: 400 }, uCol: { value: new l("#a9b8e2") }, uOp: { value: 0.5 } }, I = new RB({ uniforms: D, transparent: true, depthWrite: false, vertexShader: `attribute float aSeed; uniform float uTime; uniform float uScale; varying float vA;
+    let D = { map: { value: HQ(64) }, uTime: { value: 0 }, uScale: { value: 400 }, uCol: { value: new l("#a9b8e2") }, uOp: { value: 0.5 } }, I = new RB({ uniforms: D, transparent: true, depthWrite: false, vertexShader: `attribute float aSeed; uniform float uTime; uniform float uScale; varying float vA; varying vec2 vQ;
       void main(){ vec3 p = position; p.x += sin(uTime * 0.07 + aSeed * 40.) * 9.; p.z += cos(uTime * 0.05 + aSeed * 31.) * 2.;
         vec4 mv = modelViewMatrix * vec4(p, 1.); float sz = 24. + aSeed * 20.;
         gl_PointSize = min(900., sz * uScale / max(1., -mv.z));
-        vA = smoothstep(5., 26., -mv.z) * (1. - smoothstep(420., 760., -mv.z)) * (0.6 + 0.4 * sin(uTime * 0.3 + aSeed * 20.));
-        gl_Position = projectionMatrix * mv; }`, fragmentShader: "uniform sampler2D map; uniform vec3 uCol; uniform float uOp; varying float vA; void main(){ gl_FragColor = vec4(uCol, texture2D(map, gl_PointCoord).a * uOp * vA); }" }), C = new oQ(E, I);
+        vQ = vec2(p.y, sz); vA = smoothstep(5., 26., -mv.z) * (1. - smoothstep(420., 760., -mv.z)) * (0.6 + 0.4 * sin(uTime * 0.3 + aSeed * 20.));
+        gl_Position = projectionMatrix * mv; }`, fragmentShader: "uniform sampler2D map; uniform vec3 uCol; uniform float uOp; varying float vA; varying vec2 vQ; void main(){ gl_FragColor = vec4(uCol, texture2D(map, gl_PointCoord).a * uOp * vA * smoothstep(1.5, 9.0, vQ.x + (0.5 - gl_PointCoord.y) * vQ.y)); }" }), C = new oQ(E, I);
     return C.frustumCulled = false, C.renderOrder = 5, { pts: C, u: D };
   }
   var eX = [[-140, 34, 8, 1.5], [-60, 31, 8.5, 1.5, "start"], [30, 30, 8.5, 1.5], [79, 33, 8, 1.5], [122, 22, 7.5, 1.8], [140, 0, 7, 3, "ebridge"], [146, -24, 7.5, 2.4], [168, -50, 7.5, 4.2], [182, -80, 7.5, 7.5], [178, -106, 8.5, 10.5], [152, -118, 8.5, 12.5], [114, -106, 7.5, 15], [78, -114, 7.5, 18], [54, -128, 8.5, 20], [52, -154, 8.5, 22], [76, -168, 7.5, 24.5], [114, -172, 7.5, 27], [142, -185, 7.2, 29.5], [146, -209, 7.2, 31.5], [116, -221, 6.5, 33, "gate"], [68, -222, 7, 34], [30, -207, 7.5, 34.5], [-10, -219, 7.5, 35], [-42, -203, 7.5, 35], [-78, -178, 7.5, 35.2], [-96, -153, 7.5, 36.2, "lip"], [-112, -127, 8.5, 22.5], [-130, -103, 9, 17], [-160, -88, 9, 11], [-198, -90, 10, 7.5], [-234, -86, 12.5, 5.2, "islandA"], [-254, -77, 12.5, 4.4], [-259, -61, 12.5, 3.9, "islandB"], [-250, -45, 11, 4.2], [-230, -30, 9, 4.8], [-208, -16, 7, 5.4], [-200, 4, 7, 7.4, "hump"], [-196, 24, 7.5, 5], [-176, 38, 8, 2.4]], FX = [["lip", -11, 35.3], ["lip", 2.5, 34.4], ["lip", 7, 31], ["lip", 14, 27.2], ["hump", -8.5, 5.4], ["hump", 8.5, 5.1]], GM = { id: "berat", name: "Berat", tag: "La citt\xE0 dalle mille finestre", desc: "Lungofiume, salita al castello, salto dalle mura e vicolo tra le case.", win: "Berat \xE8 in festa", recSuffix: "", poster(g, A, B) {
@@ -25342,7 +25387,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     function h() {
       M.copy(I.color).multiplyScalar(I.intensity * 0.6).add(Y.copy(C.color).multiplyScalar(C.intensity * 0.25)).multiplyScalar(1 / 1.05), M.r = Math.min(1, Math.max(0.28, M.r)), M.g = Math.min(1, Math.max(0.28, M.g)), M.b = Math.min(1, Math.max(0.32, M.b));
       if (window.__xkPause) return;
-      xkMirror();
+      xkMirror(), xkAriaTick();
       if (window.__xkViews && window.__xkViews.length) { let W0 = B.domElement.clientWidth, H0 = B.domElement.clientHeight; B.setScissorTest(true); for (let vw of window.__xkViews) { let x = Math.round(vw.x * W0), y = Math.round(vw.y * H0), w = Math.round(vw.w * W0), h = Math.round(vw.h * H0); B.setViewport(x, y, w, h), B.setScissor(x, y, w, h), vw.cam.aspect !== w / h && (vw.cam.aspect = w / h, vw.cam.updateProjectionMatrix()), B.render(Q, vw.cam); } B.setScissorTest(false), B.setViewport(0, 0, W0, H0); return; }
       P.level === "alta" && P.composer ? P.composer.render() : B.render(Q, E);
     }
@@ -25362,7 +25407,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
         const m = v.material, G = v.geometry;
         if (!G || !m) return;
         if (m.userData && m.userData.xkSp) { /river|sea|lake|water/.test(v.name) && (acqua = v); return; } // chi specchia non si specchia (leggerebbe la texture che si sta scrivendo)
-        if (/rain|foam|snow|xkWarm|crowd|ciuffi/.test(v.name)) return;
+        if (/rain|foam|snow|xkWarm|xkAria|xkConi|xkFari|crowd|ciuffi/.test(v.name)) return;
         if (v.isPoints) { m.uniforms && m.uniforms.uSize && (v.layers.enable(1), m.uniforms.uScale && xkM.pts.push(m.uniforms.uScale)); return; }
         if (!v.isMesh) return;
         G.boundingBox || G.computeBoundingBox(), G.boundingBox.getSize(piu);
@@ -25428,6 +25473,57 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       B.setRenderTarget(pt), B.shadowMap.autoUpdate = om, XKSP.passo = false;
       for (const r of nas) r.visible = true;
     }
+    // ===== Luce volumetrica (passo 8) =====
+    const xkA = { fogli: null, coni: null, fari: null, v: 0, spento: false, forza: 0, t: 0, notte: { value: 0 }, m: new gB(), z: new gB().makeScale(0, 0, 0), a: new V(), b: new V(), c: new V() };
+    function aria(g, T) {
+      if (P.level === "bassa" || !g) return;
+      const alta = P.level === "alta";
+      if (!xkA.fogli) {
+        const n = alta ? 16 : 6, p = [], ix = [];
+        for (let k = 0; k < n; k++) { p.push(-1, -1, k, 1, -1, k, 1, 1, k, -1, 1, k); const j = k * 4; ix.push(j, j + 1, j + 2, j, j + 2, j + 3); }
+        const G = new DB(); G.setAttribute("position", new pA(p, 3)), G.setIndex(ix);
+        const m = xkA.fogli = new hA(G, xkAriaMat(n)); m.frustumCulled = false, m.renderOrder = 7, m.name = "xkAria", m.visible = false, Q.add(m);
+        const K = xkA.geo = new MA(0.05, 1, 1, 20, 5, true); K.translate(0, -0.5, 0);
+        const h2 = xkA.fari = new MB(K, xkConoMat(xkA.notte, [0.30, 0.25, 0.17]), 24); h2.frustumCulled = false, h2.renderOrder = 7, h2.name = "xkFari", h2.instanceMatrix.setUsage(35048);
+        for (let k = 0; k < 24; k++) h2.setMatrixAt(k, xkA.z);
+        Q.add(h2);
+      }
+      xkA.coni && (Q.remove(xkA.coni), xkA.coni.material.dispose(), xkA.coni.dispose(), xkA.coni = null);
+      xkA.forza = XKARIA[XK.city] ?? 0.8, xkA.v = 0, xkA.fogli.material.uniforms.uSm.value = null;
+      for (let k = 0; k < 24; k++) xkA.fari.setMatrixAt(k, xkA.z);
+      xkA.fari.instanceMatrix.needsUpdate = true;
+      // lampioni: i punti degli aloni accanto alla strada, tra 3 e 7 metri di altezza
+      const L = []; let on = null;
+      g.traverse((v) => {
+        const u = v.isPoints && v.material.uniforms; if (!u || !u.uOn || !u.uSize || u.uSize.value < 2 || u.uSize.value > 4.5) return;
+        const a = v.geometry.attributes.position; let n = 0;
+        for (let k = 0; k < a.count; k++) {
+          const x = a.getX(k), y = a.getY(k), z = a.getZ(k); let b = 1e9, i = 0;
+          for (let q = 0; q < T.N; q++) { const d = Math.hypot(T.PX[q] - x, T.PZ[q] - z) + Math.abs(T.PY[q] - y) * 0.3; d < b && (b = d, i = q); }
+          const h2 = y - T.PY[i], d = Math.hypot(T.PX[i] - x, T.PZ[i] - z) - T.W[i]; h2 > 3 && h2 < 7 && d > 0 && d < 3 && (L.push([x, y, z, h2]), n++);
+        }
+        n && (on = u.uOn);
+      });
+      const m = xkA.coni = new MB(xkA.geo, xkConoMat(on || { value: 0 }, [0.40, 0.29, 0.15].map((c) => c * (alta ? 1.15 : 1))), Math.max(1, L.length)); m.name = "xkConi", m.frustumCulled = false, m.renderOrder = 7;
+      L.length ? L.forEach(([x, y, z, h2], k) => m.setMatrixAt(k, xkA.m.makeScale(h2 * 0.52, h2 * 0.97, h2 * 0.52).setPosition(x, y - 0.05, z))) : m.setMatrixAt(0, xkA.z), Q.add(m);
+    }
+    function xkAriaTick() {
+      if (!xkA.fogli) return;
+      const now = performance.now(), dt = Math.min(0.1, (now - xkA.t) / 1e3), S = C.shadow.map, ok = P.level !== "bassa" && !(window.__xkViews && window.__xkViews.length); xkA.t = now;
+      xkA.v = xkA.spento ? Math.max(0, xkA.v - dt / 1.5) : xkA.v === 0 ? 1 : Math.min(1, xkA.v + dt);
+      const u = xkA.fogli.material.uniforms, k = xkA.v * xkA.forza;
+      xkA.fogli.visible = ok && k > 0 && !!S && B.shadowMap.enabled, xkA.coni.visible = xkA.fari.visible = ok;
+      if (!xkA.fogli.visible) return;
+      u.uSm.value = S.depthTexture, u.uSt.value = C.shadow.matrix, u.uSol.value.copy(f), u.uY.value = C.target.position.y, u.uT.value = now * 0.0006 % 1e4;
+      u.uAx.value.set(f.z, 0, -f.x).normalize(), u.uAy.value.crossVectors(f, u.uAx.value);
+      u.uCol.value.copy(C.color).multiplyScalar(C.intensity * k * (P.level === "alta" ? 0.0062 : 0.0072) * (1 + 1.5 * xkBase.k));
+    }
+    // fari del kart k: da (x, y, z) in avanti (sx, cz); forza 0 = spenti
+    function faro(k, on, x, y, z, sx, cz) {
+      const h2 = xkA.fari; if (!h2 || k > 23) return;
+      if (on) { const e2 = 0.075; xkA.m.makeBasis(xkA.a.set(cz * 1.75, 0, -sx * 1.75), xkA.b.set(-sx * 8, 8 * e2, -cz * 8), xkA.c.set(sx * e2 * 0.7, 0.7, cz * e2 * 0.7)).setPosition(x, y, z); }
+      h2.setMatrixAt(k, on ? xkA.m : xkA.z), h2.instanceMatrix.needsUpdate = true;
+    }
     function i(c) {
       C.position.set(c.x + f.x * 160, c.y + f.y * 160, c.z + f.z * 160), C.target.position.copy(c), C.target.updateMatrixWorld();
     }
@@ -25487,7 +25583,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     // dove finisce il disegno della scena: con la qualità alta nel buffer del composer (colori lineari), altrimenti sullo schermo; serve per preparare gli shader giusti
     const sceneTarget = () => P.level === "alta" && P.composer && !(window.__xkViews && window.__xkViews.length) ? P.composer.readBuffer : null;
-    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, specchio, sp: xkM, env: e, sunDir: f, sceneTarget };
+    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, specchio, sp: xkM, aria, faro, ar: xkA, env: e, sunDir: f, sceneTarget };
   }
   var q8 = new V();
   function sE(g, A, B, Q, E, D) {
@@ -29586,7 +29682,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
     for (let iA of E) B.add(iA.root);
     let D = W3(A.cam, null), I = null, C = null, f = null, w = 0, P = null, H = null, o = null, M = null, Y = false;
     async function h(iA, XA = PI) {
-      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), A.specchio(f.group, C), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
+      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), A.specchio(f.group, C), A.aria(f.group, C), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
     }
     await h(fQ.get("city") || yB.get("city", "berat"), (iA) => PI(0.1 + iA * 0.6)), await PI(0.72);
     let i = u3();
@@ -29771,7 +29867,9 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
     let xkNight = 0, xkNightT = -1;const xkF = new V(), xkR = new V();
     const xkBeamTex = VB(128, 256, (c, w, h) => {
       const g0 = c.createLinearGradient(0, h, 0, 0);g0.addColorStop(0, "rgba(255,240,205,1)");g0.addColorStop(.45, "rgba(255,226,170,.55)");g0.addColorStop(1, "rgba(255,210,140,0)");
-      c.fillStyle = g0;c.beginPath();c.moveTo(w * .36, h);c.lineTo(w * .64, h);c.lineTo(w, 0);c.lineTo(0, 0);c.closePath();c.fill();
+      c.fillStyle = g0;c.globalCompositeOperation = "lighter";c.globalAlpha = 1 / 16;
+      for (let k = 0; k < 16; k++) { const a = (k + 1) / 16, n = w * .2 * a, l2 = w * .5 * a;c.beginPath();c.moveTo(w / 2 - n, h);c.lineTo(w / 2 + n, h);c.lineTo(w / 2 + l2, 0);c.lineTo(w / 2 - l2, 0);c.closePath();c.fill(); }
+      c.globalAlpha = 1;
       const g1 = c.createLinearGradient(0, 0, w, 0);g1.addColorStop(0, "rgba(0,0,0,1)");g1.addColorStop(.3, "rgba(0,0,0,0)");g1.addColorStop(.7, "rgba(0,0,0,0)");g1.addColorStop(1, "rgba(0,0,0,1)");
       c.globalCompositeOperation = "destination-out";c.fillStyle = g1;c.fillRect(0, 0, w, h);
     });
@@ -29786,6 +29884,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
         // (a Prizren, quando all'ultimo giro scende la notte, era un blocco di secondi sulla TV)
         xkFill.intensity = 0.4 * xkNight;
         if (xkNight > 0.01) {const cam = A.cam;cam.getWorldDirection(xkF);xkFill.position.copy(cam.position);xkFill.target.position.copy(cam.position).addScaledVector(xkF, 20);xkFill.target.updateMatrixWorld();}
+        A.ar.notte.value = xkNight;
         xkBeamMat.opacity = 0.75 * xkNight;xkGlowMat.opacity = 0.95 * xkNight;
       }
       let L = kA.lamps;
@@ -29797,11 +29896,12 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
       }
       const on = xkNight > 0.25 && vA.visible && !(iA.ghost > 0);
       L.beam.visible = L.g1.visible = L.g2.visible = on;
-      if (!on) return;
+      if (!on) return A.faro(iA.ch, false);
       const yaw = iA.yaw, sx = Math.sin(yaw), cz = Math.cos(yaw), gy = kA.blob.position.y;
       L.beam.position.set(vA.position.x + sx * 6.2, gy + 0.03, vA.position.z + cz * 6.2);L.beam.rotation.set(-Math.PI / 2, yaw + Math.PI, 0);
       const hy = vA.position.y + 0.72, fx = vA.position.x + sx * 1.62, fz = vA.position.z + cz * 1.62;
       L.g1.position.set(fx + cz * 0.55, hy, fz - sx * 0.55);L.g2.position.set(fx - cz * 0.55, hy, fz + sx * 0.55);
+      A.faro(iA.ch, true, fx, hy, fz, sx, cz);
     }
     function UA() {
     }
@@ -30178,7 +30278,9 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
       if (xkAd.t < (racing ? 1.5 : 3)) return;
       const fps = xkAd.n / xkAd.t, s = A.Q.scale;
       xkAd.t = xkAd.n = 0;
-      // i riflessi sono la prima cosa a cui si rinuncia: svaniscono in un secondo e mezzo, senza ricompilare nulla
+      // prima si rinuncia ai raggi nell'aria, poi ai riflessi: svaniscono senza ricompilare nulla
+      if (A.ar.fogli && !A.ar.spento && fps < (racing ? 46 : 34) && (!racing || s < 0.8 || xkAd.lock)) { A.ar.spento = true, xkAd.tried = null, xkAd.lock = false; return; }
+      // i riflessi sono la seconda cosa a cui si rinuncia: svaniscono in un secondo e mezzo, senza ricompilare nulla
       if (A.sp.tipo && !A.sp.spento && fps < (racing ? 46 : 34) && (!racing || s < 0.8 || xkAd.lock)) { A.sp.spento = true, xkAd.tried = null, xkAd.lock = false; return; }
       if (racing) {
         xkAd.raceN++, fps < 40 && xkAd.raceSlow++;
