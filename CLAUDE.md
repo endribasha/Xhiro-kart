@@ -378,7 +378,7 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Endri gioca in "alta"** scelta a mano (salvata nel telefono): provare sempre anche "alta". Con la qualità scelta a mano `xkAdapt` è spento, quindi le due correzioni qui sotto (risoluzione, tela fissa) sono giuste ma NON erano il suo difetto.
 - **Causa**: scia degli oggetti lanciati (`xkScie`, passo 9). Sul bordo, con 4 campioni per punto, `vQ.y` supera 1 e `pow(negativo, 1.5)` è NaN sul telefono (SwiftShader invece dà un numero enorme). Il bloom allarga un solo punto NaN a tutto lo schermo, trasparenza compresa: si vede lo sfondo della pagina.
 - **Correzione**: base mai negativa nella scia; tolti gli altri `pow(x, 2.)` con x negativo; `xkPulito` ripulisce la scena all'ingresso di sfocatura e bloom (limite 40), l'uscita è sempre opaca.
-- **Regola per gli shader**: mai `pow`/`sqrt` di qualcosa che può essere negativo, mai fidarsi che un varying resti nei limiti (con MSAA li supera). Prova: `tests/nan.py` (prima 4–5 fotogrammi vuoti su 35, ora 0). Pubblicato l'1/1/2027 (ok di Endri, commit 6bc3725 del sito); da confermare sul suo telefono.
+- **Regola per gli shader**: mai `pow`/`sqrt` di qualcosa che può essere negativo, mai fidarsi che un varying resti nei limiti (con MSAA li supera). Prova: `tests/nan.py` (prima 4–5 fotogrammi vuoti su 35, ora 0). Pubblicato l'1/1/2027 (ok di Endri, commit 6bc3725 del sito) e **confermato da Endri sul telefono**: nessuna schermata vuota.
 
 ### Schermate azzurre sul telefono (1/1/2027, segnalate da Endri a Pogradec nella burrasca)
 
