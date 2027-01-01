@@ -15545,8 +15545,13 @@ vec3 xkSp(vec3 w, vec2 o, float d, float l) {
   // l'otturatore è aperto: in media e alta-senza-composer la grana di strada, muri e prati si allunga nel verso di marcia (gradiente della texture più
   // lungo: filtro anisotropo, nessuna lettura in più). In alta lo fa xkSfoca, punto per punto, e qui l resta 0. Chi ha chiesto "meno movimento" al telefono: niente.
   const XKMO = { l: { value: 0 }, d: { value: new aA(0, 1) }, T: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.015 };
+  // Un solo punto NaN/infinito, allargato dal bloom, cancellava TUTTO lo schermo del telefono (1/1/2027). Si controllano i bit, perché isnan()
+  // su alcune GPU viene "ottimizzato" via. Usato dove la scena entra nei filtri (sfocatura, bloom) e all'uscita.
+  var xkPulito = `bool xkMale(vec4 c) { uvec4 b = floatBitsToUint(c) & uvec4(0x7f800000u); return any(equal(b, uvec4(0x7f800000u))); }
+      vec4 xkPulito(vec4 c) { return xkMale(c) ? vec4(0.0, 0.0, 0.0, 1.0) : vec4(clamp(c.rgb, 0.0, 40.0), 1.0); }`; // 40: il massimo misurato in gara è circa 35
   const xkSfocaMat = () => new RB({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { tDiffuse: { value: null }, tZ: { value: null }, uInv: { value: new gB() }, uPrima: { value: new gB() }, uN: { value: 0 }, uC: { value: Array.from({ length: 12 }, () => new Mg()) }, uK: { value: Array.from({ length: 12 }, () => new gB()) }, uKP: { value: Array.from({ length: 12 }, () => new gB()) }, uAsp: { value: 1 }, uForza: { value: 1 } }, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: `
       varying vec2 vUv; uniform sampler2D tDiffuse; uniform highp sampler2D tZ; uniform mat4 uInv; uniform mat4 uPrima; uniform int uN; uniform vec4 uC[12]; uniform mat4 uK[12]; uniform mat4 uKP[12]; uniform float uAsp; uniform float uForza;
+      ${xkPulito}
       float lon(float d) { return 0.3 / max(1.0 - d, 1e-6); } // distanza circa, in metri (piano vicino 0,3)
       void main() {
         float d = texture2D(tZ, vUv).r; vec4 w = uInv * vec4(vec3(vUv, d) * 2.0 - 1.0, 1.0); w /= w.w;
@@ -15555,12 +15560,12 @@ vec3 xkSp(vec3 w, vec2 o, float d, float l) {
         if (d < 1.0) for (int i = 0; i < 12; i++) { if (i >= uN) break; vec3 e = w.xyz - uC[i].xyz;
           if (dot(e, e) < uC[i].w) { vec3 a = (uK[i] * w).xyz; if (abs(a.x) < 1.35 && abs(a.z) < 2.3 && a.y > 0.05) { q = uKP[i] * vec4(a, 1.0); break; } } }
         vec2 v = q.w > 0.05 ? vUv - (q.xy / q.w * 0.5 + 0.5) : vec2(0.0); v.x *= uAsp; v *= uForza; float m = length(v); v *= min(1.0, 0.045 / max(m, 1e-5)); m = min(m, 0.045); v.x /= uAsp;
-        vec4 c0 = texture2D(tDiffuse, vUv);
+        vec4 c0 = texture2D(tDiffuse, vUv); if (xkMale(c0)) c0 = xkPulito(texture2D(tDiffuse, vUv + 2.0 / vec2(textureSize(tDiffuse, 0)))); else c0 = xkPulito(c0);
         if (m < 0.0012) { gl_FragColor = c0; return; }
         float z0 = lon(d), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), tot = 1.0; vec3 c = min(c0.rgb, vec3(8.0));
         for (int i = 0; i < 9; i++) { vec2 u = vUv + v * ((float(i) + n) / 9.0 - 0.5); if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) continue;
           float z = lon(texture2D(tZ, u).r), p = smoothstep(0.80, 0.90, z / z0); // chi sta davanti (il tuo kart) non sbava sullo sfondo
-          c += min(texture2D(tDiffuse, u).rgb, vec3(8.0)) * p; tot += p; }
+          vec4 t = texture2D(tDiffuse, u); if (xkMale(t)) continue; c += clamp(t.rgb, 0.0, 8.0) * p; tot += p; }
         gl_FragColor = vec4(c / tot, c0.a);
       }` });
   const XKPBR = { top: { value: new l("#4f8fd8") }, hor: { value: new l("#cfe9fb") }, gnd: { value: new l("#6b5f4c") }, wet: { value: 0 },
@@ -15689,7 +15694,7 @@ ${bz ? `  if (stone > 0.01) { vec3 uvb = vec3(q / 3.2, 0.0); vec3 T = pow(textur
   }
   if (roof > 0.01 && near > 0.01) {
     vec2 t = normalize(vec2(N.z, -N.x) + 1e-4); float u = dot(P.xz, t) / 0.36, v = P.y / max(0.25, sqrt(1.0 - N.y * N.y)) / 0.62;
-    float row = floor(v), fv = fract(v), fu = fract(u); float arc = sqrt(max(0.0, 1.0 - pow(fu * 2.0 - 1.0, 2.0)));
+    float row = floor(v), fv = fract(v), fu = fract(u); float arc = sqrt(max(0.0, 1.0 - (fu * 2.0 - 1.0) * (fu * 2.0 - 1.0)));
     K *= mix(1.0, (0.62 + 0.48 * arc) * (0.74 + 0.32 * smoothstep(0.0, 0.22, fv)) * (0.86 + 0.26 * xkH(vec2(floor(u), row))), roof * near);
   }
   if (wood > 0.01) {
@@ -17437,7 +17442,7 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
           vec4 w = uWaves[k]; float age = uTime - w.z;
           if (age < 0. || age > 3.4) continue;
           float d = distance(c.xz, w.xy), r = age * 60.;
-          float front = exp(-pow((d - r) / 16., 2.));
+          float front = exp(-(d - r) * (d - r) / 256.);
           float behind = step(d, r) * exp(-age * 1.0) * 0.6 * step(d, 300.);
           lit = max(lit, (front + behind) * (1. - smoothstep(2.6, 3.4, age)) * (0.75 + 0.25 * w.w));
         }
@@ -17475,7 +17480,7 @@ transformed.xy = armRot(transformed.xy, aPart, aArm, 0.0);`);
         float lit = 0.;
         for (int q = 0; q < ${tf}; q++) { vec4 w = uWaves[q]; float age = uTime - w.z; if (age < 0. || age > 3.4) continue;
           float d = distance(hc.xz, w.xy), r = age * 60.;
-          lit = max(lit, (exp(-pow((d - r) / 16., 2.)) + step(d, r) * exp(-age) * 0.35 * step(d, 300.)) * (1. - smoothstep(2.6, 3.4, age)) * (0.75 + 0.25 * w.w)); }
+          lit = max(lit, (exp(-(d - r) * (d - r) / 256.) + step(d, r) * exp(-age) * 0.35 * step(d, 300.)) * (1. - smoothstep(2.6, 3.4, age)) * (0.75 + 0.25 * w.w)); }
         vWave = max(lit, uParty * (0.5 + 0.5 * sin(uTime * 6. + hc.x * 0.3)));`), F.fragmentShader = F.fragmentShader.replace("#include <common>", `#include <common>
 varying float vWave;`).replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
         totalEmissiveRadiance += vec3(1.0, 0.62, 0.22) * vWave * ${e.toFixed(2)};`);
@@ -19761,7 +19766,7 @@ ${B}`);
           float ph = h21(cell + float(k) * 7.1), t = fract(uTime * (0.9 + ph * 0.6) + ph);
           vec2 c = vec2(h21(cell + 3.3), h21(cell + 5.7)) * 0.5 - 0.25;
           float r = length(f - c), rr = t * 0.42;
-          ring += exp(-pow((r - rr) * 26.0, 2.0)) * (1.0 - t) * step(h21(cell + 9.1), uRain + 0.15);
+          ring += exp(-(r - rr) * (r - rr) * 676.0) * (1.0 - t) * step(h21(cell + 9.1), uRain + 0.15);
         }
         col += vec3(0.85, 0.9, 1.0) * ring * 0.55 * body;
         float alpha = body * 0.88 + rim * 0.35;
@@ -20711,7 +20716,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
         float ag = uTime - uOlaG.x;
         if (ag > 0. && ag < 5.) { float da = adiff(aAng, uOlaG.z + uOlaG.y * ag); ex = max(ex, exp(-da * da / 0.07) * (1. - smoothstep(4., 5., ag))); }
         for (int k = 0; k < ${Q}; k++) { vec4 w = uWaves[k]; float a = uTime - w.z; if (a < 0. || a > 3.4) continue;
-          float d = distance(c.xz, w.xy), r = a * 60.; ex = max(ex, (exp(-pow((d - r) / 18., 2.)) + step(d, r) * exp(-a) * 0.4) * (1. - smoothstep(2.6, 3.4, a))); }
+          float d = distance(c.xz, w.xy), r = a * 60.; ex = max(ex, (exp(-(d - r) * (d - r) / 324.) + step(d, r) * exp(-a) * 0.4) * (1. - smoothstep(2.6, 3.4, a))); }
         float idle = step(0.9, fract(sin(aSeed * 71.3 + floor(uTime * 0.5 + aSeed * 9.) * 17.7) * 43758.5));
         float up = step(0.42, max(ex, idle * 0.5));
         float b = max(0., sin(uTime * (7. + aSeed * 4.) + aSeed * 40.));
@@ -25128,9 +25133,10 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
 
 		varying vec2 vUv;
 
+		${xkPulito}
 		void main() {
 
-			vec4 texel = texture2D( tDiffuse, vUv );
+			vec4 texel = xkPulito( texture2D( tDiffuse, vUv ) );
 
 			float v = luminance( texel.xyz );
 
@@ -25307,7 +25313,8 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
 
 		void main() {
 
-			gl_FragColor = texture2D( tDiffuse, vUv );
+			vec3 xc = texture2D( tDiffuse, vUv ).rgb; // mai trasparente, mai un colore non valido (passo 9: vedi xkPulito)
+			gl_FragColor = vec4( xc.r >= 0.0 ? min( xc.r, 300.0 ) : 0.0, xc.g >= 0.0 ? min( xc.g, 300.0 ) : 0.0, xc.b >= 0.0 ? min( xc.b, 300.0 ) : 0.0, 1.0 );
 
 			// tone mapping
 
@@ -25652,7 +25659,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     function xkScie() { // un solo disegno per tutte le scie; creato al caricamento, così lo shader è pronto prima del via
       if (xkB.scie || P.level === "bassa") return;
       const G = new GB(1, 1, 6, 1).translate(0.5, 0, 0), S = xkB.scie = new MB(G, new RB({ ...xkSchermo, side: SB, vertexShader: "varying vec2 vQ; varying vec3 vC; void main() { vQ = vec2(position.x, position.y * 2.0); vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position.x, position.y * (1.0 - 0.55 * position.x), position.z, 1.0); }",
-        fragmentShader: "varying vec2 vQ; varying vec3 vC; void main() { float a = 1.0 - vQ.y * vQ.y, c = 1.0 - vQ.x; a = pow(a, 1.5); gl_FragColor = vec4((vC * 0.85 + 0.35 * a * a * c) * a * c, 1.0); }" }), 24);
+        fragmentShader: "varying vec2 vQ; varying vec3 vC; void main() { float a = max(1.0 - vQ.y * vQ.y, 0.0), c = clamp(1.0 - vQ.x, 0.0, 1.0); a *= sqrt(a); gl_FragColor = vec4((vC * 0.85 + 0.35 * a * a * c) * a * c, 1.0); }" }), 24);
       S.instanceMatrix.setUsage(fC), S.setColorAt(0, xkB.col.set("#ffffff")), S.frustumCulled = false, S.renderOrder = 6, S.name = "xkScie", S.count = 0, Q.add(S);
     }
     // fari del kart k: da (x, y, z) in avanti (sx, cz); forza 0 = spenti
@@ -26777,7 +26784,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
           {vec3 sL=directionalLights[0].direction,sV=normalize(vViewPosition),sC=directionalLights[0].color*RECIPROCAL_PI;float sn=dot(xkBaseNormal,sL),sp=saturate(dot(sV,-normalize(sL+xkBaseNormal*.35)));
           float so=xkSoleLibero(.30);vec3 sw=vec3(.55,.20,.11),sd=max(saturate((sn+sw)/(1.+sw))-saturate(sn),vec3(0.));
           float sot=smoothstep(.07,.48,vSot.x),st=sot*(.55*saturate(.40-sn)+1.5*sp*sp);
-          pelle+=sC*so*xPelle*(diffuseColor.rgb*sd*1.1+sqrt(diffuseColor.rgb)*vec3(1.,.36,.20)*st*(.85-.55*smoothstep(.3,.8,vSot.y)));
+          pelle+=sC*so*xPelle*(diffuseColor.rgb*sd*1.1+sqrt(max(diffuseColor.rgb,vec3(0.)))*vec3(1.,.36,.20)*st*(.85-.55*smoothstep(.3,.8,vSot.y)));
           float sv=max(vRif.w,vRif.z*.6)*(1.-xOro);vec3 tela=sC*so*st*diffuseColor.rgb*mix(vec3(1.35,1.45,1.35),vec3(1.2)+.7*diffuseColor.rgb,smoothstep(.62,.85,xsa))*sv;stoffa+=tela;vernice+=tela;pelle+=tela*(1.-xPelle)*.8;}
           #endif
           outgoingLight=mix(mix(vernice,stoffa,vRif.z*(1.-xOro)),mix(pelle,vernice,xOro*.7),ts)+totalEmissiveRadiance;`;
