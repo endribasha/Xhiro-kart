@@ -20659,7 +20659,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
     }, tick(R, N, j) {
       if (o.userData.tick(N), H.userData.tick(N), M.group.userData.tick(N), h.tick(N), Y.tick(N, h.waves, h.partyV()), B) {
         I.u.uTime.value = N, C.u.uTime.value = N;
-        let r = j.G.R.domElement.height / (2 * Math.tan(j.cam.fov * Math.PI / 360));
+        let r = j.G.R.xkH() / (2 * Math.tan(j.cam.fov * Math.PI / 360));
         C.u.uScale.value = f.u.uScale.value = r, n += (c - n) * _B(0.8, R), D.mat.color.lerpColors(v, G, n), D.hmat.color.lerpColors(J, d, n), E.material.uniforms.sunCol.value.lerpColors(U, y, n);
         let u = j.race, k = u && u.mode === "boss" ? u.karts.find((O) => O.boss) : B && u ? u.player : null; // a mezzanotte le finestre si accendono al passaggio del giocatore
         k && j.racing && u.go && N - F > 0.32 && (F = N, h.wave(k.pos.x, k.pos.z, 0.7));
@@ -21039,7 +21039,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
         let PA = eA(40, 80), wA = eA(-0.28, 0.28) * PA, YA = p.cam.position, JA = YA.x + T.x * PA - T.z * wA, q = YA.z + T.z * PA + T.x * wA, xA = YA.y + PA * Math.tan(eA(0.1, 0.34)), sA = ["#ff4a3a", "#ffd27a", "#ffffff", "#7fe3ff", "#ff8ad8", "#8aff8a"][Math.floor(Math.random() * 6)];
         p.fx.burst(JA, xA, q, 70, { add: true, color: sA, color1: "#ff8a3d", life: 1.9, size: 1.9, size1: 0.25, min: 16, max: 26, grav: 4, drag: 0.95 }), p.fx.burst(JA, xA, q, 12, { add: true, color: "#ffffff", life: 0.4, size: 6, size1: 0.6, min: 0.5, max: 2 }), Math.random() < 0.7 && p.audio.fx.firework(0.7);
       }
-      let HA = p.G.R.domElement.height / (2 * Math.tan(p.cam.fov * Math.PI / 360));
+      let HA = p.G.R.xkH() / (2 * Math.tan(p.cam.fov * Math.PI / 360));
       G.u.uScale.value = J.u.uScale.value = d.u.uScale.value = y.u.uScale.value = HA;
     } };
   } };
@@ -21207,7 +21207,7 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
         }
         k.setOla(fB);
       }
-      F.u.uScale.value = sA.G.R.domElement.height / (2 * Math.tan(sA.cam.fov * Math.PI / 360));
+      F.u.uScale.value = sA.G.R.xkH() / (2 * Math.tan(sA.cam.fov * Math.PI / 360));
     } };
   } };
   var L9 = 86, mf = { x: (g) => 3 + 4 * Math.sin(g / 70), hw: (g) => g > 40 ? 24 + Math.min(1, (g - 40) / 50) * 16 : g > -60 ? 15 + (g + 60) / 100 * 9 : 12 }, Lg = { x: 296, z: -66, y: 34, r: 46 }, XE = 1 << 20, a9 = 1 << 21, vX = [[-150, -112, 8, 4, "kole0"], [-150, -70, 8, 4, "start"], [-150, -20, 8, 4, "bike1"], [-150, 22, 8.5, 3.8], [-140, 52, 9, 3.4], [-116, 68, 9.5, 3], [-86, 72, 10, 2.8, "dockA"], [-66, 71, 9.5, 2.8], [-51, 60, 9, 3], [-46, 40, 8.5, 3.2, "wbank"], [-46, 0, 8, 3.8, "bike2"], [-46, -40, 8, 5], [-41, -62, 8, 6.4], [-27, -78, 7.5, 7.8], [-10, -84, 7, 9.4, "mesiA"], [4, -85, 7, 10.6, "mesiTop"], [16, -84, 7, 10, "lip"], [46, -80, 8.5, 4.2, "land"], [62, -66, 8.5, 3.8], [68, -44, 8.5, 3.6, "ebank"], [68, 10, 8.5, 3.2], [66, 48, 9, 3], [78, 72, 9.5, 2.8], [104, 84, 10, 2.7, "dockB"], [140, 90, 9, 2.7], [190, 90, 9, 2.8, "shoreE"], [220, 78, 8.5, 3.5], [236, 52, 8.5, 5.5, "rozA"], [242, 10, 8, 10], [240, -40, 8, 15.5], [232, -82, 8, 19, "rozTop"], [214, -118, 8.5, 18], [186, -138, 8.5, 15.5], [150, -148, 8.5, 12.5], [90, -152, 8.5, 9.8], [40, -153, 8, 8.8, "brA"], [0, -153, 8, 8.6, "brMid"], [-40, -153, 8, 8.2, "brB"], [-90, -150, 8.5, 6.4], [-124, -143, 9, 5.2], [-144, -130, 9, 4.4]], UX = [["lip", 2.5, 10], ["lip", 6, 9], ["lip", 14, 6.4], ["lip", 22, 4.6], ["mesiTop", -6, 10.4], ["mesiTop", 6, 10.5]], XX = new l("#d9dde3"), dX = new l("#9c968e"), Ne = { CP: vX, EXTRA: UX, start: "start", startOff: 10, extraItems: [["topa", 22]], marks({ S: g, mark: A, L0: B }) {
@@ -21674,7 +21674,7 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
       }
       m && F.upd(), r.snow += (r.snowT - r.snow) * _B(0.5, X), r.storm += (r.stormT - r.storm) * _B(0.55, X), r.clear += (r.clearT - r.clear) * _B(0.45, X), gA();
       let s = T.cam.position, L = r.storm * (1 - r.clear);
-      G.u.uTime.value = K, G.u.uCam.value.copy(s), G.u.uAmount.value = WA(r.snow, 0, 1), G.u.uWind.value.set(1 + 11 * L, 0.4 + 5 * L), G.u.uFall.value = 2.2 + 2.5 * L, n.u.uTime.value = K, v.logic.st.mode === "go" && v.logic.st.t < X * 1.5 && T.audio && T.audio.fx.horn && T.cam.position.distanceTo(v.logic.A) < 160 && T.audio.fx.horn(0.5), d.u.uScale.value = T.G.R.domElement.height / (2 * Math.tan(T.cam.fov * Math.PI / 360));
+      G.u.uTime.value = K, G.u.uCam.value.copy(s), G.u.uAmount.value = WA(r.snow, 0, 1), G.u.uWind.value.set(1 + 11 * L, 0.4 + 5 * L), G.u.uFall.value = 2.2 + 2.5 * L, n.u.uTime.value = K, v.logic.st.mode === "go" && v.logic.st.t < X * 1.5 && T.audio && T.audio.fx.horn && T.cam.position.distanceTo(v.logic.A) < 160 && T.audio.fx.horn(0.5), d.u.uScale.value = T.G.R.xkH() / (2 * Math.tan(T.cam.fov * Math.PI / 360));
     } };
   } };
   var ug = { x: 64, z: -108, y: 38.5, rx: 114, rz: 48 }, qf = 1 << 20, k9 = 1 << 21, yX = [[230, 80, 10, 5, "sq0"], [180, 80, 10, 5, "start"], [130, 80, 9, 6], [80, 78, 8.5, 8, "climb0"], [52, 82, 8.5, 9], [24, 80, 9.5, 10], [6, 64, 10, 10.5, "hp1"], [10, 42, 9.5, 11], [34, 30, 8.5, 12], [90, 30, 8, 15, "rocks1"], [140, 32, 8, 18], [168, 32, 8.5, 19], [194, 24, 9.5, 19.5, "hp2"], [200, 2, 9.5, 20], [184, -14, 9, 20.6], [158, -14, 8.5, 21.5], [130, -10, 7, 23, "bzA"], [90, -14, 6.8, 26], [50, -18, 7, 29, "bzB"], [24, -28, 8, 31.5], [12, -50, 8, 34.5, "gateIn"], [10, -80, 8.5, 37.4, "court"], [16, -108, 8.5, 38], [34, -126, 8.5, 38.3], [70, -132, 8.5, 38, "siege"], [120, -130, 8.5, 38.5], [150, -118, 8.5, 39], [166, -102, 8, 39.5, "gateOut"], [188, -76, 9, 26, "land"], [214, -64, 8.5, 23.5], [250, -52, 8.5, 19.5, "rocks2"], [284, -34, 8.5, 15.5], [300, 0, 8.5, 11], [302, 46, 9, 7], [288, 74, 9.5, 5.5], [262, 82, 10, 5]], NX = [["gateOut", -6, 39.4], ["gateOut", 2.5, 39.8], ["gateOut", 6, 38.4], ["gateOut", 12, 34], ["gateOut", 20, 29.6], ["gateOut", 28, 26.6]], sX = new l("#a49c8f"), jX = new l("#8f8579"), SX = new l("#7d8f62"), qe = { CP: yX, EXTRA: NX, start: "start", startOff: 10, marks({ S: g, mark: A }) {
@@ -22667,7 +22667,7 @@ varying vec3 vBox; varying vec3 vBN; varying vec3 vInst; uniform float uNightW;$
         }
         W.mesh.count = sA, W.mesh.instanceMatrix.needsUpdate = true;
       }
-      let xA = JA.G.R.domElement.height / (2 * Math.tan(JA.cam.fov * Math.PI / 360));
+      let xA = JA.G.R.xkH() / (2 * Math.tan(JA.cam.fov * Math.PI / 360));
       Z.u.uScale.value = gA.u.uScale.value = fA.u.uScale.value = K.u.uScale.value = xA;
     } };
   } };
@@ -25421,18 +25421,30 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     w.left = -70, w.right = 70, w.top = 70, w.bottom = -70, w.near = 10, w.far = 420, Q.add(I, C, C.target);
     let P = { level: A || xkGpuLevel(B), composer: null, bloom: null, scale: 1 };
     XKDT.on = P.level !== "bassa", XKDT.med = P.level === "media";
-    // risoluzione: tetto del livello × scala (la scala cambia in gara senza toccare gli shader)
+    // Risoluzione: tetto del livello × scala. La scala cambia in gara, quindi NON deve toccare la tela: cambiarne le dimensioni la fa buttare e
+    // ricreare dal telefono, che per un attimo può non mostrare niente (immagine che sparisce). Media e bassa disegnano in un angolo della
+    // tela (xkVista) e il CSS lo ingrandisce a tutto schermo; in alta cambia solo il bersaglio interno del composer.
     function xkRes() {
-      let c = P.level, F = Math.max(0.5, Math.min(devicePixelRatio || 1, c === "alta" ? 2 : c === "media" ? 1.75 : 1.5) * P.scale);
+      let c = P.level, F = Math.max(0.5, Math.min(devicePixelRatio || 1, c === "alta" ? 2 : c === "media" ? 1.75 : 1.5)), d = B.getSize(new aA());
       if (B.getPixelRatio() !== F) B.setPixelRatio(F);
-      B.setSize(innerWidth, innerHeight, false);
-      if (c === "alta" && P.composer) P.composer.setPixelRatio(F), P.composer.setSize(innerWidth, innerHeight);
+      if (d.x !== innerWidth || d.y !== innerHeight) B.setSize(innerWidth, innerHeight, false);
+      if (c === "alta" && P.composer) P.composer.setPixelRatio(F * P.scale), P.composer.setSize(innerWidth, innerHeight);
       return F;
     }
     function xkScale(s) {
       s = Math.max(0.5, Math.min(1, s));
       if (Math.abs(s - P.scale) < 0.01) return false;
-      return P.scale = s, xkRes(), true;
+      P.scale = s;
+      if (P.level === "alta" && P.composer) P.composer.setPixelRatio(B.getPixelRatio() * s);
+      return true;
+    }
+    const xkDiviso = () => window.__xkViews && window.__xkViews.length;
+    B.xkH = () => B.domElement.height * (xkDiviso() ? 1 : P.scale); // righe davvero disegnate: la grandezza dei punti (neve, scintille) dipende da questa
+    let xkTr = "";
+    function xkVista(s) {
+      const e = B.domElement, p = B.getPixelRatio(), w = Math.round(e.width * s), h = Math.round(e.height * s), t = s === 1 ? "" : `scale(${e.width / w},${e.height / h})`;
+      B.setViewport(0, 0, w / p, h / p);
+      if (t !== xkTr) e.style.transformOrigin = "0 100%", e.style.transform = xkTr = t;
     }
     function H() {
       let c = P.level, F = xkRes();
@@ -25444,7 +25456,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
           let v = new AQ(innerWidth * F, innerHeight * F, { type: cQ, samples: 4, depthTexture: new kD(innerWidth * F, innerHeight * F) });
           P.composer = new qM(B, v), P.composer.addPass(new _M(Q, E)), P.sfoca = new uM(xkSfocaMat()), P.sfoca.clear = false, P.composer.addPass(P.sfoca), P.bloom = new Pw(new aA(innerWidth, innerHeight), 0.34, 0.32, 1.3), P.composer.addPass(P.bloom), P.composer.addPass(new $M()), xkBloom();
         }
-        P.composer.setPixelRatio(F), P.composer.setSize(innerWidth, innerHeight);
+        P.composer.setPixelRatio(F * P.scale), P.composer.setSize(innerWidth, innerHeight);
       }
       Q.traverse((v) => {
         v.material && v.material.needsUpdate !== void 0 && v.isMesh && (v.material.needsUpdate = true);
@@ -25458,7 +25470,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     function h() {
       M.copy(I.color).multiplyScalar(I.intensity * 0.6).add(Y.copy(C.color).multiplyScalar(C.intensity * 0.25)).multiplyScalar(1 / 1.05), M.r = Math.min(1, Math.max(0.28, M.r)), M.g = Math.min(1, Math.max(0.28, M.g)), M.b = Math.min(1, Math.max(0.32, M.b));
       if (window.__xkPause) return;
-      xkMirror(), xkAriaTick(), xkMossa();
+      xkVista(P.level === "alta" && P.composer || xkDiviso() ? 1 : P.scale), xkMirror(), xkAriaTick(), xkMossa();
       if (window.__xkViews && window.__xkViews.length) { let W0 = B.domElement.clientWidth, H0 = B.domElement.clientHeight; B.setScissorTest(true); for (let vw of window.__xkViews) { let x = Math.round(vw.x * W0), y = Math.round(vw.y * H0), w = Math.round(vw.w * W0), h = Math.round(vw.h * H0); B.setViewport(x, y, w, h), B.setScissor(x, y, w, h), vw.cam.aspect !== w / h && (vw.cam.aspect = w / h, vw.cam.updateProjectionMatrix()), B.render(Q, vw.cam); } B.setScissorTest(false), B.setViewport(0, 0, W0, H0); return; }
       P.level === "alta" && P.composer ? P.composer.render() : B.render(Q, E);
     }
@@ -25536,7 +25548,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
         r.userData.xkSp || (r.userData.xkSp = 1, r.traverse((v) => v.layers.enable(1)));
       }
       for (const v of Q.children) v.isLight && v.layers.enable(1); // tutte le luci, anche quelle nate dopo: con un numero diverso three compilerebbe altri shader
-      const pt = B.getRenderTarget(), om = B.shadowMap.autoUpdate, rs = xkM.rt.height / (B.domElement.height || 1);
+      const pt = B.getRenderTarget(), om = B.shadowMap.autoUpdate, rs = xkM.rt.height / (B.xkH() || 1);
       B.shadowMap.autoUpdate = false, XKSP.passo = true;
       for (const u of xkM.pts) u.value *= rs;
       try { B.setRenderTarget(xkM.rt), B.render(Q, c); } catch (z) { console.warn("specchio", z), xkM.tipo = null; }
@@ -27631,7 +27643,7 @@ void main(){
       }
     }
     function f(P, H, o) {
-      let M = o.domElement.height / (2 * Math.tan(H.fov * Math.PI / 360));
+      let M = o.xkH() / (2 * Math.tan(H.fov * Math.PI / 360));
       B.mat.uniforms.uScale.value = M, Q.mat.uniforms.uScale.value = M;
       for (let Y of [B, Q]) {
         let h = 0;
@@ -28417,7 +28429,7 @@ void main(){
     }, setEnabled(X) {
       N = X, D.visible = X;
     }, ents: G, boxes: C, byrek: M, scale(X, K) {
-      x.uniforms.uScale.value = K.domElement.height / (2 * Math.tan(X.fov * Math.PI / 360));
+      x.uniforms.uScale.value = K.xkH() / (2 * Math.tan(X.fov * Math.PI / 360));
     }, dollModel: E.doll, root: D, dispose() {
       B.remove(D), DM(D);
     } };
