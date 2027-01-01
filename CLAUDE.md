@@ -378,6 +378,7 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Causa riprodotta**: `xkAdapt` cambiava risoluzione DOPO il disegno; `setSize` svuota la tela e si vedeva lo sfondo azzurro della pagina per un fotogramma. Presente dal 12/12/2026, più frequente sulle piste pesanti. Ora `xkAdapt` viene prima di `A.render()`. **Mai cambiare risoluzione o qualità dopo il disegno.** Prova: `tests/lampi.py` (14 fotogrammi vuoti → 0).
 - **Grafica tolta dal telefono** (`webglcontextlost`): lasciava azzurro fisso con la gara che continuava. Ora pausa; al ritorno cielo e luci rifatti, effetti spenti, risoluzione al 75%; se non torna in 8 s, ricarica una volta sola.
 - Lo sfondo della pagina è scuro (`#141c26`), non più azzurro.
+- Pubblicato sul sito l'1/1/2027 (ok di Endri, commit b4a840d del sito). Da confermare sul telefono di Endri: se resta un azzurro fisso, alleggerire la burrasca.
 - Memoria grafica misurata: circa 180 MB, uguale a prima dei 10 passi e stabile cambiando pista.
 
 ## Altri problemi noti
