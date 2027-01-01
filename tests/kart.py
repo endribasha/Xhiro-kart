@@ -28,7 +28,8 @@ async def gara(p):
     await p.pg.evaluate("document.getElementById('bRace').click()"); await p.pg.wait_for_timeout(1500); n = len(set(p.chiesti))
     for k in (3, 4, 5): await p.pg.evaluate(f"__xkCore.L.pick({k})")
     await p.pg.wait_for_function("!__xkDebug.karts[5].vuoto", timeout=60000); ok(len(set(p.chiesti)) <= n + 1, f'pilota scelto caricato subito, chi si scorre no: {p.chiesti}')
-    s = await p.via('gara', 5, 'normale', 'berat'); ok(s['vis'] and len(set(s['sq'])) == 8 and not s['velo'], f'8 kart in pista {s["sq"]}'); ok(len(set(p.chiesti)) <= n + 8, f'chiesti {len(set(p.chiesti))} kart')
+    await p.pg.evaluate("document.getElementById('bGo').click()"); await p.pg.wait_for_timeout(2500); att = set(p.chiesti); ok(len(att) in (8, 9), f'scelta della città: 7 rivali scaricati in anticipo ({len(att)} kart)'); ok((await p.pg.evaluate(STATO))['mem'] <= n + 1, 'e non ancora costruiti')
+    s = await p.via('gara', 5, 'normale', 'berat'); ok(set(p.chiesti) == att and set(s['sq']) <= att, 'alla partenza niente altro da scaricare'); ok(s['vis'] and len(set(s['sq'])) == 8 and not s['velo'], f'8 kart in pista {s["sq"]}'); ok(len(set(p.chiesti)) <= n + 8, f'chiesti {len(set(p.chiesti))} kart')
     await p.pg.wait_for_timeout(6000); s2 = await p.pg.evaluate(STATO); ok(s2['prog'] == s['prog'], f'nessuno shader in gara ({s["prog"]} → {s2["prog"]})')
     # un pilota guardato nel menu che arriva a gara iniziata non si costruisce
     await p.pg.evaluate("__xkCore.carica(__xkDebug.karts.findIndex(x=>x.vuoto))"); await p.pg.wait_for_timeout(2500); ok((await p.pg.evaluate(STATO))['mem'] == s['mem'], 'in gara non si costruiscono kart')

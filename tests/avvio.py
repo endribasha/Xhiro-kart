@@ -34,8 +34,8 @@ async def giro(p, a, url):
     inviati[0] = 0; await pg.goto(url + f'/index.html?unlock&nostat&noads&city=berat&q={a.q}', timeout=600000, wait_until='commit')
     await pg.wait_for_function('window.__game && window.__game.state==="title"', timeout=600000, polling=50)
     menu = await pg.evaluate('performance.now()'); mb = inviati[0]
-    # come un giocatore: apre la scelta, prende un pilota, due secondi per la città, poi via
-    await pg.evaluate("document.getElementById('bRace').click()"); await pg.evaluate("window.__xkCore.L.pick(5)"); await pg.wait_for_timeout(a.pausa * 1000)
+    # come un giocatore: apre la scelta, prende un pilota, --pausa secondi per la città, poi via
+    await pg.evaluate("document.getElementById('bRace').click()"); await pg.evaluate("window.__xkCore.L.pick(5)"); await pg.wait_for_timeout(1000); await pg.evaluate("document.getElementById('bGo').click()"); await pg.wait_for_timeout(a.pausa * 1000)
     await pg.evaluate(f"window.__t0=performance.now();window.__xkCore.start('gara',5,'normale','{a.track}')")
     await pg.wait_for_function("window.__game.state==='intro'||window.__game.state==='race'", timeout=600000, polling=50); pista = await pg.evaluate('performance.now()-window.__t0')
     await pg.wait_for_function('window.__game.race.go', timeout=600000, polling=50); via = await pg.evaluate('performance.now()-window.__t0')
@@ -47,5 +47,5 @@ async def main(a):
     m = {k: st.median(r[k] for r in R) for k in R[0]}
     print(f"{a.dir} · rete {a.rete} · cpu /{a.cpu} · {a.q}: menu {m['menu']:.1f} s ({m['mb_menu']:.1f} MiB) · scelta→pista {m['pista']:.1f} s · scelta→via {m['via']:.1f} s ({m['mb_via']:.1f} MiB in tutto)")
 ap = argparse.ArgumentParser(); ap.add_argument('--dir', default=os.path.join(ROOT, 'dist')); ap.add_argument('--rete', default='telefono', choices=list(RETI)); ap.add_argument('--cpu', type=float, default=4)
-ap.add_argument('--giri', type=int, default=2); ap.add_argument('--track', default='tirana'); ap.add_argument('--q', default='media'); ap.add_argument('--pausa', type=float, default=2); ap.add_argument('--chrome', default='/opt/pw-browsers/chromium')
+ap.add_argument('--giri', type=int, default=2); ap.add_argument('--track', default='tirana'); ap.add_argument('--q', default='media'); ap.add_argument('--pausa', type=float, default=5); ap.add_argument('--chrome', default='/opt/pw-browsers/chromium')
 asyncio.run(main(ap.parse_args()))

@@ -29523,7 +29523,7 @@ void main(){
           U(null), g.startBoss(H, P, F);
           return;
         }
-        U("city"), d(e), setTimeout(() => {
+        o === "gara" && g.rivali(H), U("city"), d(e), setTimeout(() => {
           let S = PB("#cities .city.on") || PB("#cities .city");
           S && S.focus();
         }, 60);
@@ -29897,14 +29897,14 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
       j = d ? d.id || 0 : j, PA("boss", d ? d.roster[0] : L.sel, d ? d.diff : L.diff);
     }, bossAnnounce: () => QB(), sfx: (iA) => {
       i.fx[iA] && i.fx[iA]();
-    }, pause: (iA) => q(iA), camView: () => D.cycleView(), toMenu: () => BA(), preview: (k) => xkScegli(k), onSelect: () => {
+    }, pause: (iA) => q(iA), camView: () => D.cycleView(), toMenu: () => BA(), preview: (k) => xkScegli(k), rivali: (k) => xkRivali(k).forEach(xkAnticipa), onSelect: () => {
       Z = "select";
     }, onTitle: () => BA(), quality: (iA) => {
       z = iA !== "auto";
       if (z && A.Q.level !== iA) { A.Q.level = iA; A.applyQuality(); }
       wE = 0; ng = 0; wQ = 0; yB.set("quality", iA); A.Q.scale = 1; A.setScale(1);
     }, fullscreen: () => DA() });
-    M = L, window.__xkDebug = { Gt, U3, hY, karts: E, carica: (ids) => xkTutti(ids.map((id) => ZB.findIndex((c) => c.id === id))), oggetti: () => ({ ...Ut(), melon: XKmelon, van: XKvan, shoe: XKshoe, qeleshe: () => new hA(Xt(), xkPickupMat(0)), byrek: () => new hA(xkPickupMesh(1), xkPickupMat(1)) }) }, window.__xkCore = { citta: xkCitta, cittaX: xkCittaX, get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), carica: (k) => xkPrenota(k), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
+    M = L, window.__xkDebug = { Gt, U3, hY, karts: E, carica: (ids) => xkTutti(ids.map((id) => ZB.findIndex((c) => c.id === id))), oggetti: () => ({ ...Ut(), melon: XKmelon, van: XKvan, shoe: XKshoe, qeleshe: () => new hA(Xt(), xkPickupMat(0)), byrek: () => new hA(xkPickupMesh(1), xkPickupMat(1)) }) }, window.__xkCore = { citta: xkCitta, cittaX: xkCittaX, get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), carica: (k) => xkPrenota(k), anticipa: (k) => xkAnticipa(k), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
     let QA = yB.get("quality", null);
     let manual = ["alta","media","bassa"].includes(QA);
     manual && !fQ.get("q") && (A.Q.level = QA, A.applyQuality());
@@ -29969,6 +29969,14 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
     function xkScegli(k) { // chi scorre i piloti con le frecce non li scarica tutti
       xkMenu && (clearTimeout(xkAttesa), xkAttesa = setTimeout(() => xkPrenota(k), 250));
     }
+    // I rivali si sorteggiano quando si apre la scelta della città, così si scaricano mentre si sceglie (solo i file: si costruiscono nella schermata di caricamento).
+    // Cambiando pilota restano gli stessi, per non riscaricarne altri; a ogni partenza si sorteggia di nuovo. Stesso sorteggio e stesso ordine in griglia di RY.
+    let xkMazzo = null;
+    function xkRivali(k) {
+      if (!xkMazzo) { xkMazzo = [...IY]; for (let n = xkMazzo.length - 1; n > 0; n--) { const c = Math.floor(Math.random() * (n + 1)); [xkMazzo[n], xkMazzo[c]] = [xkMazzo[c], xkMazzo[n]]; } }
+      return [k, ...xkMazzo.filter((c) => c !== k).slice(0, 7).sort((a2, b2) => a2 - b2)];
+    }
+    function xkAnticipa(k) { ZB[k] && E[k].vuoto && xkByte(ZB[k].id).catch(() => {}); }
     async function xkTutti(ks, passo) { // costruisce i piloti ks; restituisce quelli che non si riescono a caricare
       const persi = [];
       await Promise.all(ks.map((k) => xkPronto(k).catch(() => { persi.push(k); }).then(() => passo && passo())));
@@ -29999,7 +30007,8 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
       if (HA) return;
       i.init(), iA === "coppa" ? (J || u(XA, mA), XA = J.roster[0], mA = J.diff, qA = r(J).cities[J.race]) : iA === "boss" && (qA = N[j].cfg.city, XA === N[j].ch && (XA = 2, setTimeout(() => L.toast(`${ZB[N[j].ch].name} \xE8 ${N[j].opp}: corri con ${ZB[XA].name}`, 2.6), 3200))), SA && (SA.grp.visible = false), e && DA();
       const nuova = qA && qA !== I.id, dove = nuova ? qA : I.id, tv = iA === "gara" && window.__mp && window.__mp.opts() || null, umani = tv ? tv.humans : 1;
-      let sq = iA === "coppa" ? [...J.roster] : iA === "boss" ? [XA, N[j].ch] : iA === "tempo" ? [XA] : tv ? [...tv.roster] : RY(XA);
+      let sq = iA === "coppa" ? [...J.roster] : iA === "boss" ? [XA, N[j].ch] : iA === "tempo" ? [XA] : tv ? [...tv.roster] : xkRivali(XA);
+      xkMazzo = null;
       if (iA === "gara" && !tv && dove === "pogradecstuhi") { const kq = ZB.findIndex((c2) => c2.id === "kulshedra"); sq.includes(kq) || (sq[sq.length - 1] = kq); } // nella burrasca la Ku\xE7edra corre sempre
       const gh = iA === "tempo" ? yB.get("ghost" + (WM(dove).recSuffix || ""), null) : null, fant = gh && ZB[gh.ch] && gh.ch !== XA ? gh.ch : -1;
       clearTimeout(xkAttesa);

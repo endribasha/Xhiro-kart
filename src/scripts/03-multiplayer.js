@@ -228,7 +228,7 @@
         var ch = m.ch | 0, c = core.ZB[ch];
         if (!c || c.locked) return;
         for (var j = 0; j < 4; j++) if (j !== slot && pads[j] && pads[j].ch === ch) return;
-        p.ch = ch; core.carica && core.carica(ch); pushLobby();
+        p.ch = ch; core.carica(ch); rivali(pads.filter(function (x) { return x && x.ch != null; }).map(function (x) { return x.ch; })).forEach(core.anticipa); pushLobby();
       } else if (m.t === 'city' && slot === captain()) {
         mp.cityIdx = ((m.i | 0) % core.ZM.length + core.ZM.length) % core.ZM.length; pushLobby();
       } else if (m.t === 'start' && slot === captain()) { startRace();
@@ -303,12 +303,18 @@
   }
   function closeLobby() { window.__xkPause = false; lobbyEl && lobbyEl.classList.remove('xon'); mp.active = false; mp.race = null; clearSplit(); }
 
+  // avversari: sorteggiati già nella lobby, così la TV li scarica mentre si sceglie; a ogni gara un sorteggio nuovo
+  function rivali(presi) {
+    if (!mp.mazzo) {
+      mp.mazzo = core.ZB.map(function (c, i) { return i; });
+      for (var k = mp.mazzo.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), t = mp.mazzo[k]; mp.mazzo[k] = mp.mazzo[r]; mp.mazzo[r] = t; }
+    }
+    return mp.mazzo.filter(function (i) { return presi.indexOf(i) < 0 && !core.ZB[i].locked; }).slice(0, Math.max(0, 8 - presi.length));
+  }
   function startRace() {
     if (!canStart()) return;
     var slots = connected(), roster = slots.map(function (i) { return pads[i].ch; });
-    var pool = core.ZB.map(function (c, i) { return i; }).filter(function (i) { return roster.indexOf(i) < 0 && !core.ZB[i].locked; });
-    for (var k = pool.length - 1; k > 0; k--) { var r = Math.floor(Math.random() * (k + 1)), t = pool[k]; pool[k] = pool[r]; pool[r] = t; }
-    while (roster.length < 8 && pool.length) roster.push(pool.shift());
+    roster = roster.concat(rivali(roster)); mp.mazzo = null;
     mp.race = { slots: slots, roster: roster, humans: slots.length };
     mp.finishedSet = new Set();
     lobbyEl && lobbyEl.classList.remove('xon'); window.__xkPause = false;
