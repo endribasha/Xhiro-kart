@@ -364,6 +364,15 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Costi misurati** senza scheda grafica: media Argirocastro 683 → 683 ms, Durazzo 517 → 567; alta Berat 550 → 600. Nessuno shader compilato in gara. Mai provato su un telefono vero.
 - **Prova**: `tests/scia.py` fotografa lo stesso istante senza (a) e con (b) la scia; `--lato ruote|bomba` mette la telecamera di fianco, `--obj` lancia una bomba.
 
+### Passo 10: colori da cinema, ACES (1/1/2027)
+
+- **Curva**: `toneMapping` = Custom (`e8`), riscritta nel blocco di three come ACES + gradazione della città. Vale in alta (ultimo passaggio), media e bassa (dentro ogni materiale). Prima: curva «Neutral».
+- **Gradazione**: tabella `XKGRADO`, una riga per pista: esposizione, saturazione, tinta delle ombre, tinta delle luci, cielo profondo. `xkGrado(id)` la applica da `skyEnv`. Cambiare i valori non compila shader (uniform `xkGa/xkGo/xkGl` scritti accanto a `toneMappingExposure`). Tinta calda delle luci = cielo basso grigio: nelle città col sole tenerla vicina a 1.
+- **Cielo**: in media e bassa usciva senza conversione sRGB, quindi più scuro che al computer. Ora passa dalla stessa curva; il blu in alto è voluto (`uXkC`, 0 mentre si fotografa per i riflessi).
+- **Nebbia**: in media e bassa three la aggiunge dopo la curva, quindi il colore si calcola in JS con gli stessi conti (`xkTono`, da `refreshFogUniforms`). **Se cambi la formula GLSL, cambia anche `xkTono`.** Prima i monti di Kruja si staccavano dal cielo con un bordo netto.
+- **Costo**: nessuno misurabile (media Durazzo 667 → 617 ms, alta Berat 433 → 433, senza scheda grafica); nessuno shader in più né compilato in gara.
+- I 10 passi sono finiti. **Sul sito ci sono solo i passi 1–8**: 9 e 10 aspettano l'ok di Endri.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

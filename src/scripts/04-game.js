@@ -9605,7 +9605,12 @@ vec3 NeutralToneMapping( vec3 color ) {
 	float g = 1. - 1. / ( Desaturation * ( peak - newPeak ) + 1. );
 	return mix( color, vec3( newPeak ), g );
 }
-vec3 CustomToneMapping( vec3 color ) { return color; }`, vx = `#ifdef USE_TRANSMISSION
+uniform vec2 xkGa; uniform vec3 xkGo; uniform vec3 xkGl;
+vec3 CustomToneMapping( vec3 color ) { // passo 10: curva ACES, poi la gradazione della città (vedi XKGRADO)
+	color = ACESFilmicToneMapping( color * xkGa.x );
+	float l = dot( color, vec3( 0.2126, 0.7152, 0.0722 ) );
+	return saturate( mix( vec3( l ), color, xkGa.y ) * mix( xkGo, xkGl, smoothstep( 0.0, 0.5, l ) ) );
+}`, vx = `#ifdef USE_TRANSMISSION
 	material.transmission = transmission;
 	material.transmissionAlpha = 1.0;
 	material.thickness = thickness;
@@ -14314,7 +14319,7 @@ void main() {
       i.matrixAutoUpdate === true && i.updateMatrix(), e.value.copy(i.matrix);
     }
     function Q(i, e) {
-      e.color.getRGB(i.fogColor.value, yi(g)), e.isFog ? (i.fogNear.value = e.near, i.fogFar.value = e.far) : e.isFogExp2 && (i.fogDensity.value = e.density);
+      yi(g) === gg && g.toneMapping === e8 ? xkTono(e.color, g.toneMappingExposure, i.fogColor.value) : e.color.getRGB(i.fogColor.value, yi(g)), e.isFog ? (i.fogNear.value = e.near, i.fogFar.value = e.far) : e.isFogExp2 && (i.fogDensity.value = e.density);
     }
     function E(i, e, n, c, F) {
       e.isNodeMaterial ? e.uniformsNeedUpdate = false : e.isMeshBasicMaterial ? D(i, e) : e.isMeshLambertMaterial ? (D(i, e), e.envMap && (i.envMapIntensity.value = e.envMapIntensity)) : e.isMeshToonMaterial ? (D(i, e), H(i, e)) : e.isMeshPhongMaterial ? (D(i, e), P(i, e), e.envMap && (i.envMapIntensity.value = e.envMapIntensity)) : e.isMeshStandardMaterial ? (D(i, e), o(i, e), e.isMeshPhysicalMaterial && M(i, e, F)) : e.isMeshMatcapMaterial ? (D(i, e), Y(i, e)) : e.isMeshDepthMaterial ? D(i, e) : e.isMeshDistanceMaterial ? (D(i, e), h(i, e)) : e.isMeshNormalMaterial ? D(i, e) : e.isLineBasicMaterial ? (I(i, e), e.isLineDashedMaterial && C(i, e)) : e.isPointsMaterial ? f(i, e, n, c) : e.isSpriteMaterial ? w(i, e) : e.isShadowMaterial ? (i.color.value.copy(e.color), i.opacity.value = e.opacity) : e.isShaderMaterial && (e.uniformsNeedUpdate = false);
@@ -14849,7 +14854,7 @@ void main() {
         tA.isBatchedMesh && (cg.setOptional(q, tA, "batchingTexture"), cg.setValue(q, "batchingTexture", tA._matricesTexture, fB), cg.setOptional(q, tA, "batchingIdTexture"), cg.setValue(q, "batchingIdTexture", tA._indirectTexture, fB), cg.setOptional(q, tA, "batchingColorTexture"), tA._colorsTexture !== null && cg.setValue(q, "batchingColorTexture", tA._colorsTexture, fB));
         let LE = jA.morphAttributes;
         if ((LE.position !== void 0 || LE.normal !== void 0 || LE.color !== void 0) && SA.update(tA, jA, aQ), (HI || tB.receiveShadow !== tA.receiveShadow) && (tB.receiveShadow = tA.receiveShadow, cg.setValue(q, "receiveShadow", tA.receiveShadow)), (dA.isMeshStandardMaterial || dA.isMeshLambertMaterial || dA.isMeshPhongMaterial) && dA.envMap === null && FA.environment !== null && (tQ.envMapIntensity.value = FA.environmentIntensity), tQ.dfgLUT !== void 0 && (tQ.dfgLUT.value = YU()), HI) {
-          if (cg.setValue(q, "toneMappingExposure", U.toneMappingExposure), tB.needsLights && Ng(tQ, KI), cB && dA.fog === true && HB.refreshFogUniforms(tQ, cB), HB.refreshMaterialUniforms(tQ, dA, s, m, v.state.transmissionRenderTarget[$.id]), tB.needsLights && tB.numLightProbeGrids > 0) {
+          if (cg.setValue(q, "toneMappingExposure", U.toneMappingExposure), cg.setValue(q, "xkGa", XKGR.a), cg.setValue(q, "xkGo", XKGR.o), cg.setValue(q, "xkGl", XKGR.l), tB.needsLights && Ng(tQ, KI), cB && dA.fog === true && HB.refreshFogUniforms(tQ, cB), HB.refreshMaterialUniforms(tQ, dA, s, m, v.state.transmissionRenderTarget[$.id]), tB.needsLights && tB.numLightProbeGrids > 0) {
             let bg = F, xQ = 0;
             for (let yD of v.state.lightProbeGridArray) yD.texture !== null && (bg.textures[xQ] = yD.texture, bg.min[xQ] = yD.boundingBox.min, bg.max[xQ] = yD.boundingBox.max, bg.resolution[xQ] = yD.resolution, xQ++);
             for (let yD in bg) bg[yD].length = xQ;
@@ -15460,6 +15465,41 @@ vec3 xkSp(vec3 w, vec2 o, float d, float l) {
   // punto cade a una profondità diversa (gl_FragDepth, così le cose vicine lo coprono), chiede alla mappa d'ombra se lì arriva il sole e aggiunge un velo di luce.
   // Di notte: coni sotto i lampioni e davanti ai fari dei kart. Quanto si vede per città; "bassa" e schermo diviso: niente.
   const XKARIA = { berat: 0.75, beratnata: 0.85, durres: 0.9, tirana: 0.6, gjirokaster: 0.9, shkoder: 0.9, kruje: 1.0, valona: 0.6, pogradec: 0.85, pogradecstuhi: 0.9, theth: 0.85, ksamil: 0.5, prizren: 1.0, gumenica: 1.0 };
+  // Colori da cinema (1/1/2027, passo 10): curva ACES uguale per tutte le qualità e, per ogni città, [esposizione, saturazione, tinta delle ombre, tinta delle luci, cielo profondo].
+  // Le tinte sono moltiplicatori vicini a 1. Valori letti da ogni programma insieme all'esposizione (WebGLRenderer, "toneMappingExposure"): cambiarli non compila nulla.
+  const XKGRADO = {
+    "": [1.04, 1.18, [0.94, 1.0, 1.08], [1.03, 1.0, 0.95], 0.8],
+    berat: [1.02, 1.24, [0.94, 1.0, 1.08], [1.01, 1.0, 1.0], 1],               // mattina d'oro, ombre azzurre
+    beratnata: [1.12, 1.2, [0.82, 0.95, 1.2], [1.08, 1.0, 0.86], 0],          // luna blu, finestre ambra
+    durres: [1.05, 1.22, [1.0, 0.92, 1.12], [1.08, 0.98, 0.88], 0.7],         // tramonto arancio, ombre viola
+    tirana: [1.1, 1.2, [0.88, 0.94, 1.18], [1.07, 1.0, 0.88], 0],             // notte di città
+    gjirokaster: [1.03, 1.15, [0.9, 1.0, 1.08], [1.02, 1.0, 0.95], 2],      // argento e pioggia
+    shkoder: [1.02, 1.15, [0.9, 0.98, 1.12], [0.985, 1.0, 1.03], 1.4],         // inverno freddo
+    kruje: [1.03, 1.15, [0.92, 1.0, 1.06], [0.99, 1.0, 1.0], 0.5],          // nebbia
+    valona: [1.04, 1.22, [0.85, 0.95, 1.2], [1.08, 0.99, 0.87], 0],            // notte sul mare
+    pogradec: [1.02, 1.24, [0.92, 1.0, 1.1], [0.99, 1.0, 1.02], 1],             // lago limpido
+    pogradecstuhi: [1.0, 1.25, [0.95, 0.9, 1.15], [1.1, 0.94, 0.84], 2.5],  // burrasca rossa
+    theth: [1.02, 1.22, [0.92, 1.01, 1.08], [1.0, 1.0, 1.01], 1],              // aria di montagna
+    ksamil: [0.96, 1.26, [0.92, 1.02, 1.08], [0.99, 1.0, 1.03], 1.2],             // turchese e sabbia chiara
+    prizren: [1.05, 1.2, [0.96, 0.95, 1.1], [1.06, 1.0, 0.88], 0.8],          // autunno, ombre prugna
+    gumenica: [1.0, 1.1, [0.88, 0.97, 1.2], [1.03, 1.0, 0.95], 1]          // polvere dorata, ombre blu
+  };
+  const XKGR = { a: new aA(1.04, 1.18), o: new V(1, 1, 1), l: new V(1, 1, 1), c: { value: 0.8 } };
+  function xkGrado(id) { const g = XKGRADO[id] || XKGRADO[""]; XKGR.a.set(g[0], g[1]), XKGR.o.fromArray(g[2]), XKGR.l.fromArray(g[3]), XKGR.c.value = g[4]; }
+  // In media e bassa three aggiunge la nebbia dopo la curva e la conversione sRGB: il suo colore va quindi passato qui dalla stessa curva (una volta
+  // sola per colore), altrimenti monti e case lontane non si fondono con il cielo. Stessi conti di CustomToneMapping.
+  const xkTn = { k: "", r: 0, g: 0, b: 0 };
+  function xkTono(c, e, out) {
+    const o = XKGR.o, l = XKGR.l, k = `${c.r},${c.g},${c.b},${e},${XKGR.a.x},${XKGR.a.y},${o.x},${o.y},${o.z},${l.x},${l.y},${l.z}`;
+    if (k !== xkTn.k) {
+      const q = XKGR.a.x * e / 0.6, R = c.r * q, G = c.g * q, B = c.b * q, f = (v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081), t = (v) => Math.max(0, Math.min(1, v));
+      const x = f(0.59719 * R + 0.35458 * G + 0.04823 * B), y = f(0.076 * R + 0.90834 * G + 0.01566 * B), z = f(0.0284 * R + 0.13383 * G + 0.83777 * B);
+      const C = [t(1.60475 * x - 0.53108 * y - 0.07367 * z), t(-0.10208 * x + 1.10813 * y - 0.00605 * z), t(-0.00327 * x - 0.07276 * y + 1.07602 * z)], L = 0.2126 * C[0] + 0.7152 * C[1] + 0.0722 * C[2], s0 = t(L / 0.5), m = s0 * s0 * (3 - 2 * s0), O = [o.x, o.y, o.z], H = [l.x, l.y, l.z];
+      const F = C.map((v, i) => { const w = t((L + (v - L) * XKGR.a.y) * (O[i] + (H[i] - O[i]) * m)); return w <= 0.0031308 ? w * 12.92 : 1.055 * Math.pow(w, 1 / 2.4) - 0.055; });
+      xkTn.k = k, xkTn.r = F[0], xkTn.g = F[1], xkTn.b = F[2];
+    }
+    return out.r = xkTn.r, out.g = xkTn.g, out.b = xkTn.b, out;
+  }
   const xkSchermo = { transparent: true, depthWrite: false, fog: false, blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 203, toneMapped: false };
   function xkAriaMat(n) {
     return new RB({ ...xkSchermo, defines: n > 8 ? { ALTA: 1 } : {}, uniforms: { uN: { value: n }, uSm: { value: null }, uSt: { value: new gB() }, uSol: { value: new V(0, 1, 0) }, uCol: { value: new l() }, uY: { value: 0 }, uT: { value: 0 }, uAx: { value: new V(1, 0, 0) }, uAy: { value: new V(0, 0, 1) } }, vertexShader: `
@@ -16188,7 +16228,7 @@ if (uXsK > 0.003) { vec3 xv = normalize(cameraPosition - vRp); gl_FragColor.rgb 
     }, C;
   }
   function Og(g = {}) {
-    let A = new RB({ side: iQ, depthWrite: false, fog: false, uniforms: { top: { value: new l(g.top || GU) }, hor: { value: new l(g.hor || S8) }, sun: { value: (g.sun || a8).clone() }, tint: { value: 0 }, band: { value: new l(g.band || S8) }, bandK: { value: g.bandK ?? 0 }, sunCol: { value: new l(g.sunCol || "#fff0b8") }, sunSize: { value: g.sunSize ?? 900 }, haloK: { value: g.haloK ?? 0.28 }, below: { value: new l(g.below || g.hor || S8) }, uDet: { value: xkDetTex() }, uCl: { value: XKDT.on ? g.cirri ?? 0.62 : 0 } }, vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }", fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 sun; uniform float tint; uniform vec3 band; uniform float bandK; uniform vec3 sunCol; uniform float sunSize; uniform float haloK; uniform vec3 below; uniform sampler2D uDet; uniform float uCl; varying vec3 vD;
+    let A = new RB({ side: iQ, depthWrite: false, fog: false, uniforms: { top: { value: new l(g.top || GU) }, hor: { value: new l(g.hor || S8) }, sun: { value: (g.sun || a8).clone() }, tint: { value: 0 }, band: { value: new l(g.band || S8) }, bandK: { value: g.bandK ?? 0 }, sunCol: { value: new l(g.sunCol || "#fff0b8") }, sunSize: { value: g.sunSize ?? 900 }, haloK: { value: g.haloK ?? 0.28 }, below: { value: new l(g.below || g.hor || S8) }, uDet: { value: xkDetTex() }, uCl: { value: XKDT.on ? g.cirri ?? 0.62 : 0 }, uXkC: XKGR.c }, vertexShader: "varying vec3 vD; void main(){ vD = normalize(position); vec4 p = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*p; gl_Position.z = gl_Position.w; }", fragmentShader: `uniform vec3 top; uniform vec3 hor; uniform vec3 sun; uniform float tint; uniform vec3 band; uniform float bandK; uniform vec3 sunCol; uniform float sunSize; uniform float haloK; uniform vec3 below; uniform sampler2D uDet; uniform float uCl; uniform float uXkC; varying vec3 vD;
       void main(){ float h = clamp(vD.y, -0.2, 1.0);
         vec3 c = mix(hor, top, pow(clamp(h*1.25,0.,1.), 0.62 - bandK * 0.14));
         vec3 d = normalize(vD); float s = max(dot(d, normalize(sun)), 0.);
@@ -16203,7 +16243,12 @@ if (uXsK > 0.003) { vec3 xv = normalize(cameraPosition - vRp); gl_FragColor.rgb 
           c = mix(c, cc, m * uCl); }
         c += sunCol*(pow(s, sunSize)*3.0 + pow(s, 24.)*haloK + pow(s,4.)*0.06*(1.0 + haloK*3.0));
         c = mix(c, vec3(0.78,0.86,0.95), tint*0.5);
-        gl_FragColor = vec4(c,1.); }` }), B = new hA(new lA(2600, 32, 16), A);
+        // cielo profondo verso l'alto, di giorno; l'orizzonte resta del colore della foschia (0 mentre si fotografa per i riflessi)
+        c = mix(c, pow(max(c, 0.0), vec3(1.9)), clamp(uXkC * smoothstep(0.0, 0.38, h) * smoothstep(0.03, 0.25, dot(c, vec3(0.3, 0.55, 0.15))), 0.0, 1.0));
+        gl_FragColor = vec4(c,1.);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+        }` }), B = new hA(new lA(2600, 32, 16), A);
     return B.renderOrder = -10, B.frustumCulled = false, B.name = "sky", B;
   }
   function xkCloudTex() {
@@ -25365,7 +25410,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
   }
   function M3(g, A) {
     let B = new BM({ canvas: g, antialias: true, powerPreference: "high-performance", stencil: false });
-    B.outputColorSpace = gg, B.toneMapping = EC, B.toneMappingExposure = 0.92, B.shadowMap.enabled = true, B.shadowMap.type = gC;
+    B.outputColorSpace = gg, B.toneMapping = e8, B.toneMappingExposure = 0.92, B.shadowMap.enabled = true, B.shadowMap.type = gC;
     let Q = new OD();
     Q.fog = new Ow(S8.clone(), 240, 1500);
     let E = new MQ(66, innerWidth / innerHeight, 0.3, 6e3), D = new Uf(B);
@@ -25622,7 +25667,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     // ovunque). Terra sotto l'orizzonte e, di notte, i lampioni. Si rifà a pista caricata; in "alta" anche quando la luce cambia molto (max una ogni 2 s).
     const xkE = { pm: null, rt: null, sky: null, S: null, fog: new l(), k: 0, t: 0, i: 0.45 };
     function skyEnv(g) {
-      XKPBR.wet.value = XKPBR.umido[XK.city] || 0, xkE.sky = null, g && g.traverse((v) => { !xkE.sky && v.name === "sky" && v.material.uniforms && v.material.uniforms.top && (xkE.sky = v); });
+      xkGrado(XK.city), XKPBR.wet.value = XKPBR.umido[XK.city] || 0, xkE.sky = null, g && g.traverse((v) => { !xkE.sky && v.name === "sky" && v.material.uniforms && v.material.uniforms.top && (xkE.sky = v); });
       xkSky(), xkE.sky && P.level !== "bassa" && xkShoot();
     }
     function xkSky() {
@@ -25642,10 +25687,10 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       for (let c of ["r", "g", "b"]) D0[c] = Math.max(0, 0.98 - 0.55 * z.hor.value[c] - 0.45 * z.top.value[c] - sk * C.color[c] - 0.46 * k * m.color[c] / Math.max(0.01, m.color.r)) * (1 - 0.6 * k);
       D0.g += 0.04 * (1 - k), D0.b *= 0.9;
       let du = new hA(new lA(300, 24, 12), new EB({ color: D0, side: iQ, fog: false, transparent: true, blending: Dg, depthWrite: false })); du.renderOrder = 5, N.add(du);
-      let pt = B.getRenderTarget(), old = xkE.rt;
+      let pt = B.getRenderTarget(), old = xkE.rt, cp = XKGR.c.value; XKGR.c.value = 0;
       xkE.pm || (xkE.pm = new Uf(B));
       try { xkE.rt = xkE.pm.fromScene(N, 0.02, 0.1, 6e3); } catch (z) { console.warn("riflessi", z); }
-      B.setRenderTarget(pt);
+      B.setRenderTarget(pt), XKGR.c.value = cp;
       if (xkE.rt && xkE.rt !== old) Q.environment = xkE.rt.texture, old && old.dispose();
       xkE.i = Q.environmentIntensity = 0.62, xkE.fog.copy(Q.fog.color), xkE.k = k, xkE.t = performance.now(), G.geometry.dispose(), G.material.dispose(), L.dispose(), m.dispose(), so.material.dispose(), du.geometry.dispose(), du.material.dispose();
     }
