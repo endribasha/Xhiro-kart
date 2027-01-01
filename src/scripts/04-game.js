@@ -26278,60 +26278,53 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       } else z.position.set(0.98, 0.9, -0.1), z.rotation.set(0, 0, -0.25);
     } };
   }
-  function J3(g, A) {
-    let Q = new AQ(192, 192, { samples: 4 });
-    Q.texture.colorSpace = gg;
-    let E = new OD();
-    E.add(new $I("#ffffff", "#b9a88c", 1.6));
-    let D = new WD("#fff3dc", 2.4);
-    D.position.set(2, 3, 4), E.add(D);
-    let I = new MQ(30, 1, 0.1, 50), C = [], f = new Uint8Array(36864 * 4), w = g.toneMapping;
-    for (let P of A) {
-      let H = new NA();
-      H.add(P.root), E.add(H), P.root.position.set(0, 0, 0), P.root.rotation.set(0, 0, 0), P.vis.rotation.set(0, 0, 0), P.anim(0.6, null);
-      let o = window.__xkNewK && window.__xkNewK[P.def.id] != null ? window.__xkNewK[P.def.id] : P.def.id === "babatomor" ? 0.3 : P.def.id === "kulshedra" ? 0.55 : P.HOV ? P.HOV + 0.12 : 0;
-      const ht=P.glb?.size.h||2.9, mid=ht*.66+(P.HOV||0);
-      const fc=P.glb?.face,sc=P.glb?.obj.scale.x||1;
-      // stessa inquadratura per tutti: la distanza segue la larghezza del viso, non i dettagli del kart (vele, baldacchini)
-      const pm=portraitMarks[P.def.id],fw=pm?Math.max(.5,Math.min(.82,pm[2]*4))*(fc?fc.span/pm[3]:1):0;
-      const aim=fc?new V(fc.x*sc,fc.y*sc-.04*fw*sc,fc.z*sc):new V(0,mid,0),distance=fc?fw*sc*2.0:ht*1.21;
-      I.position.copy(aim).add(new V(.12,.06,1).normalize().multiplyScalar(distance)), I.lookAt(aim), g.setRenderTarget(Q), g.setClearColor("#bfe4ff", 1), g.clear(), g.render(E, I), g.readRenderTargetPixels(Q, 0, 0, 192, 192, f);
-      let M = document.createElement("canvas");
-      M.width = M.height = 192;
-      let Y = M.getContext("2d"), h = Y.createImageData(192, 192);
-      for (let i = 0; i < 192; i++) for (let e = 0; e < 192; e++) {
-        let n = ((191 - i) * 192 + e) * 4, c = (i * 192 + e) * 4;
-        h.data[c] = f[n], h.data[c + 1] = f[n + 1], h.data[c + 2] = f[n + 2], h.data[c + 3] = 255;
-      }
-      Y.putImageData(h, 0, 0), C.push(M.toDataURL("image/png")), E.remove(H), H.remove(P.root);
-    }
-    return g.setRenderTarget(null), g.toneMapping = w, Q.dispose(), C;
-  }
-  var YY = { alipasha: "data:image/webp;base64,__ASSET__04-game/images/alipasha.webp__", babatomor: "data:image/webp;base64,__ASSET__04-game/images/babatomor.webp__", boletini: "data:image/webp;base64,__ASSET__04-game/images/boletini.webp__", drangue: "data:image/webp;base64,__ASSET__04-game/images/drangue.webp__", genti: "data:image/webp;base64,__ASSET__04-game/images/genti.webp__", kostandini: "data:image/webp;base64,__ASSET__04-game/images/kostandini.webp__", kulshedra: "data:image/webp;base64,__ASSET__04-game/images/kulshedra.webp__", mamica: "data:image/webp;base64,__ASSET__04-game/images/mamica.webp__", nora: "data:image/webp;base64,__ASSET__04-game/images/nora.webp__", qemali: "data:image/webp;base64,__ASSET__04-game/images/qemali.webp__", shote: "data:image/webp;base64,__ASSET__04-game/images/shote.webp__", skenderbeu: "data:image/webp;base64,__ASSET__04-game/images/skenderbeu.webp__", tereza: "data:image/webp;base64,__ASSET__04-game/images/tereza.webp__", teuta: "data:image/webp;base64,__ASSET__04-game/images/teuta.webp__", zana: "data:image/webp;base64,__ASSET__04-game/images/zana.webp__", jovanbregu: "data:image/webp;base64,__ASSET__04-game/images/jovanbregu.webp__", ollga: "data:image/webp;base64,__ASSET__04-game/images/ollga.webp__", bukura: "data:image/webp;base64,__ASSET__04-game/images/bukura.webp__" };
-  var x3 = { alipasha: "__ASSET__04-game/karts/alipasha.glb__", babatomor: "__ASSET__04-game/karts/babatomor.glb__", boletini: "__ASSET__04-game/karts/boletini.glb__", drangue: "__ASSET__04-game/karts/drangue.glb__", genti: "__ASSET__04-game/karts/genti.glb__", kostandini: "__ASSET__04-game/karts/kostandini.glb__", kulshedra: "__ASSET__04-game/karts/kulshedra.glb__", mamica: "__ASSET__04-game/karts/mamica.glb__", nora: "__ASSET__04-game/karts/nora.glb__", qemali: "__ASSET__04-game/karts/qemali.glb__", shote: "__ASSET__04-game/karts/shote.glb__", skenderbeu: "__ASSET__04-game/karts/skenderbeu.glb__", tereza: "__ASSET__04-game/karts/tereza.glb__", teuta: "__ASSET__04-game/karts/teuta.glb__", zana: "__ASSET__04-game/karts/zana.glb__", jovanbregu: "__ASSET__04-game/karts/jovanbregu.glb__", ollga: "__ASSET__04-game/karts/ollga.glb__", bukura: "__ASSET__04-game/karts/bukura.glb__" };
   var hY = {}, Bt = new l(1.5, 0.45, 0.4), gt = (g) => {
     let A = atob(g), B = new Uint8Array(A.length);
     for (let Q = 0; Q < A.length; Q++) B[Q] = A.charCodeAt(Q);
     return B.buffer;
   };
-  async function R3() {
-    let g = new Nf();
-    g.setMeshoptDecoder(fM), await Promise.all(Object.entries(x3).map(([A, B]) => new Promise((Q) => {
-      try {
-        g.parse(gt(B), "", (E) => {
-          try {
-            hY[A] = Qt(E.scene);
-          } catch (D) {
-            console.warn("kart 3D", A, D);
-          }
-          Q();
-        }, (E) => {
-          console.warn("kart 3D", A, E), Q();
-        });
-      } catch (E) {
-        console.warn("kart 3D", A, E), Q();
+  // ===== Kart a richiesta (1/1/2027) =====
+  // I kart non stanno più nella pagina: sono file a parte in dist/kart/, scaricati quando servono e tenuti in memoria.
+  // xkByte = scarica (3 tentativi), xkKart = scarica e decodifica in hY[id]. Chi fallisce si può richiedere di nuovo.
+  const xkSigle = {/*XK_KART*/}; // id: sigla del file, le mette tools/build.py
+  const xkPrese = {}, xkFatti = {};
+  let xkLettore = null;
+  // XMLHttpRequest e non fetch: dice quando arrivano i dati e funziona anche da file:// nelle prove.
+  // Quattro file alla volta, in ordine (il pilota del giocatore per primo). Si rinuncia dopo 10 s senza che arrivi niente a nessuno: una rete lenta va aspettata, una ferma no.
+  const xkFila = [];
+  let xkAperti = 0, xkArrivo = 0;
+  function xkScarica(url) {
+    return new Promise((ok, no) => { xkFila.push([url, ok, no]), xkProssimo(); });
+  }
+  function xkProssimo() {
+    if (xkAperti >= 4 || !xkFila.length) return;
+    const [url, ok, no] = xkFila.shift(), x = new XMLHttpRequest();
+    xkAperti++, xkArrivo = performance.now();
+    const t = setInterval(() => { performance.now() - xkArrivo > 1e4 && (x.abort(), fine(no, new Error("rete ferma"))); }, 1e3);
+    const fine = (f, v) => { clearInterval(t), xkAperti--, f(v), xkProssimo(); };
+    x.open("GET", url), x.responseType = "arraybuffer", x.onprogress = () => { xkArrivo = performance.now(); };
+    x.onerror = () => fine(no, new Error("rete"));
+    x.onload = () => {
+      const d = x.response;xkArrivo = performance.now();
+      d && d.byteLength > 12 && new DataView(d).getUint32(0, true) === 0x46546c67 ? fine(ok, d) : fine(no, new Error("file non valido, HTTP " + x.status));
+    };
+    x.send();
+  }
+  function xkByte(id) {
+    return xkPrese[id] || (xkPrese[id] = (async () => {
+      for (let n = 0; ; n++) {
+        try { return await xkScarica("kart/" + id + ".glb?v=" + xkSigle[id] + (n ? "&r=" + n : "")); }
+        catch (e) { if (n >= 2) throw e; await new Promise((r) => setTimeout(r, 600 * (n + 1))); }
       }
-    })));
+    })().catch((e) => { delete xkPrese[id]; throw e; }));
+  }
+  function xkKart(id) {
+    return xkFatti[id] || (xkFatti[id] = (async () => {
+      const d = await xkByte(id);
+      xkLettore || (xkLettore = new Nf(), xkLettore.setMeshoptDecoder(fM));
+      const E = await new Promise((ok, no) => xkLettore.parse(d, "", ok, no));
+      hY[id] = Qt(E.scene), delete xkPrese[id];
+    })().catch((e) => { delete xkFatti[id], delete xkPrese[id], console.warn("kart 3D", id, e); throw e; }));
   }
   function Qt(g) {
     let A = null;
@@ -26403,12 +26396,6 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   function costumeMap(id){if(!costumeMaps[id]){
       const t=new w8().load(xkCostume[id].src);t.colorSpace=gg;t.flipY=false;t.anisotropy=4;costumeMaps[id]=t;
     }return costumeMaps[id];}
-  // I disegni dei visi si caricano in modo asincrono: i ritratti del menu vanno fotografati solo dopo (altrimenti escono senza viso).
-  function xkFacesReady(){
-    const ts=[...Object.keys(extraFaceData).map(getExtraFace),getJovanPaint(),...Object.keys(xkCostume).map(costumeMap),...Object.keys(xkArtTex).map(k=>xkArtTex[k])].filter(Boolean);
-    const one=t=>new Promise(r=>{const c=()=>t.image&&t.image.width?r():setTimeout(c,25);c();});
-    return Promise.race([Promise.all(ts.map(one)),new Promise(r=>setTimeout(r,5000))]);
-  }
   function faceProfile(id,root,meta){
     const h=meta.h||1.5, [cx,cy,r,span]=portraitMarks[id]||[0,.77,.14,.62];
     const x=cx*h,y=cy*h,near=[];
@@ -27537,6 +27524,12 @@ void main(){
     for (let Q of B) Q.removeFromParent();
     return g.lod = () => {
     }, g;
+  }
+  // posto di un pilota non ancora caricato: non si vede mai (così non restano ombre o fari senza kart), ma il gioco lo può muovere
+  function xkPosto(k) {
+    const root = new NA(), vis = new NA(), no = () => {};
+    root.add(vis), Object.defineProperty(root, "visible", { get: () => false, set: no });
+    return { vuoto: true, def: ZB[k], root, vis, top: 2.8, HOV: 0, X: {}, exhaust: [], anim: no, setExpr: no, silhouette: no, lod: no };
   }
   function GY(g, A = {}) {
     let B = ZB[g].id;
@@ -29841,9 +29834,8 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
     let g = document.getElementById("c"), A = M3(g, fQ.get("q")), B = A.scene;
     gn(), await PI(0.08);
     let Q = z3(B);
-    await Promise.all([R3(), Jn()]);
-    let E = ZB.map((iA, XA) => GY(XA));
-    for (let iA of E) B.add(iA.root);
+    await Jn();
+    let E = ZB.map((iA, XA) => xkPosto(XA)); // modelli dei piloti: posti vuoti finché xkMonta non ci mette il kart
     let D = W3(A.cam, null), I = null, C = null, f = null, w = 0, P = null, H = null, o = null, M = null, Y = false;
     async function h(iA, XA = PI) {
       Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), A.specchio(f.group, C), A.aria(f.group, C), A.scie(), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
@@ -29872,11 +29864,8 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
       let mA = new hA(new GB(6.5, 6.5), v);
       mA.rotation.x = -Math.PI / 2, mA.visible = false, B.add(mA), x[XA].pool = mA;
     }), await PI(0.85), A.resize(), D.setFov(innerWidth / innerHeight);
-    await xkFacesReady();
-    let G = J3(A.R, E);
-    for (let iA = 0; iA < ZB.length; iA++) !E[iA].glb && YY[ZB[iA].id] && (G[iA] = YY[ZB[iA].id]);
-    ZB.every((c) => xkScelta[c.id]) && (ZB.forEach((c, iA) => { G[iA] = xkScelta[c.id]; }), document.documentElement.classList.add("xk-scelta")); // ritratti illustrati: solo quando ci sono tutti
-    for (let iA of E) B.add(iA.root);
+    let G = ZB.map((c) => xkScelta[c.id]); // ritratti illustrati, già nella pagina: il menu non aspetta i kart (che ci siano tutti lo controlla tools/build.py)
+    document.documentElement.classList.add("xk-scelta");
     await PI(0.95), fQ.has("unlock") && XKB.forEach((b2) => yB.set(b2.open, true));
     let J = yB.get("cup3", null), d = null;
     ((iA) => iA && Array.isArray(iA.roster) && iA.roster.length >= 2 && iA.pts && iA.race >= 0 && iA.race < jI[iA.id || 0].cities.length && iA.roster.every((XA) => ZB[XA]))(J) || (J = null);
@@ -29908,14 +29897,14 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
       j = d ? d.id || 0 : j, PA("boss", d ? d.roster[0] : L.sel, d ? d.diff : L.diff);
     }, bossAnnounce: () => QB(), sfx: (iA) => {
       i.fx[iA] && i.fx[iA]();
-    }, pause: (iA) => q(iA), camView: () => D.cycleView(), toMenu: () => BA(), preview: () => {}, onSelect: () => {
+    }, pause: (iA) => q(iA), camView: () => D.cycleView(), toMenu: () => BA(), preview: (k) => xkScegli(k), onSelect: () => {
       Z = "select";
     }, onTitle: () => BA(), quality: (iA) => {
       z = iA !== "auto";
       if (z && A.Q.level !== iA) { A.Q.level = iA; A.applyQuality(); }
       wE = 0; ng = 0; wQ = 0; yB.set("quality", iA); A.Q.scale = 1; A.setScale(1);
     }, fullscreen: () => DA() });
-    M = L, window.__xkDebug = { Gt, U3, hY, karts: E, oggetti: () => ({ ...Ut(), melon: XKmelon, van: XKvan, shoe: XKshoe, qeleshe: () => new hA(Xt(), xkPickupMat(0)), byrek: () => new hA(xkPickupMesh(1), xkPickupMat(1)) }) }, window.__xkCore = { citta: xkCitta, cittaX: xkCittaX, get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
+    M = L, window.__xkDebug = { Gt, U3, hY, karts: E, carica: (ids) => xkTutti(ids.map((id) => ZB.findIndex((c) => c.id === id))), oggetti: () => ({ ...Ut(), melon: XKmelon, van: XKvan, shoe: XKshoe, qeleshe: () => new hA(Xt(), xkPickupMat(0)), byrek: () => new hA(xkPickupMesh(1), xkPickupMat(1)) }) }, window.__xkCore = { citta: xkCitta, cittaX: xkCittaX, get H() { return H; }, get C() { return C; }, get Z() { return Z; }, get city() { return I; }, D, A, L, W3, ZB, ZM, WM, items: go, hg, start: (iA, XA, mA, qA) => PA(iA, XA, mA, qA), menu: () => BA(), carica: (k) => xkPrenota(k), get diff() { return L.diff; }, portraits: G }, window.__mp && window.__mp.ready(window.__xkCore), L.buildCards(G), L.buildMap(C), L.buildCities(ZM, I.hidden ? yB.get("city", "berat") : I.id), O();
     let QA = yB.get("quality", null);
     let manual = ["alta","media","bassa"].includes(QA);
     manual && !fQ.get("q") && (A.Q.level = QA, A.applyQuality());
@@ -29951,23 +29940,109 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
     function EA() {
       f.reset();
     }
-    let HA = false;
+    let HA = false; // schermata di caricamento: il ciclo di disegno è fermo
+    // ===== Kart a richiesta: dal file alla scena =====
+    // Il pilota scelto si prenota dal menu; gli altri della gara arrivano durante la schermata di caricamento (PA). Mai costruire kart mentre si corre.
+    const xkLibero = () => !HA && (Z === "title" || Z === "select"), xkLavori = new Set(), xkNuovi = new Set();
+    let xkMenu = false, xkAttesa = 0;
+    function xkMonta(k) {
+      if (!E[k].vuoto) return;
+      const m = GY(k), prima = A.R.getRenderTarget();
+      m.root.visible = false, B.remove(E[k].root), E[k] = m, B.add(m.root), xkNuovi.add(k);
+      const mostra = () => { if (Z === "title" && !HA && H) for (const c of H.karts) c.model === m && (m.root.visible = true); };
+      if (H) for (const c of H.karts) c.ch === k && (c.model = m);
+      if (HA) return; // nella schermata di caricamento gli shader si preparano tutti insieme (xkScalda)
+      try {
+        A.R.setRenderTarget(A.sceneTarget());
+        A.R.extensions.has("KHR_parallel_shader_compile") ? A.R.compileAsync(m.root, A.cam, B).then(mostra, mostra) : mostra();
+      } catch { mostra(); } finally { A.R.setRenderTarget(prima); }
+    }
+    function xkPronto(k) {
+      if (!E[k].vuoto) return Promise.resolve();
+      const p = xkKart(ZB[k].id).then(() => xkMonta(k)).finally(() => xkLavori.delete(p));
+      return xkLavori.add(p), p;
+    }
+    // scarica e basta; il kart si costruisce solo se siamo ancora nel menu (altrimenti ci pensa la prossima partenza)
+    function xkPrenota(k) {
+      ZB[k] && E[k].vuoto && !XK.locked(ZB[k].id) && xkByte(ZB[k].id).then(() => { if (xkLibero()) return xkPronto(k); }).catch(() => {});
+    }
+    function xkScegli(k) { // chi scorre i piloti con le frecce non li scarica tutti
+      xkMenu && (clearTimeout(xkAttesa), xkAttesa = setTimeout(() => xkPrenota(k), 250));
+    }
+    async function xkTutti(ks, passo) { // costruisce i piloti ks; restituisce quelli che non si riescono a caricare
+      const persi = [];
+      await Promise.all(ks.map((k) => xkPronto(k).catch(() => { persi.push(k); }).then(() => passo && passo())));
+      return persi;
+    }
+    // Chi non si scarica (dopo 3 tentativi) lascia il posto a un altro pilota, meglio se già in memoria. umani = quanti posti, dall'inizio, sono di giocatori.
+    async function xkSostituisci(sq, persi, umani) {
+      const out = sq.map((k) => persi.includes(k) ? -1 : k), riserve = IY.filter((k) => !sq.includes(k));
+      riserve.sort((a2, b2) => E[a2].vuoto - E[b2].vuoto);
+      for (let n = 0; n < 3 && out.includes(-1) && riserve.length; n++) {
+        const prova = riserve.splice(0, out.filter((k) => k < 0).length), no = await xkTutti(prova);
+        for (const k of prova) no.includes(k) || (out[out.indexOf(-1)] = k);
+      }
+      for (let n = 0; n < umani; n++) if (out[n] < 0) { // nessuna riserva: il giocatore prende il kart di un avversario
+        let da = out.length - 1;
+        while (da >= umani && out[da] < 0) da--;
+        da >= umani && (out[n] = out[da], out[da] = -1);
+      }
+      return out;
+    }
+    // Shader, texture e modelli dei kart nuovi vanno alla scheda grafica adesso, dietro la schermata di caricamento: un solo disegno, anche se fuori inquadratura
+    function xkScalda() {
+      const giu = [];
+      for (const k of xkNuovi) E[k].root.visible && (xkNuovi.delete(k), E[k].root.traverse((m) => { m.isMesh && m.frustumCulled && (m.frustumCulled = false, giu.push(m)); }));
+      if (giu.length) try { A.render(); } catch (e) { console.warn("kart 3D", e); } finally { for (const m of giu) m.frustumCulled = true; }
+    }
     async function PA(iA, XA, mA, qA) {
-      if (i.init(), iA === "coppa" ? (J || u(XA, mA), XA = J.roster[0], mA = J.diff, qA = r(J).cities[J.race]) : iA === "boss" && (qA = N[j].cfg.city, XA === N[j].ch && (XA = 2, setTimeout(() => L.toast(`${ZB[N[j].ch].name} \xE8 ${N[j].opp}: corri con ${ZB[XA].name}`, 2.6), 3200))), SA && (SA.grp.visible = false), e && DA(), qA && qA !== I.id) {
-        if (HA) return;
-        HA = true;
-        let rB = document.getElementById("loading"), vA = document.getElementById("loadSub");
-        vA && (vA.textContent = "Si parte per " + WM(qA).name + "\u2026"), rB.style.setProperty("--citta", `url(${xkCitta[qA] || xkCitta.berat})`), rB.classList.add("viaggio"), rB.classList.remove("off"), L.show(null), $3.style.width = "5%", await new Promise((kA) => setTimeout(kA, 60)), await h(qA, PI);
+      if (HA) return;
+      i.init(), iA === "coppa" ? (J || u(XA, mA), XA = J.roster[0], mA = J.diff, qA = r(J).cities[J.race]) : iA === "boss" && (qA = N[j].cfg.city, XA === N[j].ch && (XA = 2, setTimeout(() => L.toast(`${ZB[N[j].ch].name} \xE8 ${N[j].opp}: corri con ${ZB[XA].name}`, 2.6), 3200))), SA && (SA.grp.visible = false), e && DA();
+      const nuova = qA && qA !== I.id, dove = nuova ? qA : I.id, tv = iA === "gara" && window.__mp && window.__mp.opts() || null, umani = tv ? tv.humans : 1;
+      let sq = iA === "coppa" ? [...J.roster] : iA === "boss" ? [XA, N[j].ch] : iA === "tempo" ? [XA] : tv ? [...tv.roster] : RY(XA);
+      if (iA === "gara" && !tv && dove === "pogradecstuhi") { const kq = ZB.findIndex((c2) => c2.id === "kulshedra"); sq.includes(kq) || (sq[sq.length - 1] = kq); } // nella burrasca la Ku\xE7edra corre sempre
+      const gh = iA === "tempo" ? yB.get("ghost" + (WM(dove).recSuffix || ""), null) : null, fant = gh && ZB[gh.ch] && gh.ch !== XA ? gh.ch : -1;
+      clearTimeout(xkAttesa);
+      if (nuova || xkLavori.size || [...sq, fant].some((k2) => k2 >= 0 && E[k2].vuoto)) {
+        HA = true, i.engine(false, 0);
+        let rB = document.getElementById("loading"), vA = document.getElementById("loadSub"), pista = nuova, pronti = 0;
+        const dico = () => { pista || ($3.style.width = Math.round((nuova ? 85 : 10) + (nuova ? 13 : 88) * pronti / sq.length) + "%", vA && pronti < sq.length && (vA.textContent = `Arrivano i kart: ${pronti} di ${sq.length}`)); };
+        $3.style.width = "5%", vA && (vA.textContent = nuova ? "Si parte per " + WM(qA).name + "\u2026" : ""), rB.style.setProperty("--citta", `url(${xkCitta[dove] || xkCitta.berat})`), rB.classList.add("viaggio"), rB.classList.remove("off"), L.show(null), dico();
+        await new Promise((kA) => setTimeout(kA, 60));
+        const attesa = xkTutti(sq, () => { pronti++, dico(); }), extra = fant >= 0 ? xkTutti([fant]) : null; // i kart si scaricano mentre si costruisce la pista
+        nuova && (await h(qA, PI), pista = false, dico());
+        const persi = await attesa;
+        if (extra && await extra, persi.length) {
+          const vecchi = sq, nuovi = await xkSostituisci(sq, persi, umani);
+          sq = nuovi.filter((k2) => k2 >= 0);
+          if (nuovi.slice(0, umani).includes(-1) || iA === "coppa" && nuovi.includes(-1) || iA !== "tempo" && sq.length < 2) { // niente rete: si torna al menu (la coppa resta salvata)
+            vA && (vA.textContent = "I kart non arrivano: controlla la connessione e riprova"), await new Promise((kA) => setTimeout(kA, 2800));
+            rB.classList.add("off"), HA = false, tv ? window.__mp.annulla() : BA();
+            return;
+          }
+          if (iA === "coppa") {
+            const cambia = (o2) => { const t2 = {}; vecchi.forEach((k2, n2) => { o2[k2] !== void 0 && (t2[nuovi[n2]] = o2[k2]); }); return t2; };
+            J.pts = cambia(J.pts), J.last = cambia(J.last), J.roster = [...sq], yB.set("cup3", J);
+          }
+          tv ? window.__mp.cambia(sq) : sq[0] !== XA && setTimeout(() => L.toast(`${ZB[vecchi[0]].name} non si \xE8 caricato: corri con ${ZB[sq[0]].name}`, 3.2), 3200);
+          XA = sq[0];
+        }
+        await Promise.allSettled([...xkLavori]); // un pilota guardato nel menu e ancora in costruzione: finisce qui, non in gara
         try {
-          A.R.extensions.has("KHR_parallel_shader_compile") ? await Promise.race([A.R.compileAsync(A.scene, A.cam), new Promise((kA) => setTimeout(kA, 6e3))]) : A.R.compile(A.scene, A.cam);
+          const par = A.R.extensions.has("KHR_parallel_shader_compile"), prima = A.R.getRenderTarget();
+          A.R.setRenderTarget(A.sceneTarget());
+          let c2;
+          try { c2 = par ? A.R.compileAsync(A.scene, A.cam) : A.R.compile(A.scene, A.cam); } finally { A.R.setRenderTarget(prima); }
+          par && await Promise.race([c2, new Promise((kA) => setTimeout(kA, 6e3))]);
         } catch {
         }
-        await PI(1), rB.classList.add("off"), HA = false;
+        await PI(1), wA(iA, XA, mA, sq), xkScalda(), HA = false, rB.classList.add("off");
+        return;
       }
-      wA(iA, XA, mA);
+      wA(iA, XA, mA, sq), xkScalda();
     }
-    function wA(iA, XA, mA) {
-      L.setMode(iA), L.setRun(XA, mA), L.show(null), E.forEach((k2) => k2.silhouette(false)), H.setup(iA, XA, mA, sC, iA === "coppa" ? { roster: J.roster, slots: k() } : iA === "boss" ? { boss: N[j] } : window.__mp && window.__mp.opts() || {}), H.bossId = iA === "boss" ? j : -1, E.forEach((m2, k2) => m2.root.scale.setScalar(iA === "boss" && k2 === N[j].ch ? 1.2 : 1)), iA === "boss" && XK.ev("boss_start_" + N[j].id), f.setBoss && f.setBoss(iA === "boss" ? N[j].cfg[mA] || N[j].cfg.normale : null), H.botDiff = fQ.get("botdiff") || "difficile", S3(H.karts.map((aB) => ZB[aB.ch ?? aB.char ?? aB.idx]?.id).filter(Boolean)), i.mood = iA === "boss" ? 1 : 0, i.prepara(i.mood ? "mali" : xkSongFor(I.id)), YA = { curse: false, laughT: 0 }, xA("#bSuper img").src = G[XA];
+    function wA(iA, XA, mA, sq) { // sq = piloti in gara (indici), già caricati
+      L.setMode(iA), L.setRun(XA, mA), L.show(null), E.forEach((k2) => k2.silhouette(false)), H.setup(iA, XA, mA, sC, iA === "coppa" ? { roster: J.roster, slots: k() } : iA === "boss" ? { boss: { ...N[j], ch: sq[1] } } : { ...(window.__mp && window.__mp.opts() || {}), roster: sq }), H.bossId = iA === "boss" ? j : -1, E.forEach((m2, k2) => m2.root.scale.setScalar(iA === "boss" && k2 === sq[1] ? 1.2 : 1)), iA === "boss" && XK.ev("boss_start_" + N[j].id), f.setBoss && f.setBoss(iA === "boss" ? N[j].cfg[mA] || N[j].cfg.normale : null), H.botDiff = fQ.get("botdiff") || "difficile", S3(H.karts.map((aB) => ZB[aB.ch ?? aB.char ?? aB.idx]?.id).filter(Boolean)), i.mood = iA === "boss" ? 1 : 0, i.prepara(i.mood ? "mali" : xkSongFor(I.id)), YA = { curse: false, laughT: 0 }, xA("#bSuper img").src = G[XA];
       for (let aB of x) aB.doll.visible = aB.bubble.visible = aB.aura.visible = false;
       EA(), CA(0), o.party(0), Z = "intro", fA = 0, gA = false, W = 0, X = 1, a = false;
       let qA = H.player;
@@ -30009,7 +30084,7 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
       b2 && i.fx[b2.sfx] && i.fx[b2.sfx](iA);
     };
     function q(iA) {
-      Z !== "race" && Z !== "intro" || (gA = iA, L.show(iA ? "pause" : null), n.enable(!iA), i.suspend(iA), iA || n.clear());
+      HA || Z !== "race" && Z !== "intro" || (gA = iA, L.show(iA ? "pause" : null), n.enable(!iA), i.suspend(iA), iA || n.clear());
     }
     document.addEventListener("visibilitychange", () => {
       document.hidden && (Z === "race" || Z === "intro") && !gA && q(true);
@@ -30466,7 +30541,7 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
     function nw(iA) {
       const XD = window.XAD;
       if (XD && !XD.onHold) XD.onHold = (v) => { try { i.ctx && (v ? i.ctx.suspend() : i.ctx.resume()); } catch (e) {} }, XD.sound(i.sfxOn || i.musicOn);
-      if (Y || document.hidden || XD && XD.hold) {
+      if (Y || HA || document.hidden || XD && XD.hold) {
         lB = iA, requestAnimationFrame(nw);
         return;
       }
@@ -30582,7 +30657,7 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
       for (let XA = 0; XA < iA && Z === "race"; XA++) H.update(hw), XA % 12 === 0 && nB();
       nB(), D.snapBehind(H.player);
     }
-    fQ.get("view") === "select" && (Z = "select", L.show("select"), L.pick(+(fQ.get("char") || 0))), requestAnimationFrame(nw);
+    xkMenu = true, xkScegli(L.sel), fQ.get("view") === "select" && (Z = "select", L.show("select"), L.pick(+(fQ.get("char") || 0))), requestAnimationFrame(nw);
   }
   Nt().catch((g) => {
     console.error(g);

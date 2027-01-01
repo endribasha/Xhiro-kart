@@ -7,7 +7,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 JS = r"""
 async ([ids, S, largo]) => {
-  const D = window.__xkDebug, C = window.__xkCore, A = C.A, R = A.R, sc = A.scene; window.__xkPause = true; await new Promise(r => setTimeout(r, 300));
+  const D = window.__xkDebug, C = window.__xkCore, A = C.A, R = A.R, sc = A.scene; window.__xkPause = true; await new Promise(r => setTimeout(r, 300)); D.carica && await D.carica(ids.length ? ids : C.ZB.map(d => d.id));
   const V = A.cam.position.constructor, all = D.karts, cam = A.cam.clone(), out = [], s = A.sun.position.clone().sub(A.sun.target.position).normalize(), sole = Math.atan2(s.x, s.z);
   cam.fov = 22; cam.aspect = 1; cam.near = .05; cam.far = 3000; cam.updateProjectionMatrix(); R.setSize(S, S, false);
   for (const id of ids.length ? ids : C.ZB.map(d => d.id)) {

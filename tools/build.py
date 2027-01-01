@@ -5,6 +5,11 @@ Uso: python3 tools/build.py            (controlla anche il limite di 25 MiB del 
 import re, os, json, base64, sys, shutil, hashlib
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LIMIT = 25 * 1024 * 1024
+KART = os.path.join(ROOT, 'assets', '04-game', 'karts')
+def kart_ids():  # i piloti del gioco (ZB in 04-game.js); gli altri .glb della cartella sono pezzi delle piste e restano nella pagina
+    code = open(os.path.join(ROOT, 'src', 'scripts', '04-game.js'), encoding='utf-8').read(); i = code.index('var ZB = [')
+    return re.findall(r'\{ id: "([a-z]+)", name: "[^"]*", profile:', code[i:code.index('IY = ZB.map', i)])
+def kart_sigla(i): return hashlib.sha1(open(os.path.join(KART, i + '.glb'), 'rb').read()).hexdigest()[:8]
 def build():
     man = json.load(open(os.path.join(ROOT, 'src', 'manifest.json')))
     shell = open(os.path.join(ROOT, 'src', 'shell.html'), encoding='utf-8').read()
@@ -16,6 +21,10 @@ def build():
             d = os.path.join(ROOT, 'assets', '04-game', 'scelta')
             ids = sorted(f[:-5] for f in os.listdir(d) if f.endswith('.webp')) if os.path.isdir(d) else []
             code = code.replace('/*XK_SCELTA*/', ', '.join(f'{i}: "data:image/webp;base64,__ASSET__04-game/scelta/{i}.webp__"' for i in ids))
+            senza = [i for i in kart_ids() if i not in ids]
+            if senza: print('ERRORE: manca il ritratto illustrato di', ', '.join(senza), '(tools/scelta.py)'); sys.exit(1)  # il menu usa solo questi
+        if '/*XK_KART*/' in code:  # kart dei piloti: file a parte in dist/kart/, nel codice solo la sigla (cambia quando cambia il file)
+            code = code.replace('/*XK_KART*/', ', '.join(f'{i}: "{kart_sigla(i)}"' for i in kart_ids()))
         if '/*XK_GIRI*/{}' in code:  # canzoni di gara (tools/musica.py): punti del giro + sigla del file, che resta a parte in dist/musica/
             m = os.path.join(ROOT, 'assets', 'musica'); g = {k: v for k, v in json.load(open(os.path.join(m, 'giri.json'))).items() if os.path.exists(os.path.join(m, k + '.mp3'))}
             if len(g) < 3: print('ATTENZIONE: mancano le canzoni in assets/musica/ (non sono nel repository pubblico: scaricale dal sito, musica/<id>.mp3, o rifalle con tools/musica.py)')
@@ -118,6 +127,10 @@ def build_app_files(shell_html):
     os.makedirs(os.path.join(out, 'musica'), exist_ok=True)
     for f in sorted(os.listdir(os.path.join(ROOT, 'assets', 'musica'))):
         if f.endswith('.mp3'): shutil.copyfile(os.path.join(ROOT, 'assets', 'musica', f), os.path.join(out, 'musica', f))
+    # kart dei piloti: scaricati dal gioco quando servono
+    d = os.path.join(out, 'kart'); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    for i in kart_ids(): shutil.copyfile(os.path.join(KART, i + '.glb'), os.path.join(d, i + '.glb'))
+    print(f'dist/kart/  {len(os.listdir(d))} kart, {sum(os.path.getsize(os.path.join(d, f)) for f in os.listdir(d))/1048576:.2f} MiB')
     # pagina "Scarica": le due app con la loro icona
     ff = re.search(r"@font-face\s*\{font-family:'Luckiest Guy'[^}]*\}", shell_html).group(0)
     ff += '\n' + '\n'.join(m for m in re.findall(r"@font-face\s*\{font-family:'Fredoka'[^}]*\}", shell_html)[:1])
@@ -127,4 +140,4 @@ def build_app_files(shell_html):
     print('dist/: manifest.json, sw.js, icone · dist/scarica/index.html', f'{len(page.encode())/1024:.0f} KiB')
 if __name__ == '__main__':
     h, m = build(); build_app_files(h); build_pad(h, m)
-    print('Pubblicare: index.html, manifest.json, sw.js, le 4 icone, e le cartelle pad/, scarica/ e musica/ intere.')
+    print('Pubblicare: index.html, manifest.json, sw.js, le 4 icone, e le cartelle kart/, pad/, scarica/ e musica/ intere (senza kart/ il gioco non parte).')

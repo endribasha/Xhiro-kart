@@ -6,7 +6,7 @@ Proprietario: Endri Basha. Il gioco pubblicato vive su https://endribasha.com/gi
 
 ## Come è fatto il repository
 
-Il gioco è **un solo file HTML** di circa 17 MiB (motore three.js, codice e modelli tutti dentro). Per poterlo modificare è diviso in pezzi:
+Il gioco è **un file HTML** di circa 8 MiB (motore three.js, codice, piste e ritratti) più i 18 kart in `dist/kart/` e le canzoni in `dist/musica/`, scaricati quando servono. Per poterlo modificare è diviso in pezzi:
 
 ```
 src/shell.html            la pagina (HTML + CSS, font incorporati), con i segnaposto <!--SCRIPT:n-->
@@ -25,11 +25,13 @@ tools/kart/               strumenti per i modelli dei kart (vedi sotto)
 tools/pad/                icona dell'app Xhiro Pad (icon.svg → assets/pad/*.png con icons.py)
 tests/play.py             prova automatica con screenshot (anche studio.py, faces.py)
 tests/tv.py               prova TV + 2 telefoni (serve un server PeerJS locale)
+tests/avvio.py            tempi di avvio e byte scaricati, con rete e processore rallentati
+tests/kart.py             kart a richiesta: gara, coppa, TV a 4, rete lenta, file che mancano
 tests/perf.py             fluidità: avvio, shader in gara, picchi, triangoli
 docs/                     brief e note di progetto
 ```
 
-Nel codice ogni file binario compare come `__ASSET__percorso__` (relativo ad `assets/`): `build.py` lo sostituisce con il base64. Esempio: i kart sono `assets/04-game/karts/<id>.glb`, i ritratti `assets/04-game/images/<id>.webp`.
+Nel codice ogni file binario compare come `__ASSET__percorso__` (relativo ad `assets/`): `build.py` lo sostituisce con il base64. Esempio: i ritratti `assets/04-game/scelta/<id>.webp`. I kart dei piloti (`assets/04-game/karts/<id>.glb`) invece vengono copiati in `dist/kart/`.
 
 **Flusso di lavoro**
 1. Modifica `src/scripts/04-game.js` (o gli asset).
@@ -41,9 +43,9 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 
 ## Regole
 
-- **Limite di peso: 25 MiB** per file (Cloudflare). Dal 12/12/2026 `dist/index.html` è a 16,72 MiB: margine ~8,3 MiB (i nuovi kart pesano 250–540 KB l'uno; tolti 54 file non più usati e i kart di Hija e Shtriga). Leve se servisse spazio: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora 1063 KB, Zana, Qemali, Genti, Shote), ritratti più leggeri.
+- **Limite di peso: 25 MiB** per file (Cloudflare). Dall'1/1/2027 `dist/index.html` è a 8,28 MiB (kart fuori dalla pagina) (i nuovi kart pesano 250–540 KB l'uno; tolti 54 file non più usati e i kart di Hija e Shtriga). Leve se servisse spazio: `tools/kart/slimtex.py` (texture dei kart), meno triangoli sui kart più pesanti (Nora 1063 KB, Zana, Qemali, Genti, Shote), ritratti più leggeri.
 - **Modelli 3D**: solo quelli dell'utente (Meshy o Higgsfield) o disegnati nel codice. Mai modelli di altri autori, neanche gratuiti con licenza libera.
-- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e anche `manifest.json`, `sw.js` e le 4 icone (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) di `dist/`, più **le cartelle intere** `dist/pad/` (app Xhiro Pad) e `dist/scarica/` (pagina con le due app) e `dist/musica/` (canzoni) in `.../xhirokart/`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
+- **Pubblicare sul sito solo con l'ok esplicito dell'utente.** Per pubblicare: copia `dist/index.html` in `sito-endribasha/public/giochi/xhirokart/index.html` e anche `manifest.json`, `sw.js` e le 4 icone (`icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`) di `dist/`, più **le cartelle intere** `dist/pad/` (app Xhiro Pad) e `dist/scarica/` (pagina con le due app) e `dist/musica/` (canzoni) e **`dist/kart/` (i kart: senza, il gioco non parte)** in `.../xhirokart/`, commit e push su `main` (Cloudflare pubblica in 2–3 minuti).
 - Niente chiavi API in chat o nel repository.
 - Generazioni a pagamento su Higgsfield: stimare i crediti e chiedere conferma prima.
 - Non aggiungere personaggi o marchi protetti.
@@ -53,7 +55,7 @@ Se l'utente porta un HTML intero modificato altrove (es. ChatGPT): `python3 tool
 Il codice viene da un bundle esbuild con nomi corti (minificati) più aggiunte leggibili fatte a mano (da Claude e da ChatGPT). Nomi utili:
 
 - `ZB` = elenco piloti (`id, name, profile, st{speed,accel,turn,weight}, sup{name,it,desc}, col, mapCol`); le super stanno nella funzione con lo `switch` su `def.id`.
-- `x3` = mappa dei kart `.glb`; `YY` = ritratti; `hY[id]` = kart caricato (`root`, `meta`).
+- `xkSigle` = kart `.glb` in `dist/kart/` (id: sigla); `xkScelta` = ritratti; `hY[id]` = kart caricato (`root`, `meta`).
 - `U3(id)` costruisce il kart per la gara. Due famiglie di kart:
   - **kart "motion"** (dal 12/12/2026 tutti e 18): attributo di vertice `_motion` (byte 0 = tipo, 3 = ruota; byte 3 / 64 = indice ruota 0–3) e `meta.motion.wheels[{x,z,r,cy,front}]`. ChatGPT ha aggiunto le **gomme rigide** (`stationarySurface` toglie i triangoli delle gomme scansionate, `xkRigidTyre` + `xkBuildAxles` mettono 4 gomme procedurali uguali, in InstancedMesh).
   - **kart "meshypair"** (`meta.meshypair`: oggi nessuno; erano Boletini e Bukura prima dei modelli nuovi): ruote come nodi separati nel .glb (`meta.wheels[].node`). Il codice c'è ancora.
@@ -128,7 +130,7 @@ Richiesta dell'utente: togliere Hija e Shtriga; poi qualità grafica e soprattut
 
 Immagini dei piloti nella seconda cartella Drive: sono schizzi (vista davanti, lato, dietro) degli stessi kart di oggi per Drangue, Bukura, Genti, Boletini, Jovan, Ollga e Skenderbeu; per Nora, Shote e Zana mostrano un design diverso (servirebbe un modello 3D nuovo, a pagamento). Non usate nel gioco: utili come ritratti del menu quando ci saranno per tutti i 18.
 
-Da fare: provare su TV e telefoni veri (anche 4G); caricare solo gli 8 kart della gara (avvio più veloce sulla TV); Prizren è la pista più pesante (~740 mila triangoli per fotogramma in alta).
+Da fare: provare su TV e telefoni veri (anche 4G); Prizren è la pista più pesante (~740 mila triangoli per fotogramma in alta).
 
 ## Visi dei piloti (11/12/2026)
 
@@ -389,8 +391,20 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Immagine che spariva ancora** (stesso giorno, telefono di Endri; qui non riprodotta: 3 giri interi, ogni disegno era corretto). Ipotesi: la tela ricreata a ogni cambio di risoluzione. Ora in gara **la tela non cambia mai dimensione**: media e bassa disegnano in un angolo (`xkVista`) ingrandito dal CSS, in alta cambia solo il composer. Chi serve le righe disegnate usa `R.xkH()`, non `domElement.height`. Prove: `tests/vuoti.py`, `tests/lampi.py`. Pubblicato l'1/1/2027 (ok di Endri, commit a7df613 del sito); da confermare sul suo telefono.
 - Memoria grafica misurata: circa 180 MB, uguale a prima dei 10 passi e stabile cambiando pista.
 
+## Kart a richiesta (1/1/2027, da pubblicare con l'ok di Endri)
+
+Richiesta: avvio più veloce su telefono e TV, solo gli 8 kart della gara. Supera quello che è scritto sopra su `x3`, `R3`, `YY`, `J3` e `xkFacesReady`: tolti.
+- **File**: `tools/build.py` copia i 18 kart in `dist/kart/` e mette la sigla di ognuno in `xkSigle`. **Da pubblicare insieme a `index.html`.** Il build si ferma se manca un ritratto illustrato.
+- **Caricamento**: `xkByte` (scarica, 3 tentativi, 4 file alla volta, rinuncia solo dopo 10 s senza dati) → `xkKart` (decodifica) → `xkMonta` (kart in scena). `E[k]` resta sempre lo stesso elenco: chi non è caricato è un `xkPosto` (`vuoto: true`, mai visibile). I kart montati restano in memoria.
+- **Quando**: il pilota scelto 0,25 s dopo la selezione (`xkScegli`; in TV alla scelta dal telefono, `core.carica`); gli altri in `PA`, con la schermata di caricamento, mentre si costruisce la pista. Compare anche restando nella stessa città, se manca un kart. I rivali si scelgono in `PA`, non più in `E.setup`.
+- **Mai costruire kart in gara**: chi arriva tardi resta in byte fino alla prossima partenza. `xkScalda` fa un disegno dietro la schermata con tutti i kart nuovi: shader, texture e geometrie pronti prima del via.
+- **Ciclo fermo durante il caricamento** (`HA`): sparito anche l'errore «reading 'pos'» al cambio di pista.
+- **Kart che non arriva** (`xkSostituisci`): un altro pilota, meglio se già in memoria, con avviso; in coppa il sostituto eredita i punti; in TV cambia solo chi manca (`__mp.cambia`). Senza rete: messaggio e ritorno al menu, la coppa resta salvata.
+- Nel titolo la griglia non mostra i kart non ancora caricati.
+- **Misure** (`tests/avvio.py`, senza scheda grafica, processore /4, media; prima → dopo): menu 22,3 → 13,2 s a 20 Mbit/s, 96 → 35 s a 1,6 Mbit/s; byte fino al menu 15,2 → 5,5 MiB. Scelta → pista 7,1 → 8,7 s e 7,5 → 34 s: qui ora si aspettano i 7 rivali. Se pesa, si possono scaricare mentre si sceglie la città.
+- Nelle prove che usano `__xkDebug.karts` prima serve `await __xkDebug.carica(ids)`.
+
 ## Altri problemi noti
 
-- Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
 - Su 4G alcune connessioni TV–telefono passano dal TURN gratuito di PeerJS (senza garanzie): da provare con un telefono vero in 4G.
 - iPhone: niente vibrazione sul joystick (limite del browser).

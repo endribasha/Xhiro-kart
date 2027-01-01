@@ -39,6 +39,7 @@ def main(src):
             return f'{pre}{prefix}__ASSET__{p}__'
         # stringhe base64 lunghe, con o senza prefisso data:
         code2 = re.sub(r'(["\'`])(data:[a-z]+/[a-z0-9.+-]+;base64,)?([A-Za-z0-9+/]{1500,}={0,2})(?=["\'`])', rep, code)
+        code2 = re.sub(r'(const xkSigle = \{)[^}]*\}', r'\1/*XK_KART*/}', code2)  # i kart sono file a parte: le sigle le rimette build.py
         out.append((name, code2))
     shell.append(html[pos:])
     os.makedirs(os.path.join(ROOT, 'src', 'scripts'), exist_ok=True)

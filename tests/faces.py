@@ -13,6 +13,7 @@ JS = r"""
 async ([ids, views, W, H, guida, braccia]) => {
   const D = window.__xkDebug, C = window.__xkCore, A = C.A, R = A.R, sc = A.scene;
   window.__xkPause = true; await new Promise(r => setTimeout(r, 300));
+  D.carica && await D.carica(ids); // i kart si scaricano a richiesta
   const all = D.karts, out = [], V = A.cam.position.constructor;
   const cam = A.cam.clone(); cam.fov = 22; cam.aspect = W / H; cam.near = 0.02; cam.far = 400; cam.updateProjectionMatrix();
   const keep = all.map(k => k.root.visible);

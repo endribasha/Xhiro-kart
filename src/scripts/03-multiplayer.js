@@ -228,7 +228,7 @@
         var ch = m.ch | 0, c = core.ZB[ch];
         if (!c || c.locked) return;
         for (var j = 0; j < 4; j++) if (j !== slot && pads[j] && pads[j].ch === ch) return;
-        p.ch = ch; pushLobby();
+        p.ch = ch; core.carica && core.carica(ch); pushLobby();
       } else if (m.t === 'city' && slot === captain()) {
         mp.cityIdx = ((m.i | 0) % core.ZM.length + core.ZM.length) % core.ZM.length; pushLobby();
       } else if (m.t === 'start' && slot === captain()) { startRace();
@@ -409,6 +409,9 @@
       }, 500);
     },
     opts: function () { return mp.active && mp.race ? { roster: mp.race.roster.slice(), humans: mp.race.humans, slots: [4, 5, 6, 7, 0, 1, 2, 3] } : null; },
+    // un kart non si è scaricato: la partenza ha scelto altri piloti (stesso ordine: prima i giocatori)
+    cambia: function (sq) { if (!mp.race) return; mp.race.roster = sq.slice(); mp.race.slots.forEach(function (s, k) { if (pads[s]) pads[s].ch = sq[k]; }); },
+    annulla: function () { backToLobby(); },
     split: function () { return !!(mp.active && mp.race && mp.race.humans > 1); },
     onStart: function (H) { if (mp.active && mp.race) { mp.finishedSet = new Set(); setupSplit(H); } else clearSplit(); },
     onTrack: function (T) { mp.ctrls.forEach(function (o) { o.c.setTrack(T); }); },
