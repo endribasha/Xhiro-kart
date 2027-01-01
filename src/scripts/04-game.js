@@ -15478,7 +15478,7 @@ vec3 xkSp(vec3 w, vec2 o, float d, float l) {
     kruje: [1.03, 1.15, [0.92, 1.0, 1.06], [0.99, 1.0, 1.0], 0.5],          // nebbia
     valona: [1.04, 1.22, [0.85, 0.95, 1.2], [1.08, 0.99, 0.87], 0],            // notte sul mare
     pogradec: [1.02, 1.24, [0.92, 1.0, 1.1], [0.99, 1.0, 1.02], 1],             // lago limpido
-    pogradecstuhi: [1.0, 1.25, [0.95, 0.9, 1.15], [1.1, 0.94, 0.84], 2.5],  // burrasca rossa
+    pogradecstuhi: [1.0, 1.25, [0.95, 0.9, 1.15], [1.1, 0.94, 0.84], 1.5],  // burrasca rossa
     theth: [1.02, 1.22, [0.92, 1.01, 1.08], [1.0, 1.0, 1.01], 1],              // aria di montagna
     ksamil: [0.96, 1.26, [0.92, 1.02, 1.08], [0.99, 1.0, 1.03], 1.2],             // turchese e sabbia chiara
     prizren: [1.05, 1.2, [0.96, 0.95, 1.1], [1.06, 1.0, 0.88], 0.8],          // autunno, ombre prugna
@@ -16244,7 +16244,7 @@ if (uXsK > 0.003) { vec3 xv = normalize(cameraPosition - vRp); gl_FragColor.rgb 
         c += sunCol*(pow(s, sunSize)*3.0 + pow(s, 24.)*haloK + pow(s,4.)*0.06*(1.0 + haloK*3.0));
         c = mix(c, vec3(0.78,0.86,0.95), tint*0.5);
         // cielo profondo verso l'alto, di giorno; l'orizzonte resta del colore della foschia (0 mentre si fotografa per i riflessi)
-        c = mix(c, pow(max(c, 0.0), vec3(1.9)), clamp(uXkC * smoothstep(0.0, 0.38, h) * smoothstep(0.03, 0.25, dot(c, vec3(0.3, 0.55, 0.15))), 0.0, 1.0));
+        c = mix(c, pow(max(c, 0.0), vec3(1.9)), clamp(uXkC * smoothstep(0.0, 0.38, h) * smoothstep(0.03, 0.25, dot(hor, vec3(0.3, 0.55, 0.15))), 0.0, 1.0));
         gl_FragColor = vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
