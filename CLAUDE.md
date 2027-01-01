@@ -391,7 +391,7 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Immagine che spariva ancora** (stesso giorno, telefono di Endri; qui non riprodotta: 3 giri interi, ogni disegno era corretto). Ipotesi: la tela ricreata a ogni cambio di risoluzione. Ora in gara **la tela non cambia mai dimensione**: media e bassa disegnano in un angolo (`xkVista`) ingrandito dal CSS, in alta cambia solo il composer. Chi serve le righe disegnate usa `R.xkH()`, non `domElement.height`. Prove: `tests/vuoti.py`, `tests/lampi.py`. Pubblicato l'1/1/2027 (ok di Endri, commit a7df613 del sito); da confermare sul suo telefono.
 - Memoria grafica misurata: circa 180 MB, uguale a prima dei 10 passi e stabile cambiando pista.
 
-## Kart a richiesta (1/1/2027, da pubblicare con l'ok di Endri)
+## Kart a richiesta (1/1/2027, pubblicato con l'ok di Endri, commit 0539e78 del sito; da confermare sul suo telefono e in TV)
 
 Richiesta: avvio più veloce su telefono e TV, solo gli 8 kart della gara. Supera quello che è scritto sopra su `x3`, `R3`, `YY`, `J3` e `xkFacesReady`: tolti.
 - **File**: `tools/build.py` copia i 18 kart in `dist/kart/` e mette la sigla di ognuno in `xkSigle`. **Da pubblicare insieme a `index.html`.** Il build si ferma se manca un ritratto illustrato.
