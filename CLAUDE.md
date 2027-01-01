@@ -350,6 +350,8 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - Corretti qui: la foschia sul fiume di Berat di notte non si taglia più netta sui muretti (svanisce verso il basso), la pozza dei fari ha i bordi morbidi.
 - Costo in media, disegnando con la CPU: a Berat di notte da 683-717 a 767-817 ms a fotogramma (due prove ciascuna, circa +13%; le misure ballano). Non misurato su un telefono vero.
 
+**Passi 3, 4, 5, 7 e 8 pubblicati sul sito l'1/1/2027** (ok di Endri, commit 06f2ce0 del sito). In attesa della sua prova sul telefono. Restano 9 (scia di movimento) e 10 (colori ACES, per ultimo).
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
