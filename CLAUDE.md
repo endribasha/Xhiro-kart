@@ -379,7 +379,7 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Grafica tolta dal telefono** (`webglcontextlost`): lasciava azzurro fisso con la gara che continuava. Ora pausa; al ritorno cielo e luci rifatti, effetti spenti, risoluzione al 75%; se non torna in 8 s, ricarica una volta sola.
 - Lo sfondo della pagina è scuro (`#141c26`), non più azzurro.
 - Pubblicato sul sito l'1/1/2027 (ok di Endri, commit b4a840d del sito). Da confermare sul telefono di Endri: se resta un azzurro fisso, alleggerire la burrasca.
-- **Immagine che spariva ancora** (stesso giorno, telefono di Endri; qui non riprodotta: 3 giri interi, ogni disegno era corretto). Ipotesi: la tela ricreata a ogni cambio di risoluzione. Ora in gara **la tela non cambia mai dimensione**: media e bassa disegnano in un angolo (`xkVista`) ingrandito dal CSS, in alta cambia solo il composer. Chi serve le righe disegnate usa `R.xkH()`, non `domElement.height`. Prove: `tests/vuoti.py`, `tests/lampi.py`.
+- **Immagine che spariva ancora** (stesso giorno, telefono di Endri; qui non riprodotta: 3 giri interi, ogni disegno era corretto). Ipotesi: la tela ricreata a ogni cambio di risoluzione. Ora in gara **la tela non cambia mai dimensione**: media e bassa disegnano in un angolo (`xkVista`) ingrandito dal CSS, in alta cambia solo il composer. Chi serve le righe disegnate usa `R.xkH()`, non `domElement.height`. Prove: `tests/vuoti.py`, `tests/lampi.py`. Pubblicato l'1/1/2027 (ok di Endri, commit a7df613 del sito); da confermare sul suo telefono.
 - Memoria grafica misurata: circa 180 MB, uguale a prima dei 10 passi e stabile cambiando pista.
 
 ## Altri problemi noti
