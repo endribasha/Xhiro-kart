@@ -15501,6 +15501,28 @@ vec3 xkSp(vec3 w, vec2 o, float d, float l) {
       void main() { float f = abs(dot(normalize(vNo), normalize(vP))); f = f * f * (1.6 - 0.6 * f);
         gl_FragColor = vec4(uCol * (uOn * vK * f * pow(max(1.0 - vY, 0.0), 1.35) * (0.35 + 0.65 / (1.0 + 5.0 * vY)) * smoothstep(0.7, 4.0, -vP.z)), 1.0); }` });
   }
+  // Scia di movimento (1/1/2027, passo 9): ogni cosa si sfoca secondo il SUO moto durante lo scatto. XKMO.l = metri percorsi dalla telecamera mentre
+  // l'otturatore è aperto: in media e alta-senza-composer la grana di strada, muri e prati si allunga nel verso di marcia (gradiente della texture più
+  // lungo: filtro anisotropo, nessuna lettura in più). In alta lo fa xkSfoca, punto per punto, e qui l resta 0. Chi ha chiesto "meno movimento" al telefono: niente.
+  const XKMO = { l: { value: 0 }, d: { value: new aA(0, 1) }, T: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 0.015 };
+  const xkSfocaMat = () => new RB({ depthTest: false, depthWrite: false, toneMapped: false, uniforms: { tDiffuse: { value: null }, tZ: { value: null }, uInv: { value: new gB() }, uPrima: { value: new gB() }, uN: { value: 0 }, uC: { value: Array.from({ length: 12 }, () => new Mg()) }, uK: { value: Array.from({ length: 12 }, () => new gB()) }, uKP: { value: Array.from({ length: 12 }, () => new gB()) }, uAsp: { value: 1 }, uForza: { value: 1 } }, vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: `
+      varying vec2 vUv; uniform sampler2D tDiffuse; uniform highp sampler2D tZ; uniform mat4 uInv; uniform mat4 uPrima; uniform int uN; uniform vec4 uC[12]; uniform mat4 uK[12]; uniform mat4 uKP[12]; uniform float uAsp; uniform float uForza;
+      float lon(float d) { return 0.3 / max(1.0 - d, 1e-6); } // distanza circa, in metri (piano vicino 0,3)
+      void main() {
+        float d = texture2D(tZ, vUv).r; vec4 w = uInv * vec4(vec3(vUv, d) * 2.0 - 1.0, 1.0); w /= w.w;
+        vec4 q = uPrima * w;
+        // kart e oggetti: chi sta nella scatola di un kart prende il movimento di quel kart (giro compreso), non quello della strada
+        if (d < 1.0) for (int i = 0; i < 12; i++) { if (i >= uN) break; vec3 e = w.xyz - uC[i].xyz;
+          if (dot(e, e) < uC[i].w) { vec3 a = (uK[i] * w).xyz; if (abs(a.x) < 1.35 && abs(a.z) < 2.3 && a.y > 0.05) { q = uKP[i] * vec4(a, 1.0); break; } } }
+        vec2 v = q.w > 0.05 ? vUv - (q.xy / q.w * 0.5 + 0.5) : vec2(0.0); v.x *= uAsp; v *= uForza; float m = length(v); v *= min(1.0, 0.045 / max(m, 1e-5)); m = min(m, 0.045); v.x /= uAsp;
+        vec4 c0 = texture2D(tDiffuse, vUv);
+        if (m < 0.0012) { gl_FragColor = c0; return; }
+        float z0 = lon(d), n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), tot = 1.0; vec3 c = min(c0.rgb, vec3(8.0));
+        for (int i = 0; i < 9; i++) { vec2 u = vUv + v * ((float(i) + n) / 9.0 - 0.5); if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) continue;
+          float z = lon(texture2D(tZ, u).r), p = smoothstep(0.80, 0.90, z / z0); // chi sta davanti (il tuo kart) non sbava sullo sfondo
+          c += min(texture2D(tDiffuse, u).rgb, vec3(8.0)) * p; tot += p; }
+        gl_FragColor = vec4(c / tot, c0.a);
+      }` });
   const XKPBR = { top: { value: new l("#4f8fd8") }, hor: { value: new l("#cfe9fb") }, gnd: { value: new l("#6b5f4c") }, wet: { value: 0 },
     umido: { gjirokaster: 0.85, pogradecstuhi: 0.8, tirana: 0.18 } };
   // Luce attraverso le cose sottili (31/12/2026, passo 7): pelle, orecchie, dita, mantelli, vele, foglie, bandiere.
@@ -15588,7 +15610,7 @@ vec3 xkBump(vec3 eye, vec3 n, float h) { vec3 sx = dFdx(eye), sy = dFdy(eye), r1
   function xkDetail(B, mode, bz) {
     if (!mode || !XKDT.on) return;
     bz && (B.uniforms.uBzC = { value: XKBZ.col }, B.uniforms.uBzN = { value: XKBZ.nor });
-    B.uniforms.uDet = { value: xkDetTex() };
+    B.uniforms.uDet = { value: xkDetTex() }, B.uniforms.uMo = XKMO.l;
     B.vertexShader = B.vertexShader.replace("#include <common>", `#include <common>
 varying vec3 vXp; varying vec3 vXn;`).replace("#include <begin_vertex>", `#include <begin_vertex>
 { vec3 xs = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), length(modelMatrix[2].xyz));
@@ -15597,13 +15619,14 @@ varying vec3 vXp; varying vec3 vXn;`).replace("#include <begin_vertex>", `#inclu
 #endif
   vXp = position * xs; vXn = normal / max(xs, vec3(1e-4)); }`);
     B.fragmentShader = B.fragmentShader.replace("#include <common>", `#include <common>
-varying vec3 vXp; varying vec3 vXn; uniform sampler2D uDet; float xkLf = 0.0; vec3 xkLn = vec3(0.0);${bz ? "\nuniform sampler2DArray uBzC; uniform sampler2DArray uBzN; vec4 xkBt = vec4(0.0);" + xkBzPert : ""}
+varying vec3 vXp; varying vec3 vXn; uniform sampler2D uDet; uniform float uMo; float xkLf = 0.0; vec3 xkLn = vec3(0.0);${bz ? "\nuniform sampler2DArray uBzC; uniform sampler2DArray uBzN; vec4 xkBt = vec4(0.0);" + xkBzPert : ""}
 float xkH(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float xkHt = 0.0;${XKDT.med ? "" : xkRilievo}`).replace("#include <color_fragment>", `#include <color_fragment>
 {
   vec3 P = vXp, N = normalize(vXn), A = abs(N), C = diffuseColor.rgb;
   float dist = length(vViewPosition), fd = 1.0 - smoothstep(70.0, 210.0, dist);
   vec2 q = A.y > 0.75 ? P.xz : vec2(A.x > A.z ? P.z : P.x, P.y);
-  vec3 n1 = texture2D(uDet, q * 0.09).rgb, n2 = texture2D(uDet, q * 0.47 + 0.31).rgb;
+  vec3 n1 = texture2D(uDet, q * 0.09).rgb, n2 = texture2D(uDet, q * 0.47 + 0.31).rgb; float xkMo = smoothstep(0.05, 0.42, uMo);
+  n2 = mix(n2, vec3(0.5), 0.6 * xkMo * (1.0 - smoothstep(14.0, 34.0, dist)));
   float noise = n1.b * 0.55 + n2.g * 0.45;
   vec3 K = vec3(0.80 + 0.40 * noise);
   float pw = length(fwidth(P)), near = fd * (1.0 - smoothstep(0.10, 0.34, pw));
@@ -15619,8 +15642,8 @@ ${bz ? `  if (stone > 0.01) { vec3 uvb = vec3(q / 3.2, 0.0); vec3 T = pow(textur
   stone = 0.0; roof = 0.0;` : ""}
   if (stone > 0.01 && near > 0.01) {
     vec2 b = vec2(q.x / 0.96, q.y / 0.44); float row = floor(b.y); b.x = b.x * (0.82 + 0.42 * xkH(vec2(row, 9.0))) + xkH(vec2(row, 3.0));
-    vec2 f = fract(b), ce = floor(b); float d = min(min(f.x, 1.0 - f.x) * 0.96, min(f.y, 1.0 - f.y) * 0.44) + (n2.r - 0.5) * 0.03;
-    float m = 1.0 - smoothstep(0.012, 0.034 + pw, d), h = xkH(ce);
+    vec2 f = fract(b), ce = floor(b); float d = min(min(f.x, 1.0 - f.x) * 0.96 + 0.1 * xkMo, min(f.y, 1.0 - f.y) * 0.44) + (n2.r - 0.5) * 0.03;
+    float m = 1.0 - smoothstep(0.012, 0.034 + pw, d), h = mix(xkH(ce), 0.5, 0.7 * xkMo);
     vec3 tint = mix(vec3(1.05, 1.0, 0.92), vec3(0.93, 0.98, 1.05), xkH(ce + 7.0));
     K *= mix(vec3(1.0), tint * (0.80 + 0.36 * h) * (1.0 - 0.36 * m) * (1.0 + 0.16 * smoothstep(0.55, 0.9, f.y) * (1.0 - m)), stone * near);
   }
@@ -21788,7 +21811,10 @@ totalEmissiveRadiance += uWetCol * pow(1.0 - clamp(dot(normalize(vViewPosition),
     let A = new NA(), B = [], Q = [];
     for (let [E, D] of [[3, 0.55], [12, 0.42], [22, 0.32], [46, 0.22]]) {
       let I = new EB({ map: g, color: "#e3e8ec", transparent: true, opacity: D, depthWrite: false, side: SB }), C = new hA(new GB(2400, 2400), I);
-      C.rotation.x = -Math.PI / 2, C.position.set(60, E, 0), C.renderOrder = 1, A.add(C), B.push(I), Q.push([C, D]);
+      // i fogli di nebbia tagliavano la strada con una riga netta dove la incontrano: vicino alla telecamera svaniscono
+      I.onBeforeCompile = (f) => {
+        f.vertexShader = f.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vXn;").replace("#include <project_vertex>", "#include <project_vertex>\nvXn = mvPosition.xyz;"), f.fragmentShader = f.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vXn;").replace("#include <map_fragment>", "#include <map_fragment>\ndiffuseColor.a *= smoothstep(8.0, 95.0, length(vXn));");
+      }, I.customProgramCacheKey = () => "xknebbia", C.rotation.x = -Math.PI / 2, C.position.set(60, E, 0), C.renderOrder = 1, A.add(C), B.push(I), Q.push([C, D]);
     }
     return { group: A, mats: B, planes: Q, tick(E) {
       g.offset.set(E * 26e-4, E * 11e-4);
@@ -25370,8 +25396,8 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       let x = c === "alta" ? 2048 : 1024;
       if (C.shadow.mapSize.x !== x && (C.shadow.mapSize.set(x, x), C.shadow.map && (C.shadow.map.dispose(), C.shadow.map = null)), c === "alta") {
         if (!P.composer) {
-          let v = new AQ(innerWidth * F, innerHeight * F, { type: cQ, samples: 4 });
-          P.composer = new qM(B, v), P.composer.addPass(new _M(Q, E)), P.bloom = new Pw(new aA(innerWidth, innerHeight), 0.34, 0.32, 1.3), P.composer.addPass(P.bloom), P.composer.addPass(new $M()), xkBloom();
+          let v = new AQ(innerWidth * F, innerHeight * F, { type: cQ, samples: 4, depthTexture: new kD(innerWidth * F, innerHeight * F) });
+          P.composer = new qM(B, v), P.composer.addPass(new _M(Q, E)), P.sfoca = new uM(xkSfocaMat()), P.sfoca.clear = false, P.composer.addPass(P.sfoca), P.bloom = new Pw(new aA(innerWidth, innerHeight), 0.34, 0.32, 1.3), P.composer.addPass(P.bloom), P.composer.addPass(new $M()), xkBloom();
         }
         P.composer.setPixelRatio(F), P.composer.setSize(innerWidth, innerHeight);
       }
@@ -25387,7 +25413,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     function h() {
       M.copy(I.color).multiplyScalar(I.intensity * 0.6).add(Y.copy(C.color).multiplyScalar(C.intensity * 0.25)).multiplyScalar(1 / 1.05), M.r = Math.min(1, Math.max(0.28, M.r)), M.g = Math.min(1, Math.max(0.28, M.g)), M.b = Math.min(1, Math.max(0.32, M.b));
       if (window.__xkPause) return;
-      xkMirror(), xkAriaTick();
+      xkMirror(), xkAriaTick(), xkMossa();
       if (window.__xkViews && window.__xkViews.length) { let W0 = B.domElement.clientWidth, H0 = B.domElement.clientHeight; B.setScissorTest(true); for (let vw of window.__xkViews) { let x = Math.round(vw.x * W0), y = Math.round(vw.y * H0), w = Math.round(vw.w * W0), h = Math.round(vw.h * H0); B.setViewport(x, y, w, h), B.setScissor(x, y, w, h), vw.cam.aspect !== w / h && (vw.cam.aspect = w / h, vw.cam.updateProjectionMatrix()), B.render(Q, vw.cam); } B.setScissorTest(false), B.setViewport(0, 0, W0, H0); return; }
       P.level === "alta" && P.composer ? P.composer.render() : B.render(Q, E);
     }
@@ -25407,7 +25433,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
         const m = v.material, G = v.geometry;
         if (!G || !m) return;
         if (m.userData && m.userData.xkSp) { /river|sea|lake|water/.test(v.name) && (acqua = v); return; } // chi specchia non si specchia (leggerebbe la texture che si sta scrivendo)
-        if (/rain|foam|snow|xkWarm|xkAria|xkConi|xkFari|crowd|ciuffi/.test(v.name)) return;
+        if (/rain|foam|snow|xkWarm|xkAria|xkConi|xkFari|xkScie|crowd|ciuffi/.test(v.name)) return;
         if (v.isPoints) { m.uniforms && m.uniforms.uSize && (v.layers.enable(1), m.uniforms.uScale && xkM.pts.push(m.uniforms.uScale)); return; }
         if (!v.isMesh) return;
         G.boundingBox || G.computeBoundingBox(), G.boundingBox.getSize(piu);
@@ -25518,6 +25544,60 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
       u.uAx.value.set(f.z, 0, -f.x).normalize(), u.uAy.value.crossVectors(f, u.uAx.value);
       u.uCol.value.copy(C.color).multiplyScalar(C.intensity * k * (P.level === "alta" ? 0.0062 : 0.0072) * (1 + 1.5 * xkBase.k));
     }
+    // ===== Scia di movimento (passo 9) =====
+    // "prima" = dov'era la telecamera (e ogni kart) quando si è aperto l'otturatore: velocità vera × XKMO.T, uguale a 30, 60 o 120 fotogrammi al secondo.
+    const xkB = { t: 0, v: 1, spento: false, karts: null, ents: null, cp: new V(), cq: new sB(), p: new V(), q: new sB(), s: new V(1, 1, 1), M: new gB(), V: new gB(), d: new V(), f: new V(), y: new V(), z: new V(), mem: new WeakMap(), scie: null, col: new l() };
+    const xkColSc = { bomb: "#ffb45a", potion: "#8dff7a", eagle: "#ffd9a0", snow: "#eaf6ff", snowball: "#eaf6ff", eye: "#7fd0ff", drop: "#c9a8ff", curse: "#c38bff", bolt: "#fff2a8" };
+    function xkPrima(o, dt, out) { // matrice di o all'apertura dell'otturatore; false al primo fotogramma o dopo un salto (rimesso in pista)
+      const e = o.matrixWorld.elements; let m = xkB.mem.get(o);
+      o.matrixWorld.decompose(xkB.p, xkB.q, xkB.s);
+      if (!m) { xkB.mem.set(o, { p: xkB.p.clone(), q: xkB.q.clone(), v: new V() }); return false; }
+      m.v.copy(xkB.p).sub(m.p).divideScalar(dt); const ok = m.v.lengthSq() < 14400, k = Math.min(1, XKMO.T / dt);
+      if (ok && out) out.compose(xkB.d.copy(xkB.p).addScaledVector(m.v, -XKMO.T), m.q.slerp(xkB.q, 1 - k), xkB.s);
+      m.p.copy(xkB.p), m.q.copy(xkB.q);
+      return ok && m;
+    }
+    function xkMossa() {
+      const now = performance.now(), dt = Math.max(1e-3, (now - xkB.t) / 1e3), div = window.__xkViews && window.__xkViews.length, alta = P.level === "alta" && P.composer && !div; xkB.t = now;
+      E.updateMatrixWorld();
+      const k = Math.min(1, XKMO.T / dt), c = E.matrixWorld; c.decompose(xkB.p, xkB.q, xkB.s);
+      const vel = xkB.d.copy(xkB.p).sub(xkB.cp).divideScalar(dt), salto = dt > 1.5 || vel.lengthSq() > 14400 || XKMO.T === 0;
+      xkB.v = xkB.spento ? Math.max(0, xkB.v - Math.min(dt, 0.1) / 1.5) : 1;
+      XKMO.l.value = salto || alta || div || P.level === "bassa" ? 0 : Math.min(1.1, vel.length() * 0.016) * xkB.v;
+      vel.x * vel.x + vel.z * vel.z > 4 && XKMO.d.value.set(vel.x, vel.z).normalize(); // verso di marcia, per le texture stese in pianta (ciottolato)
+      if (P.sfoca) {
+        const u = P.sfoca.material.uniforms; P.sfoca.enabled = xkB.v > 0 && XKMO.T > 0;
+        if (alta && P.sfoca.enabled) {
+          u.tZ.value = P.composer.readBuffer.depthTexture, u.uAsp.value = E.aspect, u.uForza.value = salto ? 0 : xkB.v;
+          u.uInv.value.multiplyMatrices(E.projectionMatrix, E.matrixWorldInverse).invert();
+          xkB.cq.slerp(xkB.q, 1 - k), xkB.V.compose(xkB.f.copy(xkB.p).addScaledVector(vel, -XKMO.T), xkB.cq, xkB.s).invert(), u.uPrima.value.multiplyMatrices(E.projectionMatrix, xkB.V);
+        }
+      }
+      xkB.cp.setFromMatrixPosition(c), xkB.cq.setFromRotationMatrix(xkB.M.extractRotation(c));
+      let n = 0; const up = P.sfoca && P.sfoca.material.uniforms;
+      if (alta && P.sfoca.enabled && xkB.karts) for (const t2 of xkB.karts) {
+        const r = t2.model.root; r.updateMatrixWorld(); const m = xkPrima(r, dt, xkB.M);
+        if (!m || !r.visible || n >= 12 || xkB.p.distanceToSquared(E.position) > 8100) continue;
+        up.uC.value[n].set(xkB.p.x, xkB.p.y + 1, xkB.p.z, 9.5), up.uK.value[n].copy(r.matrixWorld).invert(), up.uKP.value[n].multiplyMatrices(up.uPrima.value, xkB.M), n++;
+      }
+      up && (up.uN.value = n);
+      // oggetti lanciati: una scia morbida del loro colore, lunga quanto corrono
+      const S = xkB.scie; if (!S) return; let j = 0;
+      if (xkB.ents && !div && P.level !== "bassa" && XKMO.T) for (const e2 of xkB.ents) {
+        const o = e2.obj; if (!o || !o.visible || j >= 24) continue; o.updateMatrixWorld(); const m = xkPrima(o, dt, null); if (!m) continue;
+        const g = m.v.length(); m.g = (m.g || 0) + (Math.min(g, 70) - (m.g || 0)) * Math.min(1, dt * 14); if (g < 9 || m.g < 9) continue;
+        const L = m.g * 0.1, a = xkB.f.copy(m.v).divideScalar(-g); xkB.y.copy(E.position).sub(m.p).cross(a); if (xkB.y.lengthSq() < 1e-4) continue;
+        xkB.y.normalize().multiplyScalar(e2.type === "eagle" ? 2.0 : 1.5), xkB.z.crossVectors(a, xkB.y).normalize();
+        xkB.M.makeBasis(xkB.d.copy(a).multiplyScalar(L), xkB.y, xkB.z).setPosition(m.p.x, m.p.y + 0.1, m.p.z), S.setMatrixAt(j, xkB.M), S.setColorAt(j, xkB.col.set(xkColSc[e2.type] || "#fff0d0")), j++;
+      }
+      S.count = j, j && (S.instanceMatrix.needsUpdate = true, S.instanceColor.needsUpdate = true);
+    }
+    function xkScie() { // un solo disegno per tutte le scie; creato al caricamento, così lo shader è pronto prima del via
+      if (xkB.scie || P.level === "bassa") return;
+      const G = new GB(1, 1, 6, 1).translate(0.5, 0, 0), S = xkB.scie = new MB(G, new RB({ ...xkSchermo, side: SB, vertexShader: "varying vec2 vQ; varying vec3 vC; void main() { vQ = vec2(position.x, position.y * 2.0); vC = instanceColor; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position.x, position.y * (1.0 - 0.55 * position.x), position.z, 1.0); }",
+        fragmentShader: "varying vec2 vQ; varying vec3 vC; void main() { float a = 1.0 - vQ.y * vQ.y, c = 1.0 - vQ.x; a = pow(a, 1.5); gl_FragColor = vec4((vC * 0.85 + 0.35 * a * a * c) * a * c, 1.0); }" }), 24);
+      S.instanceMatrix.setUsage(fC), S.setColorAt(0, xkB.col.set("#ffffff")), S.frustumCulled = false, S.renderOrder = 6, S.name = "xkScie", S.count = 0, Q.add(S);
+    }
     // fari del kart k: da (x, y, z) in avanti (sx, cz); forza 0 = spenti
     function faro(k, on, x, y, z, sx, cz) {
       const h2 = xkA.fari; if (!h2 || k > 23) return;
@@ -25583,7 +25663,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     // dove finisce il disegno della scena: con la qualità alta nel buffer del composer (colori lineari), altrimenti sullo schermo; serve per preparare gli shader giusti
     const sceneTarget = () => P.level === "alta" && P.composer && !(window.__xkViews && window.__xkViews.length) ? P.composer.readBuffer : null;
-    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, specchio, sp: xkM, aria, faro, ar: xkA, env: e, sunDir: f, sceneTarget };
+    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, specchio, sp: xkM, aria, faro, ar: xkA, mb: xkB, scie: xkScie, env: e, sunDir: f, sceneTarget };
   }
   var q8 = new V();
   function sE(g, A, B, Q, E, D) {
@@ -26315,7 +26395,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
   // ===== Ruote uguali per tutti i kart (10/12/2026) =====
   // Una sola gomma, un solo cerchio, una sola misura nel mondo per tutti i 20 kart.
   // Le gomme dei modelli (scansione Meshy o nodi separati) si tolgono e al loro posto vanno 4 gomme istanziate.
-  const XK_TYRE={r:.45,w:.40,maxStep:.40,blurFrom:14,blurTo:34};
+  const XK_TYRE={r:.45,w:.40,maxStep:.40,blurFrom:6,blurTo:20};
   // gomme dei modelli più grandi del normale: zona da svuotare allargata (raggio, larghezza)
   const XK_STRIP={genti:[1.15,1.2]};
   // ruote del modello fuori posto rispetto ai dati: centro corretto (unità del modello), misurato dall'impronta a terra
@@ -26385,9 +26465,22 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     for(const side of [-1,1])parts.push(t(new MA(.6,.6,.04,10),"#d8a73c",{x:side*.5,rz:Math.PI/2},{jitter:0}),t(new MA(.17,.17,.06,6),"#e41e20",{x:side*.53,rz:Math.PI/2},{jitter:0}));
     return xkTyreLoGeo=GA(parts);
   }
+  // ruota in corsa (1/1/2027): il colore di ogni anello è la media vera di ciò che ci passa in un giro (5 razze, di cui una rossa, sul fondo scuro;
+  // tasselli e solchi del battistrada). Prima: un disco marrone tutto uguale.
   function xkBlurDisc(){
     if(xkBlurGeo)return xkBlurGeo;
-    return xkBlurGeo=GA([-1,1].map(side=>t(new MA(.63,.63,.02,28),"#ffffff",{x:side*.52,rz:Math.PI/2},{jitter:0})));
+    const pos=[],nor=[],col=[],seg=26,a=new l(),b=new l(),raz=new l("#d8a73c").lerp(new l("#e41e20"),.2),fondo=new l("#3a3f47"),
+      razze=(r,o)=>o.copy(fondo).lerp(raz,Math.min(1,.6/(2*Math.PI*r))),
+      anelli=[[0,"#17181b"],[.07,"#17181b"],[.075,"#e41e20"],[.17,"#e41e20"],[.18,.18],[.27,.27],[.40,.40],[.54,.54],[.56,"#d8a73c"],[.64,"#d8a73c"],[.66,"#25282d"],[.775,"#25282d"],[.785,"#c99a34"],[.815,"#c99a34"],[.825,"#22252a"],[.90,"#1f2226"]],
+      c=(v,o)=>typeof v==="number"?razze(v,o):o.set(v),
+      quad=(p,n,c0,c1)=>{for(const k of [0,1,2,1,3,2]){pos.push(...p[k]);nor.push(...n[k]);const q=k<2?c0:c1;col.push(q.r,q.g,q.b);}};
+    for(const side of [-1,1])for(let j=0;j<anelli.length-1;j++){c(anelli[j][1],a);c(anelli[j+1][1],b);const r0=anelli[j][0],r1=anelli[j+1][0],x0=r0>.82?.49:.535,x1=r1>.82?.49:.535;
+      for(let i=0;i<seg;i++){const t0=(side>0?i:i+1)*2*Math.PI/seg,t1=(side>0?i+1:i)*2*Math.PI/seg,n=[side,0,0];
+        quad([[side*x0,r0*Math.cos(t0),r0*Math.sin(t0)],[side*x0,r0*Math.cos(t1),r0*Math.sin(t1)],[side*x1,r1*Math.cos(t0),r1*Math.sin(t0)],[side*x1,r1*Math.cos(t1),r1*Math.sin(t1)]],[n,n,n,n],a,b);}}
+    a.set("#212429");for(let i=0;i<seg;i++){const t0=i*2*Math.PI/seg,t1=(i+1)*2*Math.PI/seg,n0=[0,Math.cos(t0),Math.sin(t0)],n1=[0,Math.cos(t1),Math.sin(t1)],R=1.035;
+      quad([[-.40,R*n0[1],R*n0[2]],[-.40,R*n1[1],R*n1[2]],[.40,R*n0[1],R*n0[2]],[.40,R*n1[1],R*n1[2]]],[n0,n1,n0,n1],a,a);}
+    const g=new DB();g.setAttribute("position",new pA(pos,3));g.setAttribute("normal",new pA(nor,3));g.setAttribute("color",new pA(col,3));
+    return xkBlurGeo=g;
   }
   const xkGiu=new sB().setFromAxisAngle(new V(1,0,0),-Math.PI/2);
   let xkOmbM=null;
@@ -26448,7 +26541,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       root.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.userData.glb)return;
         const rel=inv.clone().multiply(m.matrixWorld),g=stationarySurface(m.geometry,ws,R,Wd,f,rel);if(g)m.geometry=g;});}
     const mat=new ag({vertexColors:true,metalness:.3,roughness:.55}),mesh=new MB(xkTyre(),mat,4);
-    const bmat=new ag({color:"#a47f3a",metalness:.25,roughness:.6,transparent:true,opacity:0,depthWrite:false}),blur=new MB(xkBlurDisc(),bmat,4);
+    const bmat=new ag({vertexColors:true,side:SB,metalness:.3,roughness:.55,transparent:true,opacity:0,depthWrite:false}),blur=new MB(xkBlurDisc(),bmat,4);
     for(const [o,name] of [[mesh,"Ruote Xhiro"],[blur,"Ruote Xhiro · scia"]]){o.name=name;o.instanceMatrix.setUsage(fC);root.add(o);}
     mesh.castShadow=true;mesh.receiveShadow=false;blur.visible=false;
     // 12/12/2026: le gomme si disegnano solo se il kart è nell'inquadratura (prima: sempre, anche dietro la telecamera)
@@ -26459,7 +26552,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
     const mx=new gB(),rot=new sB(),eu=new eg(),at=new V(),sc=new V(Wd,R,R);
     function update(angles,speed){
       const k0=Math.max(0,Math.min(1,(Math.abs(speed||0)-XK_TYRE.blurFrom)/(XK_TYRE.blurTo-XK_TYRE.blurFrom)));
-      bmat.opacity=.82*k0;blur.visible=k0>.01;
+      bmat.opacity=.93*k0;blur.visible=k0>.01&&far!==1;
       for(let k=0;k<4;k++){
         const w=ws[k],u=angles?.[k];at.set(w.x,ombra.visible?off[k]/scale+.028/scale:0,w.z);mx.compose(at,qi0,osc);ombra.setMatrixAt(k,mx);at.y=R+off[k]/scale;eu.set(u?.x||0,w.front?(u?.y||0):0,0,"YXZ");
         rot.setFromEuler(eu);mx.compose(at,rot,sc);mesh.setMatrixAt(k,mx);blur.setMatrixAt(k,mx);
@@ -26470,7 +26563,7 @@ diffuseColor *= sampledDiffuseColor;`).replace("#include <gradientmap_pars_fragm
       const bs=new gE(new V(0,R,0),mx0+R);for(const o of [mesh,blur,ombra])o.boundingSphere=bs.clone(),o.frustumCulled=true;}
     // lontano (oltre 30 m): gomma semplice e senza ombra
     function lod(d){const f=d>30?1:0;if(f===far)return;far=f;mesh.geometry=f?lo:hi;mesh.castShadow=!f;}
-    return {mesh,blur,ombra,off,ws:ws.map(w=>({x:w.x*scale,z:w.z*scale})),scale,update,lod,R:XK_TYRE.r,silhouette(on){ombra.visible=!on;mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#a47f3a");}};
+    return {mesh,blur,ombra,off,ws:ws.map(w=>({x:w.x*scale,z:w.z*scale})),scale,update,lod,R:XK_TYRE.r,silhouette(on){ombra.visible=!on;mat.color.setHex(on?0x19141e:0xffffff);bmat.color.set(on?"#19141e":"#ffffff");}};
   }
   // ===== Visi dalle illustrazioni dell'utente (11/12/2026) =====
   // Un'illustrazione frontale del pilota, ritagliata sul viso con un ovale morbido, proiettata dal davanti sulla testa 3D.
@@ -29606,21 +29699,28 @@ varying vec3 vRp;`).replace("#include <project_vertex>", `#include <project_vert
 vRp = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
       S.fragmentShader = S.fragmentShader.replace("#include <common>", `#include <common>
 varying vec3 vRp; uniform sampler2D uDet;${bz ? "\nuniform float uStrada; uniform sampler2DArray uBzC; uniform sampler2DArray uBzN;" + xkBzPert : ""}`).replace("#include <color_fragment>", `#include <color_fragment>
-${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(2.2)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.03, 1.0, 0.94), diffuseColor.rgb, 0.65) * uStrada;" : ""}
+${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(vRp.xz) / 3.2, (dFdy(vRp.xz) + uMoD * uMo) / 3.2).rgb, vec3(2.2)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15))) * vec3(1.03, 1.0, 0.94), diffuseColor.rgb, 0.65) * uStrada;" : ""}
 { float a = texture2D(uDet, vRp.xz * 0.0052).g, b = texture2D(uDet, vRp.xz * 0.021 + 0.3).b;
   diffuseColor.rgb *= (0.80 + 0.40 * smoothstep(0.25, 0.75, a)) * (0.88 + 0.24 * smoothstep(0.3, 0.7, b)); }`);
+      S.uniforms.uMo = XKMO.l, S.uniforms.uMoD = XKMO.d, S.fragmentShader = S.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uMo; uniform vec2 uMoD;").replace("#include <map_fragment>", bz ? "" : `#ifdef USE_MAP
+  // la grana si sfuma e al suo posto passano strisce lungo la marcia: una lettura sola, molto più leggera di un filtro allungato (sul telefono conta)
+  { float xm = smoothstep(0.04, 0.42, uMo) * (1.0 - smoothstep(16.0, 42.0, length(vViewPosition)));
+    diffuseColor *= texture2D(map, vMapUv, 1.6 * xm);
+    vec2 xq = vec2(vMapUv.x * 11.0, vMapUv.y * ${((jU[k] || 4) * 0.034).toFixed(4)}); xq.x += 0.02 * sin(xq.y * 9.0);
+    diffuseColor.rgb *= 1.0 + xm * 0.9 * (texture2D(uDet, xq).r - 0.5); }
+#endif`);
       if (O.isMeshStandardMaterial) S.uniforms.uXkWet = XKPBR.wet, S.fragmentShader = S.fragmentShader.replace("#include <roughnessmap_fragment>", `float roughnessFactor = roughness;
 { float g1 = texture2D(uDet, vRp.xz * 0.043 + 0.17).g, g2 = texture2D(uDet, vRp.xz * 0.31).r, lm = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
   roughnessFactor = ${k === "asphalt" ? "0.90 - 0.20 * smoothstep(0.45, 0.70, g1) - 0.10 * g2 - 0.16 * smoothstep(0.45, 0.7, lm)" : k === "sand" || k === "arena" ? "0.97 - 0.08 * g2" : k === "tiles" || k === "mosaic" || k === "slab" ? "0.74 - 0.22 * smoothstep(0.4, 0.7, g1) - 0.08 * g2" : "0.84 - 0.16 * smoothstep(0.4, 0.7, g1) - 0.10 * g2"};
   roughnessFactor = clamp(mix(roughnessFactor, 0.16 + 0.42 * smoothstep(0.35, 0.62, g1) + 0.14 * g2, uXkWet), 0.10, 1.0); }`).replace("#include <common>", "#include <common>\nuniform float uXkWet;");
       bz && (S.fragmentShader = S.fragmentShader.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
-{ vec3 tn = texture(uBzN, vec3(vRp.xz / 3.2, 3.0)).xyz * 2.0 - 1.0; tn.xy *= 0.9 * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition))); normal = normalize(xkTf(-vViewPosition, normal, vRp.xz) * normalize(tn)); }`));
+{ vec3 tn = texture(uBzN, vec3(vRp.xz / 3.2, 3.0)).xyz * 2.0 - 1.0; tn.xy *= (0.9 - 0.75 * smoothstep(0.05, 0.35, uMo)) * (1.0 - smoothstep(25.0, 90.0, length(vViewPosition))); normal = normalize(xkTf(-vViewPosition, normal, vRp.xz) * normalize(tn)); }`));
       if (sp) xkSpU(S.uniforms), S.fragmentShader = S.fragmentShader.replace("#include <common>", "#include <common>" + xkSpPars).replace("#include <colorspace_fragment>", `#include <colorspace_fragment>
 { float xd = length(cameraPosition - vRp), xa = uXsK * (1.0 - smoothstep(0.35, 1.7, abs(dot(vRp - uXsP, uXsN)))) * (1.0 - smoothstep(50.0, 120.0, xd));
   if (xa > 0.004) { float xz = smoothstep(0.38, 0.66, texture2D(uDet, vRp.xz * 0.043 + 0.17).g), nv = max(dot(normalize(cameraPosition - vRp), uXsN), 0.0);
     vec3 xr = xkSp(vRp, (normal.xy - normalize(vNormal).xy) * 0.05 * (1.0 - 0.8 * xz), mix(0.016, 0.004, xz), mix(2.0, 0.3, xz));
     gl_FragColor.rgb = mix(gl_FragColor.rgb, xr, (0.14 + 0.86 * pow(1.0 - nv, 2.3)) * mix(0.44, 0.90, xz) * xa); } }`);
-    }, sp && (O.userData.xkSp = 1), O.customProgramCacheKey = () => "xkroad" + (bz ? "bz" : "") + (sp ? "sp" : "") + key;
+    }, sp && (O.userData.xkSp = 1), O.customProgramCacheKey = () => "xkroad9" + (bz ? "bz" : "") + (sp ? "sp" : "") + key;
   }
   // Dipinti delle città (quelli di Xhiro Mali, metà misura): scelta della pista, caricamento, lobby TV. xkCittaX = punto da inquadrare (%)
   const xkScelta = {/*XK_SCELTA*/}; // ritratti illustrati della scelta del pilota: li mette tools/build.py da assets/04-game/scelta/<id>.webp
@@ -29682,7 +29782,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
     for (let iA of E) B.add(iA.root);
     let D = W3(A.cam, null), I = null, C = null, f = null, w = 0, P = null, H = null, o = null, M = null, Y = false;
     async function h(iA, XA = PI) {
-      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), A.specchio(f.group, C), A.aria(f.group, C), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
+      Y = true, f && (f.dispose && f.dispose(), B.remove(f.group), DM(f.group), P.dispose(), f = null), I = WM(iA), I.hidden || yB.set("city", I.id), await XA(0.2), C = T4(I.track), C.city = I, await XA(0.35), XK.city = I.id, f = xkCostruisci(I, { T: C, G: A, scene: B }), B.add(f.group), A.skyEnv(f.group), A.specchio(f.group, C), A.aria(f.group, C), A.scie(), o = f.crowd, w = 3, await XA(0.7), P = m3({ T: C, scene: B, fx: Q }), H = Z3({ T: C, models: E, items: P }), D.setTrack(C), window.__mp && window.__mp.onTrack(C), M && (M.buildMap(C), I.hidden || M.setCity(I.id)), await XA(0.85), Y = false;
     }
     await h(fQ.get("city") || yB.get("city", "berat"), (iA) => PI(0.1 + iA * 0.6)), await PI(0.72);
     let i = u3();
@@ -30278,7 +30378,9 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
       if (xkAd.t < (racing ? 1.5 : 3)) return;
       const fps = xkAd.n / xkAd.t, s = A.Q.scale;
       xkAd.t = xkAd.n = 0;
-      // prima si rinuncia ai raggi nell'aria, poi ai riflessi: svaniscono senza ricompilare nulla
+      // prima di tutto si spegne la sfocatura
+      if (!A.mb.spento && fps < (racing ? 46 : 34) && (!racing || s < 0.8 || xkAd.lock)) { A.mb.spento = true, xkAd.tried = null, xkAd.lock = false; return; }
+      // poi si rinuncia ai raggi nell'aria, poi ai riflessi: svaniscono senza ricompilare nulla
       if (A.ar.fogli && !A.ar.spento && fps < (racing ? 46 : 34) && (!racing || s < 0.8 || xkAd.lock)) { A.ar.spento = true, xkAd.tried = null, xkAd.lock = false; return; }
       // i riflessi sono la seconda cosa a cui si rinuncia: svaniscono in un secondo e mezzo, senza ricompilare nulla
       if (A.sp.tipo && !A.sp.spento && fps < (racing ? 46 : 34) && (!racing || s < 0.8 || xkAd.lock)) { A.sp.spento = true, xkAd.tried = null, xkAd.lock = false; return; }
@@ -30329,7 +30431,7 @@ ${bz ? "diffuseColor.rgb = pow(texture(uBzC, vec3(vRp.xz / 3.2, 3.0)).rgb, vec3(
         kA.m.root.visible = qA.lap >= 1 && ZA < TB.length * 0.05 && !qA.finished, kA.m.root.position.set(Jg[0] + (jQ[0] - Jg[0]) * Ng, Jg[1] + (jQ[1] - Jg[1]) * Ng, Jg[2] + (jQ[2] - Jg[2]) * Ng), kA.m.root.rotation.set(0, Jg[3], 0), kA.m.anim(YB, { speed: 20, steer: 0, wheelRot: YB * 50 });
       } else sA && (sA.m.root.visible = false);
       Z === "race" && H.go && !a && qA.lap === 1 && qA.s > f.tip[0] && qA.s < f.tip[1] && yB.get("tipDrift", 0) < 3 && (a = true, yB.set("tipDrift", yB.get("tipDrift", 0) + 1), L.toast(e ? "Tornante! Tieni SALTA e sterza: derapata e turbo" : "Tornante! Tieni Spazio e sterza: derapata e turbo", 3)), Z === "race" && D.mode !== "fixed" && (D.mode = "chase"), Z === "finish" && (W += XA, D.orbit.c.lerp(yA.copy(qA.pos).add(WB.set(0, 1.2, 0)), _B(4, XA))), D.update(XA, qA, rB), window.__mp && window.__mp.cams(XA, rB, Z);
-      A.sp.karts = H.karts; for (let kA of H.karts) kA.model.lod(A.cam.position, window.__xkViews);
+      A.sp.karts = A.mb.karts = H.karts, A.mb.ents = P.ents; for (let kA of H.karts) kA.model.lod(A.cam.position, window.__xkViews);
       K > 0 && Z !== "podium" && (K -= XA, K <= 0 && o.party(0), Math.random() < XA * 3 && Q.confetti(qA.pos.x + eA(-6, 6), qA.pos.y + 4, qA.pos.z + eA(-6, 6), 25)), OA.racing = Z === "race" || Z === "finish", OA.state = Z, OA.time = YB, f.tick(XA, YB, OA), w > 0 && --w === 0 && f.group.traverse((kA) => {
         kA.isInstancedMesh && kA.frustumCulled && (kA.boundingSphere = null, kA.boundingBox = null, kA.computeBoundingSphere());
       }), Q.update(XA, A.cam, A.R), P.scale(A.cam, A.R), A.followShadow(Z === "race" || Z === "finish" || Z === "intro" ? qA.pos : D.look), i.tick(XA), Z === "race" && !gA ? i.engine(true, qA.v, qA.boost > 0 || qA.star > 0, qA.drift !== 0 && qA.ground, !qA.ground) : Z !== "finish" ? i.engine(false, 0) : i.engine(true, qA.v * 0.7, false, false, false), (Z === "race" || Z === "finish" || Z === "intro") && L.update(H, qA, H.mode), L.tick(XA), zA > 0 ? (zA -= XA * 3, A.R.toneMappingExposure = A.env.exposure + Math.max(0, zA) * 1.2) : A.R.toneMappingExposure = A.env.exposure;

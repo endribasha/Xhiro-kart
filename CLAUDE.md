@@ -352,6 +352,18 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 
 **Passi 3, 4, 5, 7 e 8 pubblicati sul sito l'1/1/2027** (ok di Endri, commit 06f2ce0 del sito). In attesa della sua prova sul telefono. Restano 9 (scia di movimento) e 10 (colori ACES, per ultimo).
 
+### Passo 9: scia di movimento (1/1/2027)
+
+- **Regola**: il mondo scorre, i kart restano leggibili. Stato in `A.mb` (`xkB`), calcolato da `xkMossa()` a ogni fotogramma; tempo d'esposizione `XKMO.T` (0 con «riduci movimento» del sistema).
+- **Alta**: `xkSfocaMat()` tra la scena e il bagliore (`P.sfoca`). Dalla profondità ricava dov'era ogni punto poco prima; fino a 12 kart hanno il proprio movimento (scatole `uC/uK/uKP`), quindi il kart di chi gioca resta nitido e chi viene sorpassato no. 9 letture, scarta ciò che sta davanti.
+- **Media (telefono)**: nessun passaggio a schermo intero. Con `XKMO.l` il ciottolato si allunga (`textureGrad`), asfalto/sabbia/piastrelle sfumano la grana e prendono strisce da una lettura di `uDet`; muri e case perdono la grana fine. `textureGrad` sull'asfalto costava circa +13%: non rimetterlo.
+- **Bassa e schermo diviso**: niente scia.
+- **Ruote**: il disco che gira (`xkBlurDisc`) ha anelli con i colori medi veri del cerchio; passa da raggi a disco tra 6 e 20 m/s. **Oggetti lanciati**: scia colorata `xkScie` (una sola InstancedMesh, colori in `xkColSc`).
+- **Se il gioco rallenta**, `xkAdapt` spegne per prima questa (`A.mb.spento`), poi raggi, riflessi e risoluzione.
+- **Kruja**: i fogli di nebbia tagliavano la strada con una riga netta (c'era già prima); ora svaniscono vicino alla telecamera (`xknebbia`).
+- **Costi misurati** senza scheda grafica: media Argirocastro 683 → 683 ms, Durazzo 517 → 567; alta Berat 550 → 600. Nessuno shader compilato in gara. Mai provato su un telefono vero.
+- **Prova**: `tests/scia.py` fotografa lo stesso istante senza (a) e con (b) la scia; `--lato ruote|bomba` mette la telecamera di fianco, `--obj` lancia una bomba.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.
