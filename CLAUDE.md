@@ -373,6 +373,13 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Costo**: nessuno misurabile (media Durazzo 667 → 617 ms, alta Berat 433 → 433, senza scheda grafica); nessuno shader in più né compilato in gara.
 - **I 10 passi sono finiti e tutti pubblicati sul sito**: 9 e 10 l'1/1/2027 (ok di Endri, commit a982c37 del sito). In attesa della prova sul telefono.
 
+### Schermate azzurre sul telefono (1/1/2027, segnalate da Endri a Pogradec nella burrasca)
+
+- **Causa riprodotta**: `xkAdapt` cambiava risoluzione DOPO il disegno; `setSize` svuota la tela e si vedeva lo sfondo azzurro della pagina per un fotogramma. Presente dal 12/12/2026, più frequente sulle piste pesanti. Ora `xkAdapt` viene prima di `A.render()`. **Mai cambiare risoluzione o qualità dopo il disegno.** Prova: `tests/lampi.py` (14 fotogrammi vuoti → 0).
+- **Grafica tolta dal telefono** (`webglcontextlost`): lasciava azzurro fisso con la gara che continuava. Ora pausa; al ritorno cielo e luci rifatti, effetti spenti, risoluzione al 75%; se non torna in 8 s, ricarica una volta sola.
+- Lo sfondo della pagina è scuro (`#141c26`), non più azzurro.
+- Memoria grafica misurata: circa 180 MB, uguale a prima dei 10 passi e stabile cambiando pista.
+
 ## Altri problemi noti
 
 - Caricamento lento su TV e telefono (il gioco decodifica tutti i 18 kart all'avvio e fotografa i ritratti con `readRenderTargetPixels`, ~1 s): caricare solo gli 8 kart della gara.

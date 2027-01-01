@@ -25708,7 +25708,7 @@ uniform float uTime; uniform float uGust; uniform vec3 uWDir;`).replace("#includ
     }
     // dove finisce il disegno della scena: con la qualità alta nel buffer del composer (colori lineari), altrimenti sullo schermo; serve per preparare gli shader giusti
     const sceneTarget = () => P.level === "alta" && P.composer && !(window.__xkViews && window.__xkViews.length) ? P.composer.readBuffer : null;
-    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, specchio, sp: xkM, aria, faro, ar: xkA, mb: xkB, scie: xkScie, env: e, sunDir: f, sceneTarget };
+    return { R: B, scene: Q, cam: E, sun: C, hemi: I, Q: P, applyQuality: H, setScale: xkScale, rifaiCielo: (g) => { xkE.pm = null, xkE.rt = null, skyEnv(g); }, resize: o, render: h, followShadow: i, setEnv: n, skyEnv, specchio, sp: xkM, aria, faro, ar: xkA, mb: xkB, scie: xkScie, env: e, sunDir: f, sceneTarget };
   }
   var q8 = new V();
   function sE(g, A, B, Q, E, D) {
@@ -30480,13 +30480,27 @@ ${bz ? "diffuseColor.rgb = pow(textureGrad(uBzC, vec3(vRp.xz / 3.2, 3.0), dFdx(v
       K > 0 && Z !== "podium" && (K -= XA, K <= 0 && o.party(0), Math.random() < XA * 3 && Q.confetti(qA.pos.x + eA(-6, 6), qA.pos.y + 4, qA.pos.z + eA(-6, 6), 25)), OA.racing = Z === "race" || Z === "finish", OA.state = Z, OA.time = YB, f.tick(XA, YB, OA), w > 0 && --w === 0 && f.group.traverse((kA) => {
         kA.isInstancedMesh && kA.frustumCulled && (kA.boundingSphere = null, kA.boundingBox = null, kA.computeBoundingSphere());
       }), Q.update(XA, A.cam, A.R), P.scale(A.cam, A.R), A.followShadow(Z === "race" || Z === "finish" || Z === "intro" ? qA.pos : D.look), i.tick(XA), Z === "race" && !gA ? i.engine(true, qA.v, qA.boost > 0 || qA.star > 0, qA.drift !== 0 && qA.ground, !qA.ground) : Z !== "finish" ? i.engine(false, 0) : i.engine(true, qA.v * 0.7, false, false, false), (Z === "race" || Z === "finish" || Z === "intro") && L.update(H, qA, H.mode), L.tick(XA), zA > 0 ? (zA -= XA * 3, A.R.toneMappingExposure = A.env.exposure + Math.max(0, zA) * 1.2) : A.R.toneMappingExposure = A.env.exposure;
+      // prima di disegnare: cambiare risoluzione svuota la tela, e farlo dopo lasciava un fotogramma vuoto (lampo azzurro sui telefoni lenti)
+      !gA && XA > 0 && xkAdapt(Z, XA);
       let vA = performance.now();
       Z === "select" || A.render(), PE.ren = PE.ren * 0.9 + (performance.now() - vA) * 0.1, PE.frame = PE.frame * 0.9 + (performance.now() - iA) * 0.1;
-      !gA && XA > 0 && xkAdapt(Z, XA);
       requestAnimationFrame(nw);
     }
     addEventListener("resize", () => {
       A.resize(), D.setFov(innerWidth / innerHeight), aE();
+      window.XAD && window.XAD.hold && !Y && Z !== "select" && A.render(); // ciclo fermo (pubblicità): la tela svuotata va ridisegnata subito
+    });
+    // Il telefono può togliere la scheda grafica al gioco (poca memoria, troppo calore): prima restava una schermata azzurra e la gara andava avanti
+    // da sola. Ora va in pausa; quando la grafica torna si rifanno le luci del cielo e si riparte leggeri. Se non torna, si ricarica (una volta sola).
+    let xkPerso = 0;
+    A.R.domElement.addEventListener("webglcontextlost", () => {
+      q(true), clearTimeout(xkPerso), xkPerso = setTimeout(() => {
+        try { if (sessionStorage.getItem("xkPerso")) return; sessionStorage.setItem("xkPerso", "1"); } catch { return; }
+        location.reload();
+      }, 8e3);
+    });
+    A.R.domElement.addEventListener("webglcontextrestored", () => {
+      clearTimeout(xkPerso), A.mb.spento = A.ar.spento = A.sp.spento = true, A.setScale(Math.min(A.Q.scale, 0.75)), A.rifaiCielo(f && f.group);
     });
     let QP = document.getElementById("rotate"), ew = false;
     document.getElementById("rotateSkip").onclick = () => {
