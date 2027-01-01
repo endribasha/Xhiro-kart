@@ -371,7 +371,7 @@ Richiesta di Endri (da un post Instagram): fare **un passo alla volta** 1 geomet
 - **Cielo**: in media e bassa usciva senza conversione sRGB, quindi più scuro che al computer. Ora passa dalla stessa curva; il blu in alto è voluto (`uXkC`, 0 mentre si fotografa per i riflessi).
 - **Nebbia**: in media e bassa three la aggiunge dopo la curva, quindi il colore si calcola in JS con gli stessi conti (`xkTono`, da `refreshFogUniforms`). **Se cambi la formula GLSL, cambia anche `xkTono`.** Prima i monti di Kruja si staccavano dal cielo con un bordo netto.
 - **Costo**: nessuno misurabile (media Durazzo 667 → 617 ms, alta Berat 433 → 433, senza scheda grafica); nessuno shader in più né compilato in gara.
-- I 10 passi sono finiti. **Sul sito ci sono solo i passi 1–8**: 9 e 10 aspettano l'ok di Endri.
+- **I 10 passi sono finiti e tutti pubblicati sul sito**: 9 e 10 l'1/1/2027 (ok di Endri, commit a982c37 del sito). In attesa della prova sul telefono.
 
 ## Altri problemi noti
 
